@@ -1,0 +1,1588 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大富翁遊戲主頁｜養寵人生大富翁</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 10px;
+            background: #5c4033;
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #2b2118;
+        }
+
+        .board-wrapper {
+            width: 100%;
+            max-width: 780px;
+            background: #faedcd;
+            border: 5px solid #3d2616;
+            border-radius: 20px;
+            padding: 12px;
+        }
+
+        .hud-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: #3d2616;
+            color: #fefae0;
+            padding: 8px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .hud-title {
+            font-size: 0.72rem;
+            color: #dda15e;
+        }
+
+        .hud-value {
+            font-size: 0.92rem;
+            font-weight: 900;
+            color: #ffd166;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .mini-adj-btn {
+            background: #bc6c25;
+            color: #fff;
+            border: 1px solid #fefae0;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            padding: 1px 5px;
+            cursor: pointer;
+        }
+
+        .board-40 {
+            display: grid;
+            grid-template-columns: repeat(11, 1fr);
+            grid-template-rows: repeat(11, 46px);
+            gap: 3px;
+            background: #606c38;
+            padding: 6px;
+            border: 3px solid #2b2118;
+            border-radius: 14px;
+        }
+
+        .cell {
+            background: #fefae0;
+            border: 1.5px solid #2b2118;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.55rem;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .cell-start {
+            background: #ffd166;
+        }
+
+        .cell-question {
+            background: #ffccd5;
+        }
+
+        .cell-chance {
+            background: #d8f3dc;
+        }
+
+        .cell-fate {
+            background: #caf0f8;
+        }
+
+        .cell-active {
+            outline: 3px solid #ff9f1c;
+            background: #fff3b0 !important;
+        }
+
+        .board-hub {
+            grid-column: 2 / 11;
+            grid-row: 2 / 11;
+            background: #fefae0;
+            border: 2.5px solid #2b2118;
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+        }
+
+        .streak-box {
+            width: 100%;
+            background: #faedcd;
+            border: 1.5px solid #2b2118;
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-size: 0.76rem;
+            font-weight: bold;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1.5px solid #2b2118;
+            background: #fff;
+            vertical-align: middle;
+            margin: 0 1px;
+        }
+
+            .dot.filled {
+                background: #e76f51;
+            }
+
+        .free-badge {
+            background: #2a9d8f;
+            color: #fff;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            margin-left: 4px;
+        }
+
+        .log-screen {
+            width: 100%;
+            flex: 1;
+            margin: 8px 0;
+            background: #fff;
+            border: 2px solid #2b2118;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 0.82rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .dice-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .dice-visual {
+            font-size: 36px;
+        }
+
+        .btn-roll {
+            background: #d62828;
+            color: #fff;
+            border: 2.5px solid #2b2118;
+            border-radius: 10px;
+            padding: 9px 20px;
+            font-size: 0.95rem;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 99;
+        }
+
+        .modal-panel {
+            background: #fefae0;
+            border: 3px solid #2b2118;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 18px;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            background: #fff;
+            border: 2px solid #2b2118;
+            border-radius: 10px;
+            padding: 9px 12px;
+            margin-bottom: 7px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .primary-btn {
+            width: 100%;
+            background: #2a9d8f;
+            color: #fff;
+            border: 2px solid #2b2118;
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.95rem;
+            font-weight: 900;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="board-wrapper">
+        <div class="hud-grid">
+            <div>
+                <div class="hud-title">目前步數 / 40</div>
+                <div class="hud-value">
+                    <button class="mini-adj-btn" onclick="adjustStat('steps', -1)">-1</button>
+                    <span id="hud-step">0</span>
+                    <button class="mini-adj-btn" onclick="adjustStat('steps', 1)">+1</button>
+                </div>
+            </div>
+            <div>
+                <div class="hud-title">月寵物預算餘額</div>
+                <div class="hud-value">
+                    <button class="mini-adj-btn" onclick="adjustStat('budget', -1)">-1</button>
+                    <span id="hud-budget">650</span>
+                    <button class="mini-adj-btn" onclick="adjustStat('budget', 1)">+1</button>
+                </div>
+            </div>
+            <div>
+                <div class="hud-title">免費飼料券</div>
+                <div class="hud-value">
+                    <button class="mini-adj-btn" onclick="adjustStat('free', -1)">-1</button>
+                    <span id="hud-free">0</span>
+                    <button class="mini-adj-btn" onclick="adjustStat('free', 1)">+1</button>
+                </div>
+            </div>
+            <div>
+                <div class="hud-title">飼主備用存款</div>
+                <div class="hud-value">
+                    <button class="mini-adj-btn" onclick="adjustStat('reserve', -1)">-1</button>
+                    <span id="hud-reserve">1000</span>
+                    <button class="mini-adj-btn" onclick="adjustStat('reserve', 1)">+1</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="board-40" id="board-40">
+            <div class="board-hub">
+                <div id="hub-owner-info" style="font-weight:900;">養寵人生大富翁（40格）</div>
+                <div class="streak-box">
+                    30代幣飼料集點：
+                    <span class="dot" id="dot-1"></span>
+                    <span class="dot" id="dot-2"></span>
+                    <span class="dot" id="dot-3"></span>
+                    <span class="free-badge">滿3次送1格免費飼料</span>
+                </div>
+                <div class="log-screen" id="game-log">準備就緒，請按擲骰前進！</div>
+                <div class="dice-area">
+                    <div class="dice-visual" id="dice-face">🎲</div>
+                    <button class="btn-roll" id="roll-btn" onclick="handleRoll()">擲骰前進</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="card-modal">
+        <div class="modal-panel">
+            <div id="card-badge" style="font-weight:900; margin-bottom:6px;">事件</div>
+            <div id="card-text" style="font-weight:900; margin-bottom:10px;"></div>
+            <div id="card-options"></div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="result-modal">
+        <div class="modal-panel">
+            <div style="font-weight:900; font-size:1.05rem; margin-bottom:8px;">40 格挑戰完成｜統計結果</div>
+            <pre id="result-text" style="white-space:pre-wrap; background:#fff; padding:10px; border:1.5px solid #2b2118; border-radius:8px; font-size:0.8rem;"></pre>
+            <button class="primary-btn" onclick="copyResult()">複製統計文字</button>
+            <button class="option-btn" style="text-align:center; margin-top:8px;" onclick="location.reload()">重新開始</button>
+        </div>
+    </div>
+
+    <script>const coords40 = [];
+                        for (let c = 1; c <= 11; c++) coords40.push([1, c]);
+                        for (let r = 2; r <= 11; r++) coords40.push([r, 11]);
+                        for (let c = 10; c >= 1; c--) coords40.push([11, c]);
+                        for (let r = 10; r >= 2; r--) coords40.push([r, 1]);
+
+                        const chanceIdxSet = new Set([2, 9, 17, 24, 32]);
+                        const fateIdxSet = new Set([5, 12, 20, 27, 36]);
+                        const questIdxSet = new Set([1, 3, 6, 8, 11, 13, 15, 18, 21, 23, 26, 28, 30, 33, 35, 37]);
+
+                        const questions = [
+                            { code: "O04", dim: "寵物背景", q: "目前／曾經飼養的寵物為何？", opts: ["狗", "貓", "狗與貓皆有"] },
+                            { code: "O05", dim: "寵物背景", q: "毛寶貝大約幾歲來到您的家？", opts: ["未滿1歲", "1–未滿3歲", "3–未滿7歲", "7歲以上"] },
+                            { code: "O08", dim: "健康需求", q: "是否有持續性健康或特殊照顧需求？", opts: ["無", "有，但不需經常照顧", "有，需定期醫療或額外照護"] },
+                            { code: "A02", dim: "經濟條件", q: "平均每月日常照護費用約為多少？", opts: ["2,000元以下", "2,001~4,000元", "4,001~6,000元", "6,001元以上"] },
+                            { code: "A03", dim: "醫療支付", q: "若突發重病需上萬元醫療費，您的負擔與意願？", opts: ["有專屬預備金可全額負擔", "願意分期或動用存款治療", "經濟吃力，會非常掙扎"] },
+                            { code: "B02", dim: "居住限制", q: "居住空間與租屋／社區規定對養寵限制程度？", opts: ["空間充足且完全允許", "空間尚可，但搬家找租屋困難", "受限禁寵或空間狹小，有搬離風險"] },
+                            { code: "C01", dim: "責任意識", q: "對「飼養是長達十餘年終身承諾與責任」的認同度？", opts: ["非常認同，已做好照顧終老準備", "認同，但偶爾覺得責任沉重", "當初未深思熟慮，對責任感意外"] },
+                            { code: "F01", dim: "時間陪伴", q: "每日陪伴互動時間與獨處狀況？", opts: ["獨處4小時內，每天陪伴2小時以上", "獨處4~8小時，每天陪伴1~2小時", "獨處超過8小時，陪伴不到1小時"] },
+                            { code: "I01", dim: "後援網絡", q: "臨時住院或出差時，能接手照顧的緊急後援？", opts: ["2位以上親友或保母可支援", "僅1位親友可勉強幫忙", "完全找不到人，也無寄宿預算"] },
+                            { code: "YI", dim: "轉養風險", q: "照顧壓力下，是否曾產生轉養念頭或停止照顧？", opts: ["從未想過，會親自照顧到底", "曾閃過念頭，但選擇尋求協助續養", "認真考慮送養，或已停止照顧"] }
+                        ];
+
+                        const state = {
+                            pos: 0,
+                            steps: 0,
+                            initialBudget: 650,
+                            budget: 650,
+                            free: 0,
+                            reserve: 1000,
+                            totalSpent: 0,
+                            overSpent: 0,
+                            thirtyCount: 0,
+                            freeEarned: 0,
+                            qIndex: 0,
+                            riskScore: 0,
+                            moving: false,
+                            records: []
+                        };
+
+                        function buildBoard() {
+                            const board = document.getElementById("board-40");
+                            for (let i = 0; i < 40; i++) {
+                                const div = document.createElement("div");
+                                div.className = "cell";
+                                div.id = "cell-" + i;
+                                div.style.gridRow = coords40[i][0];
+                                div.style.gridColumn = coords40[i][1];
+
+                                let text = (i + 1) + " 飼料";
+                                if (i === 0) { div.classList.add("cell-start"); text = "1 起點"; }
+                                else if (chanceIdxSet.has(i)) { div.classList.add("cell-chance"); text = (i + 1) + " 機會"; }
+                                else if (fateIdxSet.has(i)) { div.classList.add("cell-fate"); text = (i + 1) + " 命運"; }
+                                else if (questIdxSet.has(i)) { div.classList.add("cell-question"); text = (i + 1) + " 題目"; }
+
+                                div.textContent = text;
+                                board.appendChild(div);
+                            }
+                            renderPos();
+                        }
+
+                        function renderPos() {
+                            for (let i = 0; i < 40; i++) {
+                                const el = document.getElementById("cell-" + i);
+                                if (!el) continue;
+                                el.classList.toggle("cell-active", i === state.pos);
+                            }
+                        }
+
+                        function updateHud() {
+                            document.getElementById("hud-step").textContent = state.steps;
+                            document.getElementById("hud-budget").textContent = state.budget;
+                            document.getElementById("hud-free").textContent = state.free;
+                            document.getElementById("hud-reserve").textContent = state.reserve;
+
+                            const mod = state.thirtyCount % 3;
+                            for (let d = 1; d <= 3; d++) {
+                                document.getElementById("dot-" + d).classList.toggle("filled", d <= mod);
+                            }
+                        }
+
+                        function adjustStat(key, delta) {
+                            if (key === "steps") {
+                                state.steps = Math.max(0, Math.min(40, state.steps + delta));
+                                state.pos = state.steps % 40;
+                                renderPos();
+                            } else if (key === "budget") {
+                                state.budget = Math.max(0, state.budget + delta);
+                            } else if (key === "free") {
+                                state.free = Math.max(0, state.free + delta);
+                            } else if (key === "reserve") {
+                                state.reserve = Math.max(0, state.reserve + delta);
+                            }
+                            updateHud();
+                        }
+
+                        function deductBudget(cost) {
+                            state.totalSpent += cost;
+                            if (state.budget >= cost) {
+                                state.budget -= cost;
+                                return "扣預算 " + cost;
+                            }
+                            const diff = cost - state.budget;
+                            state.budget = 0;
+                            state.overSpent += diff;
+                            state.reserve = Math.max(0, state.reserve - diff);
+                            return "預算不足，存款墊付 " + diff;
+                        }
+
+                        function handleRoll() {
+                            if (state.moving || state.steps >= 40) return;
+                            state.moving = true;
+                            document.getElementById("roll-btn").disabled = true;
+
+                            const roll = Math.floor(Math.random() * 4) + 1;
+                            const faces = ["⚀", "⚁", "⚂", "⚃"];
+                            document.getElementById("dice-face").textContent = faces[roll - 1];
+
+                            let left = roll;
+                            const logs = [];
+
+                            const timer = setInterval(() => {
+                                if (left <= 0 || state.steps >= 40) {
+                                    clearInterval(timer);
+                                    document.getElementById("game-log").innerHTML = logs.join("<br>") || "移動完成";
+                                    afterMove();
+                                    return;
+                                }
+                                left--;
+                                state.pos = (state.pos + 1) % 40;
+                                state.steps++;
+                                renderPos();
+
+                                if (state.free > 0) {
+                                    state.free--;
+                                    logs.push("第 " + state.steps + " 格：使用免費飼料券");
+                                } else {
+                                    const costs = [10, 20, 30];
+                                    const c = costs[Math.floor(Math.random() * costs.length)];
+                                    let msg = "第 " + state.steps + " 格：飼料 " + c + "（" + deductBudget(c) + "）";
+                                    if (c === 30) {
+                                        state.thirtyCount++;
+                                        if (state.thirtyCount % 3 === 0) {
+                                            state.free++;
+                                            state.freeEarned++;
+                                            msg += " 集滿3次送1免費飼料！";
+                                        }
+                                    }
+                                    logs.push(msg);
+                                }
+                                updateHud();
+                            }, 200);
+                        }
+
+                        function afterMove() {
+                            if (state.steps >= 40) {
+                                showResult();
+                                return;
+                            }
+
+                            if (chanceIdxSet.has(state.pos)) {
+                                state.budget += 60;
+                                updateHud();
+                                openSimpleCard("機會卡", "獲得社區寵物補助，月寵物預算 +60！", () => {
+                                    state.moving = false;
+                                    document.getElementById("roll-btn").disabled = false;
+                                });
+                                return;
+                            }
+
+                            if (fateIdxSet.has(state.pos)) {
+                                const m = deductBudget(80);
+                                updateHud();
+                                openSimpleCard("命運卡", "臨時美容與保健支出 80（" + m + "）", () => {
+                                    state.moving = false;
+                                    document.getElementById("roll-btn").disabled = false;
+                                });
+                                return;
+                            }
+
+                            if (questIdxSet.has(state.pos) && state.qIndex < questions.length) {
+                                openQuestion(questions[state.qIndex], () => {
+                                    state.moving = false;
+                                    document.getElementById("roll-btn").disabled = false;
+                                });
+                                return;
+                            }
+
+                            state.moving = false;
+                            document.getElementById("roll-btn").disabled = false;
+                        }
+
+                        function openSimpleCard(badge, text, onDone) {
+                            const modal = document.getElementById("card-modal");
+                            modal.classList.remove("hidden");
+                            document.getElementById("card-badge").textContent = badge;
+                            document.getElementById("card-text").textContent = text;
+                            const box = document.getElementById("card-options");
+                            box.innerHTML = "";
+                            const btn = document.createElement("button");
+                            btn.className = "primary-btn";
+                            btn.textContent = "確定";
+                            btn.onclick = () => {
+                                modal.classList.add("hidden");
+                                onDone();
+                            };
+                            box.appendChild(btn);
+                        }
+
+                        function openQuestion(item, onDone) {
+                            const modal = document.getElementById("card-modal");
+                            modal.classList.remove("hidden");
+                            document.getElementById("card-badge").textContent = "情境題 [" + item.code + "] " + item.dim;
+                            document.getElementById("card-text").textContent = item.q;
+                            const box = document.getElementById("card-options");
+                            box.innerHTML = "";
+
+                            item.opts.forEach((opt, idx) => {
+                                const btn = document.createElement("button");
+                                btn.className = "option-btn";
+                                btn.textContent = opt;
+                                btn.onclick = () => {
+                                    state.records.push({ code: item.code, q: item.q, ans: opt });
+                                    if (item.opts.length > 1) {
+                                        state.riskScore += (idx / (item.opts.length - 1)) * 2;
+                                    }
+                                    state.qIndex++;
+                                    modal.classList.add("hidden");
+                                    onDone();
+                                };
+                                box.appendChild(btn);
+                            });
+                        }
+
+                        function showResult() {
+                            document.getElementById("result-modal").classList.remove("hidden");
+                            const maxRisk = Math.max(1, questions.length * 2);
+                            const riskPct = Math.round((state.riskScore / maxRisk) * 100);
+                            const lines = [
+                                "完成步數：" + state.steps + " / 40",
+                                "照顧中斷風險指數：" + riskPct + "%",
+                                "原定／剩餘月寵物預算：" + state.initialBudget + " / " + state.budget,
+                                "總飼料花費：" + state.totalSpent + " / 存款墊付：" + state.overSpent,
+                                "30代幣次數：" + state.thirtyCount + " / 獲得免費飼料：" + state.freeEarned + " 格",
+                                "剩餘備用存款：" + state.reserve,
+                                "--- 作答紀錄 ---"
+                            ];
+                            state.records.forEach((r) => lines.push("[" + r.code + "] " + r.q + " -> " + r.ans));
+                            document.getElementById("result-text").textContent = lines.join("\n");
+                        }
+
+                        function copyResult() {
+                            const t = document.getElementById("result-text").textContent;
+                            navigator.clipboard.writeText(t).then(() => alert("已複製統計文字"));
+                        }
+
+                        try {
+                            const raw = sessionStorage.getItem("petMonopolyProfile");
+                            if (raw) {
+                                const p = JSON.parse(raw);
+                                if (p && p.petBudget) {
+                                    const b = Number(p.petBudget) || 650;
+                                    state.initialBudget = b;
+                                    state.budget = b;
+                                }
+                                document.getElementById("hub-owner-info").textContent =
+                                    "養寵人生大富翁（40格）｜" + (p.gender || "") + " " + (p.age || "");
+                            } else {
+                                document.get<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+            <title>大富翁遊戲主頁｜養寵人生大富翁</title>
+            <style>
+                * {
+                    box-sizing: border-box;
+                    user-select: none;
+                    -webkit-tap-highlight-color: transparent;
+                }
+
+                body {
+                    margin: 0;
+                    padding: 10px;
+                    background: #5c4033;
+                    background-image: radial-gradient(#7f5539 1px, transparent 1px);
+                    background-size: 18px 18px;
+                    font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    min-height: 100vh;
+                    color: #2b2118;
+                }
+
+                .board-wrapper {
+                    width: 100%;
+                    max-width: 750px;
+                    background: #faedcd;
+                    border: 5px solid #3d2616;
+                    border-radius: 22px;
+                    padding: 12px;
+                    box-shadow: 0 12px 0 #3d2616, 0 18px 36px rgba(0, 0, 0, 0.5);
+                }
+
+                /* 頂部桌遊資源儀表板（含 -1 / +1 微調按鈕） */
+                .hud-grid {
+                    display: grid;
+                    grid-template-columns: repeat(4, 1fr);
+                    gap: 6px;
+                    background: #3d2616;
+                    color: #fefae0;
+                    padding: 8px;
+                    border-radius: 12px;
+                    border: 3px solid #2b2118;
+                    text-align: center;
+                    margin-bottom: 10px;
+                }
+
+                .hud-title {
+                    font-size: 0.7rem;
+                    color: #dda15e;
+                }
+
+                .hud-value {
+                    font-size: 0.92rem;
+                    font-weight: 900;
+                    color: #ffd166;
+                    margin-top: 2px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 4px;
+                }
+
+                .mini-adj-btn {
+                    background: #bc6c25;
+                    color: #fff;
+                    border: 1.5px solid #fefae0;
+                    border-radius: 5px;
+                    font-size: 0.68rem;
+                    font-weight: 900;
+                    padding: 1px 5px;
+                    cursor: pointer;
+                }
+
+                    .mini-adj-btn:hover {
+                        background: #e63946;
+                    }
+
+                /* 11x11 環形 40 格大富翁棋盤 */
+                .board-40 {
+                    display: grid;
+                    grid-template-columns: repeat(11, 1fr);
+                    grid-template-rows: repeat(11, 46px);
+                    gap: 3px;
+                    background: #606c38;
+                    padding: 6px;
+                    border: 4px solid #2b2118;
+                    border-radius: 16px;
+                    position: relative;
+                }
+
+                .cell {
+                    background: #fefae0;
+                    border: 2px solid #2b2118;
+                    border-radius: 6px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                    position: relative;
+                    padding: 1px;
+                    overflow: hidden;
+                }
+
+                .cell-num {
+                    position: absolute;
+                    top: 1px;
+                    left: 3px;
+                    font-size: 0.5rem;
+                    color: #555;
+                    font-weight: bold;
+                }
+
+                .cell-icon {
+                    font-size: 15px;
+                    line-height: 1;
+                }
+
+                .cell-label {
+                    font-size: 0.52rem;
+                    font-weight: bold;
+                    line-height: 1.05;
+                    margin-top: 1px;
+                    white-space: nowrap;
+                }
+
+                .cell-start {
+                    background: #ffd166;
+                }
+
+                .cell-question {
+                    background: #ffccd5;
+                    border-color: #c9184a;
+                }
+
+                .cell-chance {
+                    background: #d8f3dc;
+                    border-color: #2d6a4f;
+                }
+
+                .cell-fate {
+                    background: #caf0f8;
+                    border-color: #0077b6;
+                }
+
+                .cell-feed {
+                    background: #fffcf2;
+                }
+
+                .cell-active {
+                    outline: 3px solid #ff9f1c;
+                    background: #fff3b0 !important;
+                    z-index: 6;
+                }
+
+                .dog-token {
+                    position: absolute;
+                    inset: 0;
+                    background: rgba(255, 255, 255, 0.94);
+                    border: 2.5px solid #d62828;
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 20px;
+                    z-index: 10;
+                    animation: bounceToken 0.45s infinite alternate;
+                }
+
+                @keyframes bounceToken {
+                    from {
+                        transform: scale(0.92);
+                    }
+
+                    to {
+                        transform: scale(1.06);
+                    }
+                }
+
+                /* 中央桌遊操作區 */
+                .board-hub {
+                    grid-column: 2 / 11;
+                    grid-row: 2 / 11;
+                    background: #fefae0;
+                    border: 3px solid #2b2118;
+                    border-radius: 14px;
+                    padding: 10px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: space-between;
+                    text-align: center;
+                }
+
+                .hub-header {
+                    font-size: 0.88rem;
+                    font-weight: 900;
+                    color: #3d2616;
+                }
+
+                .streak-box {
+                    width: 100%;
+                    background: #faedcd;
+                    border: 2px solid #2b2118;
+                    border-radius: 10px;
+                    padding: 5px 8px;
+                    font-size: 0.75rem;
+                    font-weight: bold;
+                }
+
+                .streak-dots {
+                    display: inline-flex;
+                    gap: 5px;
+                    margin-left: 4px;
+                    vertical-align: middle;
+                }
+
+                .dot {
+                    width: 13px;
+                    height: 13px;
+                    border-radius: 50%;
+                    border: 2px solid #2b2118;
+                    background: #fff;
+                    display: inline-block;
+                }
+
+                    .dot.filled {
+                        background: #e76f51;
+                    }
+
+                .free-badge {
+                    display: inline-block;
+                    background: #2a9d8f;
+                    color: #fff;
+                    padding: 2px 7px;
+                    border-radius: 999px;
+                    font-size: 0.68rem;
+                    margin-left: 4px;
+                }
+
+                .log-screen {
+                    width: 100%;
+                    flex: 1;
+                    margin: 7px 0;
+                    background: #fff;
+                    border: 2.5px solid #2b2118;
+                    border-radius: 10px;
+                    padding: 8px 10px;
+                    font-size: 0.8rem;
+                    font-weight: bold;
+                    color: #2b2118;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    line-height: 1.42;
+                    overflow-y: auto;
+                }
+
+                .dice-area {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    width: 100%;
+                    justify-content: center;
+                }
+
+                .dice-visual {
+                    font-size: 42px;
+                    line-height: 1;
+                }
+
+                .rolling {
+                    animation: spin 0.3s linear infinite;
+                }
+
+                @keyframes spin {
+                    100% {
+                        transform: rotate(360deg);
+                    }
+                }
+
+                .btn-roll {
+                    background: #d62828;
+                    color: #fff;
+                    border: 3px solid #2b2118;
+                    border-radius: 12px;
+                    padding: 10px 22px;
+                    font-size: 0.96rem;
+                    font-weight: 900;
+                    cursor: pointer;
+                    box-shadow: 0 4px 0 #2b2118;
+                }
+
+                    .btn-roll:disabled {
+                        background: #adb5bd;
+                        cursor: not-allowed;
+                    }
+
+                /* 彈出卡片與結算報表 */
+                .modal-backdrop {
+                    position: fixed;
+                    inset: 0;
+                    background: rgba(20, 12, 6, 0.82);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 14px;
+                    z-index: 99;
+                }
+
+                .modal-panel {
+                    background: #fefae0;
+                    border: 4px solid #2b2118;
+                    border-radius: 20px;
+                    width: 100%;
+                    max-width: 520px;
+                    max-height: 90vh;
+                    overflow-y: auto;
+                    padding: 20px;
+                    box-shadow: 0 8px 0 #2b2118;
+                }
+
+                .badge-pill {
+                    display: inline-block;
+                    background: #f4a261;
+                    border: 2px solid #2b2118;
+                    border-radius: 999px;
+                    padding: 3px 12px;
+                    font-size: 0.76rem;
+                    font-weight: 900;
+                    margin-bottom: 8px;
+                }
+
+                .modal-heading {
+                    font-size: 1.04rem;
+                    font-weight: 900;
+                    margin-bottom: 12px;
+                    line-height: 1.45;
+                }
+
+                .option-btn {
+                    display: block;
+                    width: 100%;
+                    background: #fff;
+                    border: 2.5px solid #2b2118;
+                    border-radius: 12px;
+                    padding: 10px 14px;
+                    margin-bottom: 8px;
+                    font-size: 0.88rem;
+                    font-weight: bold;
+                    text-align: left;
+                    cursor: pointer;
+                    color: #2b2118;
+                }
+
+                    .option-btn:hover {
+                        background: #3d2616;
+                        color: #fefae0;
+                    }
+
+                .primary-btn {
+                    width: 100%;
+                    background: #2a9d8f;
+                    color: #fff;
+                    border: 3px solid #2b2118;
+                    border-radius: 12px;
+                    padding: 12px;
+                    font-size: 0.98rem;
+                    font-weight: 900;
+                    cursor: pointer;
+                    box-shadow: 0 4px 0 #2b2118;
+                    margin-top: 6px;
+                }
+
+                .stat-summary-grid {
+                    display: grid;
+                    grid-template-columns: repeat(2, 1fr);
+                    gap: 8px;
+                    margin-bottom: 12px;
+                }
+
+                .summary-card {
+                    background: #fff;
+                    border: 2px solid #2b2118;
+                    border-radius: 10px;
+                    padding: 8px;
+                    text-align: center;
+                }
+
+                    .summary-card small {
+                        display: block;
+                        font-size: 0.72rem;
+                        color: #555;
+                    }
+
+                    .summary-card strong {
+                        font-size: 0.96rem;
+                        color: #3d2616;
+                    }
+
+                .result-table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 0.76rem;
+                    background: #fff;
+                }
+
+                    .result-table th, .result-table td {
+                        border: 1.5px solid #2b2118;
+                        padding: 6px 8px;
+                        text-align: left;
+                    }
+
+                    .result-table th {
+                        background: #3d2616;
+                        color: #fefae0;
+                    }
+
+                .btn-row {
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 8px;
+                    margin-top: 12px;
+                }
+
+                .hidden {
+                    display: none !important;
+                }
+
+                @media (max-width: 540px) {
+                    .board-40 {
+                        grid-template-rows: repeat(11, 35px);
+                        gap: 2px;
+                        padding: 4px;
+                    }
+
+                    .cell-label {
+                        display: none;
+                    }
+
+                    .cell-icon {
+                        font-size: 13px;
+                    }
+                }
+            </style>
+</head>
+<body>
+
+            <div class="board-wrapper">
+                <!-- 頂部狀態列（每項皆預留 -1 / +1 微調按鈕） -->
+                <div class="hud-grid">
+                    <div>
+                        <div class="hud-title">目前步數 / 40</div>
+                        <div class="hud-value">
+                            <button class="mini-adj-btn" onclick="adjustStat('totalSteps', -1)">-1</button>
+                            <span id="hud-step">0</span>
+                            <button class="mini-adj-btn" onclick="adjustStat('totalSteps', 1)">+1</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="hud-title">月寵物預算餘額</div>
+                        <div class="hud-value">
+                            <button class="mini-adj-btn" onclick="adjustStat('petBudgetRemain', -1)">-1</button>
+                            🪙<span id="hud-budget">650</span>
+                            <button class="mini-adj-btn" onclick="adjustStat('petBudgetRemain', 1)">+1</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="hud-title">免費飼料券</div>
+                        <div class="hud-value">
+                            <button class="mini-adj-btn" onclick="adjustStat('freeFeedStock', -1)">-1</button>
+                            🦴<span id="hud-free-feed">0</span>
+                            <button class="mini-adj-btn" onclick="adjustStat('freeFeedStock', 1)">+1</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="hud-title">飼主備用存款</div>
+                        <div class="hud-value">
+                            <button class="mini-adj-btn" onclick="adjustStat('personalReserve', -1)">-1</button>
+                            💰<span id="hud-reserve">1000</span>
+                            <button class="mini-adj-btn" onclick="adjustStat('personalReserve', 1)">+1</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 40 格環形大富翁棋盤 -->
+                <div class="board-40" id="board-40">
+                    <div class="board-hub">
+                        <div class="hub-header" id="hub-owner-info">🐶 養寵人生大富翁（40格）</div>
+
+                        <div class="streak-box">
+                            30代幣飼料集點：
+                            <span class="streak-dots">
+                                <span class="dot" id="dot-1"></span>
+                                <span class="dot" id="dot-2"></span>
+                                <span class="dot" id="dot-3"></span>
+                            </span>
+                            <span class="free-badge">滿3次送1格免費飼料</span>
+                        </div>
+
+                        <div class="log-screen" id="game-log">
+                            載入主人資料中...
+                        </div>
+
+                        <div class="dice-area">
+                            <div class="dice-visual" id="dice-face">🎲</div>
+                            <button class="btn-roll" id="roll-btn" onclick="handleRoll()">🎲 擲骰前進</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 遊戲中問卷題目 / 機會 / 命運卡片彈窗 -->
+            <div class="modal-backdrop hidden" id="card-modal">
+                <div class="modal-panel">
+                    <div class="badge-pill" id="card-badge">卡片事件</div>
+                    <div class="modal-heading" id="card-text">載入中...</div>
+                    <div id="card-options"></div>
+                </div>
+            </div>
+
+            <!-- 最終統計結算面板 -->
+            <div class="modal-backdrop hidden" id="result-modal">
+                <div class="modal-panel">
+                    <div class="badge-pill">🎉 40 格養寵挑戰完成｜統計結算報告</div>
+                    <div class="modal-heading" id="result-title">飼主風險與預算統計結果</div>
+
+                    <div class="stat-summary-grid" id="summary-cards"></div>
+
+                    <div style="font-size:0.84rem; font-weight:bold; margin-bottom:4px;">📋 本局完整問卷作答統計明細：</div>
+                    <div style="max-height: 230px; overflow-y: auto; border: 2px solid #2b2118; border-radius: 8px;">
+                        <table class="result-table" id="result-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:24%;">題號/構面</th>
+                                    <th style="width:44%;">問題內容</th>
+                                    <th style="width:32%;">您的選擇</th>
+                                </tr>
+                            </thead>
+                            <tbody id="result-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="btn-row">
+                        <button class="primary-btn" style="background:#3d2616;" onclick="copySummary()">📋 複製統計文字</button>
+                        <button class="primary-btn" onclick="downloadCSV()">📥 下載 CSV 統計表</button>
+                    </div>
+                    <button class="option-btn" style="text-align:center; margin-top:10px;" onclick="location.href='index.html'">🏠 回到 START 頁面（重新一局）</button>
+                </div>
+            </div>
+
+            <!-- 引入獨立題庫檔案 -->
+            <script src="questions.js"></script>
+    <script>const ring40Coords = [];
+                for (let c = 1; c <= 11; c++) ring40Coords.push([1, c]);
+                for (let r = 2; r <= 11; r++) ring40Coords.push([r, 11]);
+                for (let c = 10; c >= 1; c--) ring40Coords.push([11, c]);
+                for (let r = 10; r >= 2; r--) ring40Coords.push([r, 1]);
+
+                const chanceSet = new Set([3, 10, 18, 25, 33]);
+                const fateSet   = new Set([6, 13, 21, 28, 37]);
+                const questSet  = new Set([2, 4, 7, 9, 12, 14, 16, 19, 22, 24, 27, 29, 31, 34, 36, 38]);
+
+                let game = {
+                    pos: 0,
+                    totalSteps: 0,
+                    initialPetBudget: 650,
+                    petBudgetRemain: 650,
+                    personalReserve: 1000,
+                    totalFeedSpent: 0,
+                    overBudgetSpent: 0,
+                    thirtyCount: 0,
+                    freeFeedEarned: 0,
+                    freeFeedStock: 0,
+                    isMoving: false,
+                    profile: null,
+                    activeQueue: [],
+                    qIndex: 0,
+                    chanceIdx: 0,
+                    fateIdx: 0,
+                    records: [],
+                    riskScore: 0
+                };
+
+                const diceIcons = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+                function initProfileFromSession() {
+                    const raw = sessionStorage.getItem("petMonopolyProfile");
+                    if (!raw) {
+                        alert("尚未填寫主人勾選表單，將為您導向第二頁表單！");
+                        location.href = "profile.html";
+                        return false;
+                    }
+
+                    const p = JSON.parse(raw);
+                    game.profile = p;
+                    game.initialPetBudget = p.petBudget;
+                    game.petBudgetRemain = p.petBudget;
+
+                    if (p.exp.includes("目前有飼養")) {
+                        game.activeQueue = experiencedQuestions.filter(item => !item.onlyPastOwner);
+                    } else if (p.exp.includes("曾有飼養")) {
+                        game.activeQueue = [...experiencedQuestions];
+                    } else {
+                        game.activeQueue = [...inexperiencedQuestions];
+                    }
+
+                    document.getElementById("hub-owner-info").innerText =
+                        `🐶 ${p.gender}｜${p.age}｜月寵物預算 ${p.petBudget} 代幣`;
+
+                    logText(`歡迎 <b>${p.gender}（${p.age}）</b>！<br>每月寵物預算 <b>${p.petBudget} 代幣</b>已載入（飼料費優先從此扣除）。<br>本局共 <b>${game.activeQueue.length}</b> 道情境題，請擲骰出發！`);
+                    updateHud();
+                    return true;
+                }
+
+                function adjustStat(key, delta) {
+                    if (key === "totalSteps") {
+                        game.totalSteps = Math.max(0, Math.min(40, game.totalSteps + delta));
+                        game.pos = game.totalSteps % 40;
+                        renderToken();
+                    } else if (key === "petBudgetRemain") {
+                        game.petBudgetRemain = Math.max(0, game.petBudgetRemain + delta);
+                    } else if (key === "freeFeedStock") {
+                        game.freeFeedStock = Math.max(0, game.freeFeedStock + delta);
+                    } else if (key === "personalReserve") {
+                        game.personalReserve = Math.max(0, game.personalReserve + delta);
+                    }
+                    updateHud();
+                }
+
+                function build40Board() {
+                    const board = document.getElementById("board-40");
+                    for (let i = 0; i < 40; i++) {
+                        const cell = document.createElement("div");
+                        cell.className = "cell";
+                        cell.id = `cell-${i}`;
+                        cell.style.gridRow = ring40Coords[i][0];
+                        cell.style.gridColumn = ring40Coords[i][1];
+
+                        let icon = "🦴";
+                        let label = "飼料消耗";
+                        if (i === 0) {
+                            cell.classList.add("cell-start");
+                            icon = "🏁";
+                            label = "起點/終點";
+                        } else if (chanceSet.has(i)) {
+                            cell.classList.add("cell-chance");
+                            icon = "🍀";
+                            label = "機會";
+                        } else if (fateSet.has(i)) {
+                            cell.classList.add("cell-fate");
+                            icon = "🎴";
+                            label = "命運";
+                        } else if (questSet.has(i)) {
+                            cell.classList.add("cell-question");
+                            icon = "❓";
+                            label = "問卷事件";
+                        } else {
+                            cell.classList.add("cell-feed");
+                        }
+
+                        cell.innerHTML = `
+                            <span class="cell-num">${i + 1}</span>
+                            <span class="cell-icon">${icon}</span>
+                            <span class="cell-label">${label}</span>
+                        `;
+                        board.appendChild(cell);
+                    }
+                    renderToken();
+                }
+
+                function renderToken() {
+                    const old = document.getElementById("dog-token");
+                    if (old) old.remove();
+                    document.querySelectorAll(".cell").forEach(c => c.classList.remove("cell-active"));
+
+                    const currentCell = document.getElementById(`cell-${game.pos}`);
+                    currentCell.classList.add("cell-active");
+
+                    const token = document.createElement("div");
+                    token.className = "dog-token";
+                    token.id = "dog-token";
+                    token.innerText = "🐶";
+                    currentCell.appendChild(token);
+                }
+
+                function updateHud() {
+                    document.getElementById("hud-step").innerText = game.totalSteps;
+                    document.getElementById("hud-budget").innerText = game.petBudgetRemain;
+                    document.getElementById("hud-free-feed").innerText = game.freeFeedStock;
+                    document.getElementById("hud-reserve").innerText = game.personalReserve;
+
+                    const modCount = game.thirtyCount % 3;
+                    for (let d = 1; d <= 3; d++) {
+                        const dot = document.getElementById(`dot-${d}`);
+                        if (d <= modCount) dot.classList.add("filled");
+                        else dot.classList.remove("filled");
+                    }
+                }
+
+                function logText(html) {
+                    document.getElementById("game-log").innerHTML = html;
+                }
+
+                function deductFromPetBudget(amount) {
+                    game.totalFeedSpent += amount;
+                    if (game.petBudgetRemain >= amount) {
+                        game.petBudgetRemain -= amount;
+                        return `從月寵物預算扣除 ${amount} 代幣（剩餘 ${game.petBudgetRemain}）`;
+                    } else {
+                        const deficit = amount - game.petBudgetRemain;
+                        game.petBudgetRemain = 0;
+                        game.overBudgetSpent += deficit;
+                        game.personalReserve = Math.max(0, game.personalReserve - deficit);
+                        return `⚠️ 月寵物預算已用盡！由備用存款墊付 ${deficit} 代幣`;
+                    }
+                }
+
+                function handleRoll() {
+                    if (game.isMoving || game.totalSteps >= 40) return;
+                    game.isMoving = true;
+                    document.getElementById("roll-btn").disabled = true;
+
+                    const diceEl = document.getElementById("dice-face");
+                    diceEl.classList.add("rolling");
+
+                    const steps = Math.floor(Math.random() * 4) + 1;
+
+                    setTimeout(() => {
+                        diceEl.classList.remove("rolling");
+                        diceEl.innerText = diceIcons[steps - 1];
+                        stepForward(steps, []);
+                    }, 380);
+                }
+
+                function stepForward(remaining, stepLogs) {
+                    if (remaining <= 0 || game.totalSteps >= 40) {
+                        game.isMoving = false;
+                        document.getElementById("roll-btn").disabled = false;
+                        finishMoveTurn(stepLogs);
+                        return;
+                    }
+
+                    game.pos = (game.pos + 1) % 40;
+                    game.totalSteps++;
+                    renderToken();
+
+                    if (game.freeFeedStock > 0) {
+                        game.freeFeedStock--;
+                        stepLogs.push(`第 ${game.totalSteps} 格：🦴 使用【免費飼料券】，免扣月寵物預算！`);
+                    } else {
+                        const costOptions = [10, 20, 30];
+                        const cost = costOptions[Math.floor(Math.random() * costOptions.length)];
+                        const deductMsg = deductFromPetBudget(cost);
+
+                        if (cost === 30) {
+                            game.thirtyCount++;
+                            if (game.thirtyCount % 3 === 0) {
+                                game.freeFeedEarned++;
+                                game.freeFeedStock++;
+                                stepLogs.push(`第 ${game.totalSteps} 格：飼料花費 30 代幣（${deductMsg}）🎉 集滿3次送1格免費飼料！`);
+                            } else {
+                                stepLogs.push(`第 ${game.totalSteps} 格：飼料花費 30 代幣（${deductMsg}｜集點 ${game.thirtyCount % 3}/3）`);
+                            }
+                        } else {
+                            stepLogs.push(`第 ${game.totalSteps} 格：飼料花費 ${cost} 代幣（${deductMsg}）`);
+                        }
+                    }
+
+                    updateHud();
+
+                    setTimeout(() => {
+                        stepForward(remaining - 1, stepLogs);
+                    }, 220);
+                }
+
+                function finishMoveTurn(stepLogs) {
+                    logText(stepLogs.join("<br>"));
+
+                    if (game.totalSteps >= 40) {
+                        setTimeout(checkRemainingAndFinish, 500);
+                        return;
+                    }
+
+                    if (chanceSet.has(game.pos)) {
+                        const card = chanceCards[game.chanceIdx % chanceCards.length];
+                        game.chanceIdx++;
+                        openChanceOrFateModal("🍀 機會事件卡", card);
+                        return;
+                    }
+
+                    if (fateSet.has(game.pos)) {
+                        const card = fateCards[game.fateIdx % fateCards.length];
+                        game.fateIdx++;
+                        openChanceOrFateModal("🎴 命運事件卡", card);
+                        return;
+                    }
+
+                    const isQuestionTile = questSet.has(game.pos);
+                    const expectedAnswered = Math.floor((game.totalSteps / 40) * game.activeQueue.length);
+
+                    if ((isQuestionTile || game.qIndex < expectedAnswered) && game.qIndex < game.activeQueue.length) {
+                        openQuestionModal(game.activeQueue[game.qIndex]);
+                    }
+                }
+
+                function openChanceOrFateModal(badgeText, card) {
+                    const modal = document.getElementById("card-modal");
+                    modal.classList.remove("hidden");
+                    document.getElementById("card-badge").innerText = badgeText;
+                    document.getElementById("card-text").innerHTML = `${card.title}<br><span style="font-size:0.88rem; font-weight:normal; color:#333;">${card.desc}</span>`;
+
+                    const optsDiv = document.getElementById("card-options");
+                    optsDiv.innerHTML = "";
+
+                    const btn = document.createElement("button");
+                    btn.className = "primary-btn";
+                    btn.innerText = "確認收下卡片效果 ➡";
+                    btn.onclick = () => {
+                        if (card.budgetDelta > 0) {
+                            game.petBudgetRemain += card.budgetDelta;
+                        } else if (card.budgetDelta < 0) {
+                            deductFromPetBudget(Math.abs(card.budgetDelta));
+                        }
+                        if (card.reserveDelta !== 0) {
+                            game.personalReserve = Math.max(0, game.personalReserve + card.reserveDelta);
+                        }
+                        if (card.freeFeedDelta > 0) {
+                            game.freeFeedEarned += card.freeFeedDelta;
+                            game.freeFeedStock += card.freeFeedDelta;
+                        }
+                        updateHud();
+                        modal.classList.add("hidden");
+                    };
+                    optsDiv.appendChild(btn);
+                }
+
+                function openQuestionModal(qObj, onAfterAnswer = null) {
+                    const modal = document.getElementById("card-modal");
+                    modal.classList.remove("hidden");
+                    document.getElementById("card-badge").innerText = `📋 問卷題目 (${game.qIndex + 1}/${game.activeQueue.length})｜${qObj.dim} [${qObj.code}]`;
+                    document.getElementById("card-text").innerText = qObj.q;
+
+                    const optsDiv = document.getElementById("card-options");
+                    optsDiv.innerHTML = "";
+
+                    qObj.opts.forEach((optText, idx) => {
+                        const btn = document.createElement("button");
+                        btn.className = "option-btn";
+                        btn.innerText = optText;
+                        btn.onclick = () => {
+                            game.records.push({
+                                code: qObj.code,
+                                dim: qObj.dim,
+                                question: qObj.q,
+                                answer: optText
+                            });
+                            const normalizedRisk = qObj.opts.length > 1 ? (idx / (qObj.opts.length - 1)) * 2 : 0;
+                            game.riskScore += normalizedRisk;
+                            game.qIndex++;
+                            updateHud();
+                            modal.classList.add("hidden");
+
+                            if (onAfterAnswer) {
+                                onAfterAnswer();
+                            }
+                        };
+                        optsDiv.appendChild(btn);
+                    });
+                }
+
+                function checkRemainingAndFinish() {
+                    if (game.qIndex < game.activeQueue.length) {
+                        openQuestionModal(game.activeQueue[game.qIndex], checkRemainingAndFinish);
+                        return;
+                    }
+                    showFinalStatistics();
+                }
+
+                function showFinalStatistics() {
+                    const modal = document.getElementById("result-modal");
+                    modal.classList.remove("hidden");
+
+                    const maxPossibleRisk = game.activeQueue.length * 2;
+                    const riskPct = maxPossibleRisk > 0 ? Math.round((game.riskScore / maxPossibleRisk) * 100) : 0;
+                    let riskLevel = "低風險（穩健型）";
+                    if (riskPct >= 65) riskLevel = "高風險（需強化後援）";
+                    else if (riskPct >= 35) riskLevel = "中度風險（留意預算超支）";
+
+                    document.getElementById("result-title").innerText =
+                        `【${game.profile.gender}｜${game.profile.age}｜${game.profile.region}｜月收${game.profile.income}】完成 40 格統計`;
+
+                    document.getElementById("summary-cards").innerHTML = `
+                        <div class="summary-card">
+                            <small>照顧中斷風險指數</small>
+                            <strong>${riskPct}% (${riskLevel.split("（")[0]})</strong>
+                        </div>
+                        <div class="summary-card">
+                            <small>原定月寵物預算 / 剩餘</small>
+                            <strong>${game.initialPetBudget} / ${game.petBudgetRemain} 🪙</strong>
+                        </div>
+                        <div class="summary-card">
+                            <small>總寵物花費 / 超支墊付</small>
+                            <strong>${game.totalFeedSpent} / ${game.overBudgetSpent} 🪙</strong>
+                        </div>
+                        <div class="summary-card">
+                            <small>30代幣次數 / 免費飼料格數</small>
+                            <strong>${game.thirtyCount} 次 / ${game.freeFeedEarned} 格 🦴</strong>
+                        </div>
+                    `;
+
+                    const tbody = document.getElementById("result-tbody");
+                    tbody.innerHTML = `
+                        <tr>
+                            <td><b>基本資料</b><br><small>表單勾選</small></td>
+                            <td>性別 / 年齡 / 地區 / 月收 / 月寵物預算 / 居住 / 關注面向 / 經驗</td>
+                            <td>${game.profile.gender}、${game.profile.age}、${game.profile.region}、${game.profile.income}、月預算${game.initialPetBudget}代幣、${game.profile.housing}、關注：${game.profile.concerns}、${game.profile.exp}</td>
+                        </tr>
+                    `;
+
+                    game.records.forEach(r => {
+                        const tr = document.createElement("tr");
+                        tr.innerHTML = `
+                            <td><b>${r.code}</b><br><small>${r.dim}</small></td>
+                            <td>${r.question}</td>
+                            <td><b>${r.answer}</b></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                function copySummary() {
+                    const lines = [
+                        `【養寵人生大富翁 40格統計結果】`,
+                        `基本資料：${game.profile.gender} | ${game.profile.age} | ${game.profile.region} | 月收:${game.profile.income} | 月寵物預算:${game.initialPetBudget} | 居住:${game.profile.housing} | 關注面向:${game.profile.concerns} | 經驗:${game.profile.exp}`,
+                        `預算與飼料統計：原定月預算 ${game.initialPetBudget} | 剩餘預算 ${game.petBudgetRemain} | 總花費 ${game.totalFeedSpent} | 超支墊付 ${game.overBudgetSpent} | 30元次數 ${game.thirtyCount} | 免費飼料 ${game.freeFeedEarned} 格`,
+                        `--- 問卷作答明細 ---`
+                    ];
+                    game.records.forEach(r => {
+                        lines.push(`[${r.code} ${r.dim}] ${r.question} => ${r.answer}`);
+                    });
+
+                    navigator.clipboard.writeText(lines.join("\n")).then(() => {
+                        alert("✅ 已將完整統計結果複製到剪貼簿！");
+                    });
+                }
+
+                function downloadCSV() {
+                    const bom = "\uFEFF";
+                    let csv = "題號,構面,問題內容,作答結果\n";
+                    csv += `基本資料,飼主背景,性別/年齡/地區/月收/月寵物預算/居住/關注面向/經驗,"${game.profile.gender} / ${game.profile.age} / ${game.profile.region} / ${game.profile.income} / 月預算${game.initialPetBudget} / ${game.profile.housing} / ${game.profile.concerns} / ${game.profile.exp}"\n`;
+                    csv += `預算統計,財務與飼料,原定月預算/剩餘預算/總花費/超支墊付/30元次數/免費飼料格數,"${game.initialPetBudget} / ${game.petBudgetRemain} / ${game.totalFeedSpent} / ${game.overBudgetSpent} / ${game.thirtyCount}次 / ${game.freeFeedEarned}格"\n`;
+                    game.records.forEach(r => {
+                        csv += `"${r.code}","${r.dim}","${r.question.replace(/"/g, '""')}","${r.answer.replace(/"/g, '""')}"\n`;
+                    });
+
+                    const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `養寵大富翁統計_${game.profile.age}_${Date.now()}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+
+                if (initProfileFromSession()) {
+                    build40Board();
+                }</script>
+
+    <!-- Visual Studio Browser Link -->
+    <script type="text/javascript" src="/_vs/browserLink" async="async" id="__browserLink_initializationData" data-requestId="0106c1d3acd24087ac9d2a8ae8f8af31" data-requestMappingFromServer="false" data-connectUrl="http://localhost:49430/6ec02ad23ef14b0fa7b762c6fda96775/browserLink"></script>
+    <!-- End Browser Link -->
+</body>
+</html>ementById("hub-owner-info").textContent =
+                            "養寵人生大富翁（40格）｜預設飼主資料";
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+
+                buildBoard();
+                updateHud();
+    </script>
+</body>
+</html>
