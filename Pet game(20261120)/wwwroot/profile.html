@@ -196,18 +196,95 @@
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="gender" value="女性" checked> 女性</label>
                 <label class="check-card"><input type="radio" name="gender" value="男性"> 男性</label>
-                <label class="check-card"><input type="radio" name="gender" value="其他 / 不願透露"> 其他 / 不願透露</label>
+
             </div>
         </div>
 
-        <!-- 2. 實際年齡（+1 / -1） -->
+        <!-- 2. 實際年齡（下拉選單 6～85 歲） -->
         <div class="q-block">
-            <span class="q-label">2. 您的實際年齡（歲，可使用 -1 / +1 微調）</span>
-            <div class="stepper-bar">
-                <button type="button" class="btn-step" onclick="adjustNum('age-num', -1, 15, 99)">-1</button>
-                <input type="number" id="age-num" class="num-box" value="22" min="15" max="99">
-                <button type="button" class="btn-step" onclick="adjustNum('age-num', 1, 15, 99)">+1</button>
-            </div>
+            <label for="age-num" class="q-label">2. 您的實際年齡（歲，6～85 歲）</label>
+            <select id="age-num" class="num-box" style="max-width: 280px; width: 100%; cursor: pointer;">
+                <option value="6">6 歲</option>
+                <option value="7">7 歲</option>
+                <option value="8">8 歲</option>
+                <option value="9">9 歲</option>
+                <option value="10">10 歲</option>
+                <option value="11">11 歲</option>
+                <option value="12">12 歲</option>
+                <option value="13">13 歲</option>
+                <option value="14">14 歲</option>
+                <option value="15">15 歲</option>
+                <option value="16">16 歲</option>
+                <option value="17">17 歲</option>
+                <option value="18">18 歲</option>
+                <option value="19">19 歲</option>
+                <option value="20">20 歲</option>
+                <option value="21">21 歲</option>
+                <option value="22" selected>22 歲</option>
+                <option value="23">23 歲</option>
+                <option value="24">24 歲</option>
+                <option value="25">25 歲</option>
+                <option value="26">26 歲</option>
+                <option value="27">27 歲</option>
+                <option value="28">28 歲</option>
+                <option value="29">29 歲</option>
+                <option value="30">30 歲</option>
+                <option value="31">31 歲</option>
+                <option value="32">32 歲</option>
+                <option value="33">33 歲</option>
+                <option value="34">34 歲</option>
+                <option value="35">35 歲</option>
+                <option value="36">36 歲</option>
+                <option value="37">37 歲</option>
+                <option value="38">38 歲</option>
+                <option value="39">39 歲</option>
+                <option value="40">40 歲</option>
+                <option value="41">41 歲</option>
+                <option value="42">42 歲</option>
+                <option value="43">43 歲</option>
+                <option value="44">44 歲</option>
+                <option value="45">45 歲</option>
+                <option value="46">46 歲</option>
+                <option value="47">47 歲</option>
+                <option value="48">48 歲</option>
+                <option value="49">49 歲</option>
+                <option value="50">50 歲</option>
+                <option value="51">51 歲</option>
+                <option value="52">52 歲</option>
+                <option value="53">53 歲</option>
+                <option value="54">54 歲</option>
+                <option value="55">55 歲</option>
+                <option value="56">56 歲</option>
+                <option value="57">57 歲</option>
+                <option value="58">58 歲</option>
+                <option value="59">59 歲</option>
+                <option value="60">60 歲</option>
+                <option value="61">61 歲</option>
+                <option value="62">62 歲</option>
+                <option value="63">63 歲</option>
+                <option value="64">64 歲</option>
+                <option value="65">65 歲</option>
+                <option value="66">66 歲</option>
+                <option value="67">67 歲</option>
+                <option value="68">68 歲</option>
+                <option value="69">69 歲</option>
+                <option value="70">70 歲</option>
+                <option value="71">71 歲</option>
+                <option value="72">72 歲</option>
+                <option value="73">73 歲</option>
+                <option value="74">74 歲</option>
+                <option value="75">75 歲</option>
+                <option value="76">76 歲</option>
+                <option value="77">77 歲</option>
+                <option value="78">78 歲</option>
+                <option value="79">79 歲</option>
+                <option value="80">80 歲</option>
+                <option value="81">81 歲</option>
+                <option value="82">82 歲</option>
+                <option value="83">83 歲</option>
+                <option value="84">84 歲</option>
+                <option value="85">85 歲</option>
+            </select>
         </div>
 
         <!-- 3. 居住地區 -->
@@ -222,34 +299,48 @@
             </div>
         </div>
 
-        <!-- 4. 月收入 -->
+        <!-- 4. 每月收入區間 -->
         <div class="q-block">
-            <span class="q-label">4. 個人 / 家庭月收入級距 [A01]</span>
+            <span class="q-label">4. 您目前的平均月收入（新台幣）</span>
             <div class="check-grid">
-                <label class="check-card"><input type="radio" name="income" value="3萬元以下" checked> 3萬元以下</label>
-                <label class="check-card"><input type="radio" name="income" value="3萬~5萬元"> 3萬~5萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="5萬~8萬元"> 5萬~8萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="8萬~12萬元"> 8萬~12萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="12萬元以上"> 12萬元以上</label>
+                <label class="check-card"><input type="radio" name="income" value="3萬元以下" data-salary="15000" checked onchange="recalcBudgetFromSalary()"> 3萬元以下</label>
+                <label class="check-card"><input type="radio" name="income" value="3萬~5萬元" data-salary="40000" onchange="recalcBudgetFromSalary()"> 3萬~5萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="5萬~8萬元" data-salary="65000" onchange="recalcBudgetFromSalary()"> 5萬~8萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="8萬~12萬元" data-salary="100000" onchange="recalcBudgetFromSalary()"> 8萬~12萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="12萬元以上" data-salary="140000" onchange="recalcBudgetFromSalary()"> 12萬元以上</label>
             </div>
         </div>
 
         <!-- 5. 每月估計給寵物的花費預算 -->
         <div class="q-block">
-            <span class="q-label">5. 每月估計給寵物的花費預算（大富翁飼料費將從此預算中扣除）</span>
+            <span class="q-label">5. 每月估計給寵物的花費預算（依月收入中位數 × 比例計算，大富翁飼料費將從此預算扣除）</span>
             <div class="check-grid" style="margin-bottom: 12px;">
-                <label class="check-card"><input type="radio" name="budgetPreset" value="400" onclick="setBudget(400)"> 400 代幣（約2,000元以下）</label>
-                <label class="check-card"><input type="radio" name="budgetPreset" value="650" checked onclick="setBudget(650)"> 650 代幣（約2,001~4,000元）</label>
-                <label class="check-card"><input type="radio" name="budgetPreset" value="900" onclick="setBudget(900)"> 900 代幣（約4,001~6,000元）</label>
-                <label class="check-card"><input type="radio" name="budgetPreset" value="1200" onclick="setBudget(1200)"> 1,200 代幣（約6,001元以上）</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.055" onchange="recalcBudgetFromSalary()"> 薪水的 1–10%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.155" checked onchange="recalcBudgetFromSalary()"> 薪水的 11–20%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.255" onchange="recalcBudgetFromSalary()"> 薪水的 21–30%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.35" onchange="recalcBudgetFromSalary()"> 薪水的 31% 以上</label>
             </div>
-            <div style="font-size:0.82rem; color:#475569; margin-bottom:6px;">自訂預算微調（-1 / +1）：</div>
-            <div class="stepper-bar">
-                <button type="button" class="btn-step" onclick="adjustNum('budget-num', -1, 0, 9999)">-1</button>
-                <input type="number" id="budget-num" class="num-box" value="650" min="0" max="9999">
-                <button type="button" class="btn-step" onclick="adjustNum('budget-num', 1, 0, 9999)">+1</button>
-            </div>
+            <div style="font-size:0.82rem; color:#475569; margin-bottom:6px;">每月寵物預算（元）：</div>
+            <input type="number" id="budget-num" class="num-box" readonly style="max-width: 220px; background: #f1f5f9;">
         </div>
+
+        <script>
+function recalcBudgetFromSalary() {
+                            const incomeEl = document.querySelector('input[name="income"]:checked');
+                            const ratioEl = document.querySelector('input[name="budgetRatio"]:checked');
+                            const budgetInput = document.getElementById("budget-num");
+                            if (!budgetInput) return;
+
+                            const selectedSalary = incomeEl ? parseFloat(incomeEl.dataset.salary) : 15000;
+                            const selectedRatio = ratioEl ? parseFloat(ratioEl.value) : 0.155;
+
+                            // 每個人選到的月薪(中位數) × 給寵物花費比例
+                            budgetInput.value = Math.round(selectedSalary * selectedRatio);
+}
+
+document.addEventListener("DOMContentLoaded", recalcBudgetFromSalary);
+recalcBudgetFromSalary();
+        </script>
 
         <!-- 6. 居住環境 -->
         <div class="q-block">
@@ -290,45 +381,62 @@
         </div>
     </div>
 
-    <script>
-        function adjustNum(id, delta, minVal, maxVal) {
-            const el = document.getElementById(id);
-            let val = parseInt(el.value || 0, 10) + delta;
-            val = Math.max(minVal, Math.min(maxVal, val));
-            el.value = val;
-        }
+                <script>
+                function adjustNum(id, delta, minVal, maxVal) {
+                    const el = document.getElementById(id);
+                    let val = parseInt(el.value || 0, 10) + delta;
+                    val = Math.max(minVal, Math.min(maxVal, val));
+                    el.value = val;
+                }
 
-        function setBudget(val) {
-            document.getElementById("budget-num").value = val;
-        }
+                function setBudget(val) {
+                    document.getElementById("budget-num").value = val;
+                }
 
-        function getCheckedRadio(name) {
-            const checked = document.querySelector(`input[name="${name}"]:checked`);
-            return checked ? checked.value : "";
-        }
+                function getCheckedRadio(name) {
+                    const checked = document.querySelector(`input[name="${name}"]:checked`);
+                    return checked ? checked.value : "";
+                }
 
-        function submitSurveyForm() {
-            const concernEls = document.querySelectorAll('input[name="concerns"]:checked');
-            const concerns = Array.from(concernEls).map(el => el.value);
+                function recalcBudgetFromSalary() {
+                    const incomeEl = document.querySelector('input[name="income"]:checked');
+                    const ratioEl = document.querySelector('input[name="budgetRatio"]:checked');
+                    const budgetInput = document.getElementById("budget-num");
+                    if (!budgetInput) return;
 
-            const ageNum = parseInt(document.getElementById("age-num").value || 22, 10);
-            const petBudget = parseInt(document.getElementById("budget-num").value || 650, 10);
+                    const selectedSalary = incomeEl ? parseFloat(incomeEl.dataset.salary) : 15000;
+                    const selectedRatio = ratioEl ? parseFloat(ratioEl.value) : 0.155;
 
-            const profileData = {
-                gender: getCheckedRadio("gender"),
-                ageNum: ageNum,
-                age: `${ageNum}歲`,
-                region: getCheckedRadio("region"),
-                income: getCheckedRadio("income"),
-                petBudget: petBudget,
-                housing: getCheckedRadio("housing"),
-                concerns: concerns.length > 0 ? concerns.join("、") : "無特別勾選",
-                exp: getCheckedRadio("exp")
-            };
+                    budgetInput.value = Math.round(selectedSalary * selectedRatio);
+                }
 
-            sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profileData));
-            location.href = "gamee.html";
-        }
+                function submitSurveyForm() {
+                    recalcBudgetFromSalary();
+
+                    const concernEls = document.querySelectorAll('input[name="concerns"]:checked');
+                    const concerns = Array.from(concernEls).map(el => el.value);
+
+                    const ageNum = parseInt(document.getElementById("age-num").value || 22, 10);
+                    const petBudget = parseInt(document.getElementById("budget-num").value || 0, 10);
+
+                    const profileData = {
+                        gender: getCheckedRadio("gender"),
+                        ageNum: ageNum,
+                        age: `${ageNum}歲`,
+                        region: getCheckedRadio("region"),
+                        income: getCheckedRadio("income"),
+                        petBudget: petBudget,
+                        housing: getCheckedRadio("housing"),
+                        concerns: concerns.length > 0 ? concerns.join("、") : "無特別勾選",
+                        exp: getCheckedRadio("exp")
+                    };
+
+                    sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profileData));
+                    location.href = "gamee.html";
+                }
+
+                document.addEventListener("DOMContentLoaded", recalcBudgetFromSalary);
+                recalcBudgetFromSalary();
     </script>
 </body>
 </html>
