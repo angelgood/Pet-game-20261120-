@@ -455,33 +455,25 @@
             <div>
                 <div class="hud-label">目前步數 / 40</div>
                 <div class="hud-val">
-                    <button class="adj-btn" onclick="adjustStat('steps', -1)">-1</button>
                     <span id="hud-step">0</span>
-                    <button class="adj-btn" onclick="adjustStat('steps', 1)">+1</button>
                 </div>
             </div>
             <div>
                 <div class="hud-label">月寵物預算餘額</div>
                 <div class="hud-val">
-                    <button class="adj-btn" onclick="adjustStat('budget', -1)">-1</button>
-                    <span id="hud-budget">650</span>
-                    <button class="adj-btn" onclick="adjustStat('budget', 1)">+1</button>
+                    <span id="hud-budget">0</span>
                 </div>
             </div>
             <div>
                 <div class="hud-label">免費飼料券</div>
                 <div class="hud-val">
-                    <button class="adj-btn" onclick="adjustStat('free', -1)">-1</button>
                     <span id="hud-free">0</span>
-                    <button class="adj-btn" onclick="adjustStat('free', 1)">+1</button>
                 </div>
             </div>
             <div>
                 <div class="hud-label">飼主備用存款</div>
                 <div class="hud-val">
-                    <button class="adj-btn" onclick="adjustStat('reserve', -1)">-1</button>
                     <span id="hud-reserve">1000</span>
-                    <button class="adj-btn" onclick="adjustStat('reserve', 1)">+1</button>
                 </div>
             </div>
         </div>
@@ -542,6 +534,7 @@
     </div>
 
     <script>
+
             // 經典順時針 40 格座標（11x11 網格：從右下角 GO 起點順時針繞一圈，共 40 格）
             const boardCoords = [];
             for (let c = 11; c >= 1; c--) boardCoords.push([11, c]); // 0..10 底排（右下 GO -> 左下）
@@ -900,5 +893,6 @@
                 updateHud();
             })();
     </script>
+
 </body>
 </html>
