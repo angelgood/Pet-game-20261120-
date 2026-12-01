@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>養寵人生大富翁｜40格經典棋盤</title>
+    <title>養寵人生大富翁｜28格生存挑戰</title>
     <style>
         * {
             box-sizing: border-box;
@@ -32,7 +32,7 @@
             box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
         }
 
-        /* 頂部儀表板 */
+        /* 頂部儀表板（4 欄：步數、月寵物預算餘額、免費飼料券、狗狗心情指數） */
         .hud-bar {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -53,7 +53,7 @@
 
         .hud-val {
             margin-top: 4px;
-            font-size: 1rem;
+            font-size: 1.05rem;
             font-weight: 900;
             color: #facc15;
             display: flex;
@@ -62,27 +62,12 @@
             gap: 6px;
         }
 
-        .adj-btn {
-            background: #334155;
-            color: #fff;
-            border: 1px solid #64748b;
-            border-radius: 5px;
-            font-size: 0.72rem;
-            padding: 2px 6px;
-            cursor: pointer;
-        }
-
-            .adj-btn:hover {
-                background: #10b981;
-                border-color: #10b981;
-            }
-
-        /* 經典大富翁 11x11 棋盤（40格） */
+        /* 28 格大富翁 8x8 棋盤 */
         .monopoly-board {
             display: grid;
-            grid-template-columns: 76px repeat(9, 1fr) 76px;
-            grid-template-rows: 76px repeat(9, 54px) 76px;
-            gap: 2px;
+            grid-template-columns: 92px repeat(6, 1fr) 92px;
+            grid-template-rows: 84px repeat(6, 68px) 84px;
+            gap: 3px;
             background: #0f172a;
             border: 3px solid #0f172a;
             border-radius: 10px;
@@ -108,7 +93,12 @@
                 z-index: 5;
             }
 
-        /* 色條（經典地產色帶風格） */
+            .space.answered-space {
+                background: #e2e8f0;
+                opacity: 0.88;
+            }
+
+        /* 色條 */
         .color-strip {
             width: 100%;
             height: 11px;
@@ -116,16 +106,8 @@
             flex-shrink: 0;
         }
 
-        .strip-feed-10 {
+        .strip-feed {
             background: #38bdf8;
-        }
-
-        .strip-feed-20 {
-            background: #fb923c;
-        }
-
-        .strip-feed-30 {
-            background: #f43f5e;
         }
 
         .strip-quest {
@@ -148,33 +130,34 @@
         }
 
         .space-num {
-            font-size: 0.6rem;
+            font-size: 0.64rem;
             color: #475569;
             font-weight: bold;
             line-height: 1;
         }
 
         .space-name {
-            font-size: 0.66rem;
+            font-size: 0.74rem;
             font-weight: 900;
             color: #0f172a;
             line-height: 1.15;
-            padding: 0 1px;
+            padding: 0 2px;
         }
 
         .space-sub {
-            font-size: 0.58rem;
+            font-size: 0.6rem;
             font-weight: bold;
             color: #1e293b;
             line-height: 1;
+            margin-bottom: 2px;
         }
 
         /* 玩家棋子 */
         .player-token {
             position: absolute;
-            bottom: 2px;
-            right: 2px;
-            font-size: 16px;
+            bottom: 3px;
+            right: 3px;
+            font-size: 17px;
             line-height: 1;
             filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
             animation: bounceToken 0.7s infinite alternate;
@@ -191,10 +174,10 @@
             }
         }
 
-        /* 中央大富翁主控區 */
+        /* 中央主控區 */
         .board-center {
-            grid-column: 2 / 11;
-            grid-row: 2 / 11;
+            grid-column: 2 / 8;
+            grid-row: 2 / 8;
             background: #d8edd9;
             display: flex;
             flex-direction: column;
@@ -209,7 +192,7 @@
             color: #fff;
             border: 3px solid #0f172a;
             border-radius: 10px;
-            padding: 6px 18px;
+            padding: 6px 20px;
             font-size: 1.25rem;
             font-weight: 900;
             letter-spacing: 3px;
@@ -220,7 +203,7 @@
             font-size: 0.8rem;
             font-weight: 800;
             color: #1e293b;
-            background: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.85);
             padding: 4px 12px;
             border-radius: 999px;
             border: 1px solid #94a3b8;
@@ -230,8 +213,8 @@
             background: #fff;
             border: 2px solid #0f172a;
             border-radius: 10px;
-            padding: 6px 12px;
-            font-size: 0.8rem;
+            padding: 5px 12px;
+            font-size: 0.78rem;
             font-weight: bold;
             display: flex;
             align-items: center;
@@ -239,19 +222,6 @@
             flex-wrap: wrap;
             justify-content: center;
         }
-
-        .dot {
-            display: inline-block;
-            width: 13px;
-            height: 13px;
-            border-radius: 50%;
-            border: 1.5px solid #0f172a;
-            background: #e2e8f0;
-        }
-
-            .dot.filled {
-                background: #ef4444;
-            }
 
         .badge-free {
             background: #0d9488;
@@ -261,16 +231,24 @@
             font-size: 0.72rem;
         }
 
+        .badge-salary {
+            background: #d97706;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+        }
+
         .event-feed {
             width: 100%;
-            max-width: 440px;
+            max-width: 470px;
             flex: 1;
-            margin: 10px 0;
+            margin: 8px 0;
             background: #ffffff;
             border: 2.5px solid #0f172a;
             border-radius: 12px;
-            padding: 10px 12px;
-            font-size: 0.84rem;
+            padding: 10px 14px;
+            font-size: 0.85rem;
             font-weight: bold;
             color: #0f172a;
             display: flex;
@@ -327,7 +305,7 @@
         .legend-row {
             display: flex;
             gap: 10px;
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             font-weight: bold;
             color: #334155;
             margin-top: 6px;
@@ -348,11 +326,53 @@
             border-radius: 2px;
         }
 
+        /* 跳出 Emoji 特效 */
+        .emoji-popup {
+            position: fixed;
+            left: 50%;
+            top: 42%;
+            transform: translate(-50%, -50%) scale(0.5);
+            font-size: 2.3rem;
+            font-weight: 900;
+            background: rgba(15, 23, 42, 0.92);
+            color: #facc15;
+            padding: 10px 22px;
+            border-radius: 999px;
+            border: 3px solid #facc15;
+            z-index: 200;
+            pointer-events: none;
+            opacity: 0;
+            animation: popEmoji 1.2s ease-out forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes popEmoji {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -20%) scale(0.5);
+            }
+
+            25% {
+                opacity: 1;
+                transform: translate(-50%, -55%) scale(1.12);
+            }
+
+            75% {
+                opacity: 1;
+                transform: translate(-50%, -85%) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -120%) scale(0.9);
+            }
+        }
+
         /* 彈窗樣式 */
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.78);
+            background: rgba(15, 23, 42, 0.82);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -362,7 +382,7 @@
 
         .modal-card {
             width: 100%;
-            max-width: 500px;
+            max-width: 530px;
             max-height: 88vh;
             overflow-y: auto;
             background: #fff;
@@ -370,6 +390,13 @@
             border-radius: 16px;
             padding: 20px;
             box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-emoji-banner {
+            font-size: 2.2rem;
+            text-align: center;
+            margin-bottom: 6px;
+            line-height: 1.2;
         }
 
         .modal-tag {
@@ -380,8 +407,13 @@
             font-weight: 900;
             padding: 4px 10px;
             border-radius: 6px;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
+
+            .modal-tag.bankrupt-tag {
+                background: #dc2626;
+                color: #fff;
+            }
 
         .modal-question {
             font-size: 1.02rem;
@@ -398,16 +430,29 @@
             border-radius: 10px;
             padding: 10px 14px;
             margin-bottom: 8px;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: bold;
             text-align: left;
             cursor: pointer;
             transition: background 0.12s;
+            line-height: 1.4;
         }
 
             .opt-btn:hover {
                 background: #dcfce7;
             }
+
+        .opt-meta {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 0.78rem;
+            font-weight: 900;
+            color: #b91c1c;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
 
         .confirm-btn {
             width: 100%;
@@ -427,13 +472,17 @@
         }
 
         @media (max-width: 720px) {
+            .hud-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
             .monopoly-board {
-                grid-template-columns: 54px repeat(9, 1fr) 54px;
-                grid-template-rows: 54px repeat(9, 44px) 54px;
+                grid-template-columns: 58px repeat(6, 1fr) 58px;
+                grid-template-rows: 58px repeat(6, 54px) 58px;
             }
 
             .space-name {
-                font-size: 0.56rem;
+                font-size: 0.6rem;
             }
 
             .space-sub {
@@ -441,7 +490,7 @@
             }
 
             .center-banner {
-                font-size: 1rem;
+                font-size: 1.05rem;
                 padding: 4px 12px;
             }
         }
@@ -450,51 +499,41 @@
 <body>
 
     <div class="game-container">
-        <!-- 頂部狀態欄 -->
+        <!-- 頂部狀態欄（4 欄：步數、月寵物預算餘額、免費飼料券、狗狗心情指數） -->
         <div class="hud-bar">
             <div>
-                <div class="hud-label">目前步數 / 40</div>
-                <div class="hud-val">
-                    <span id="hud-step">0</span>
-                </div>
+                <div class="hud-label">目前步數 / 28</div>
+                <div class="hud-val"><span id="hud-step">0</span></div>
             </div>
             <div>
                 <div class="hud-label">月寵物預算餘額</div>
-                <div class="hud-val">
-                    <span id="hud-budget">0</span>
-                </div>
+                <div class="hud-val"><span id="hud-budget">0</span></div>
             </div>
             <div>
                 <div class="hud-label">免費飼料券</div>
-                <div class="hud-val">
-                    <span id="hud-free">0</span>
-                </div>
+                <div class="hud-val"><span id="hud-free">0</span></div>
             </div>
             <div>
-                <div class="hud-label">飼主備用存款</div>
-                <div class="hud-val">
-                    <span id="hud-reserve">1000</span>
-                </div>
+                <div class="hud-label">狗狗心情指數</div>
+                <div class="hud-val"><span id="hud-mood">70 🐶😊</span></div>
             </div>
         </div>
 
-        <!-- 經典 40 格大富翁棋盤 -->
+        <!-- 28 格大富翁棋盤 -->
         <div class="monopoly-board" id="monopoly-board">
             <div class="board-center">
                 <div class="center-banner">養寵人生大富翁</div>
                 <div class="owner-tag" id="owner-tag">載入飼主設定中...</div>
 
                 <div class="streak-panel">
-                    <span>30代幣飼料集點：</span>
-                    <span class="dot" id="dot-1"></span>
-                    <span class="dot" id="dot-2"></span>
-                    <span class="dot" id="dot-3"></span>
-                    <span class="badge-free">滿3次送1格免費飼料</span>
+                    <span class="badge-salary" id="salary-badge">💰 每走4格發薪 +0</span>
+                    <span class="badge-free">💸 預算不足破產出局</span>
+                    <span class="badge-free" id="quiz-progress">已答：0 / 21（剩餘留到最後補齊）</span>
                 </div>
 
                 <div class="event-feed" id="event-feed">
-                    歡迎來到 40 格養寵大富翁！<br>
-                    點擊下方「擲骰前進」開始你的毛孩旅程。
+                    🐶✨ 歡迎來到 28 格養寵生存大富翁！<br>
+                    每走 4 格會依問卷設定的寵物花費發薪加到月寵物預算，沒做完的題目會留到最後面一次出完喔！
                 </div>
 
                 <div class="controls-row">
@@ -503,10 +542,9 @@
                 </div>
 
                 <div class="legend-row">
-                    <div class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>飼料10</div>
-                    <div class="legend-item"><span class="legend-swatch" style="background:#fb923c;"></span>飼料20</div>
-                    <div class="legend-item"><span class="legend-swatch" style="background:#f43f5e;"></span>飼料30</div>
-                    <div class="legend-item"><span class="legend-swatch" style="background:#a855f7;"></span>情境題目</div>
+                    <div class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>飼料採購</div>
+                    <div class="legend-item"><span class="legend-swatch" style="background:#fef3c7;"></span>特殊角落(含健檢)</div>
+                    <div class="legend-item"><span class="legend-swatch" style="background:#a855f7;"></span>情境題(含美容)</div>
                     <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>機會卡</div>
                     <div class="legend-item"><span class="legend-swatch" style="background:#3b82f6;"></span>命運卡</div>
                 </div>
@@ -517,16 +555,18 @@
     <!-- 題目與事件彈窗 -->
     <div class="modal-overlay hidden" id="card-modal">
         <div class="modal-card">
+            <div class="modal-emoji-banner" id="modal-emoji">🐶💬💸</div>
             <div class="modal-tag" id="modal-tag">事件</div>
             <div class="modal-question" id="modal-question"></div>
             <div id="modal-options"></div>
         </div>
     </div>
 
-    <!-- 40 格結算彈窗 -->
+    <!-- 28 格結算／破產出局彈窗 -->
     <div class="modal-overlay hidden" id="result-modal">
         <div class="modal-card">
-            <div class="modal-tag">40 格挑戰完成｜養育風險評估報告</div>
+            <div class="modal-emoji-banner" id="result-emoji">🏆🐶🎉</div>
+            <div class="modal-tag" id="result-tag">28 格挑戰完成｜養育風險評估報告</div>
             <pre id="result-summary" style="white-space:pre-wrap; background:#f8fafc; padding:12px; border:2px solid #0f172a; border-radius:10px; font-size:0.84rem; line-height:1.55;"></pre>
             <button class="confirm-btn" onclick="copyResult()">複製統計報告</button>
             <button class="opt-btn" style="text-align:center; margin-top:8px;" onclick="location.reload()">再玩一次</button>
@@ -534,365 +574,842 @@
     </div>
 
     <script>
+                const TOTAL_SPACES = 28;
+                const SALARY_STEP_INTERVAL = 4; // 每走 4 格跳出薪水通知
 
-            // 經典順時針 40 格座標（11x11 網格：從右下角 GO 起點順時針繞一圈，共 40 格）
-            const boardCoords = [];
-            for (let c = 11; c >= 1; c--) boardCoords.push([11, c]); // 0..10 底排（右下 GO -> 左下）
-            for (let r = 10; r >= 1; r--) boardCoords.push([r, 1]);  // 11..20 左排（左下 -> 左上）
-            for (let c = 2; c <= 11; c++) boardCoords.push([1, c]);  // 21..30 頂排（左上 -> 右上）
-            for (let r = 2; r <= 10; r++) boardCoords.push([r, 11]); // 31..39 右排（右上 -> 右下）
+                // 順時針 28 格座標（8x8 網格：從右下角 [8,8] GO 起點順時針繞一圈）
+                const boardCoords = [];
+                for (let c = 8; c >= 1; c--) boardCoords.push([8, c]); // 0..7 底排
+                for (let r = 7; r >= 1; r--) boardCoords.push([r, 1]);  // 8..14 左排
+                for (let c = 2; c <= 8; c++) boardCoords.push([1, c]);  // 15..21 頂排
+                for (let r = 2; r <= 7; r++) boardCoords.push([r, 8]); // 22..27 右排
 
-            // 40 格規劃（角落 4 格 + 機會 5 格 + 命運 5 格 + 題目 16 格 + 飼料 10 格）
-            const spaceConfigs = [
-                { type: "corner", name: "GO 起點", sub: "領養開始" },
-                { type: "quest",  name: "新手問卷", sub: "情境題" },
-                { type: "chance", name: "機會卡",   sub: "補助獎勵" },
-                { type: "feed",   name: "幼犬乾糧", sub: "-10代幣", cost: 10 },
-                { type: "quest",  name: "預算評估", sub: "情境題" },
-                { type: "fate",   name: "命運卡",   sub: "突發狀況" },
-                { type: "feed",   name: "營養主食", sub: "-20代幣", cost: 20 },
-                { type: "quest",  name: "健康照護", sub: "情境題" },
-                { type: "feed",   name: "機能處方", sub: "-30代幣", cost: 30 },
-                { type: "quest",  name: "醫療準備", sub: "情境題" },
-
-                { type: "corner", name: "免費補給", sub: "領1飼料券" },
-                { type: "quest",  name: "居住環境", sub: "情境題" },
-                { type: "chance", name: "機會卡",   sub: "補助獎勵" },
-                { type: "feed",   name: "日常零食", sub: "-10代幣", cost: 10 },
-                { type: "quest",  name: "租屋限制", sub: "情境題" },
-                { type: "fate",   name: "命運卡",   sub: "突發狀況" },
-                { type: "feed",   name: "鮮食餐包", sub: "-20代幣", cost: 20 },
-                { type: "quest",  name: "終身責任", sub: "情境題" },
-                { type: "feed",   name: "進口主食", sub: "-30代幣", cost: 30 },
-                { type: "quest",  name: "陪伴時間", sub: "情境題" },
-
-                { type: "corner", name: "年度健檢", sub: "免費檢查" },
-                { type: "quest",  name: "互動品質", sub: "情境題" },
-                { type: "chance", name: "機會卡",   sub: "補助獎勵" },
-                { type: "feed",   name: "潔牙骨",   sub: "-10代幣", cost: 10 },
-                { type: "quest",  name: "緊急後援", sub: "情境題" },
-                { type: "fate",   name: "命運卡",   sub: "突發狀況" },
-                { type: "feed",   name: "保健關節", sub: "-20代幣", cost: 20 },
-                { type: "quest",  name: "壓力測試", sub: "情境題" },
-                { type: "feed",   name: "高階凍乾", sub: "-30代幣", cost: 30 },
-                { type: "quest",  name: "長期承諾", sub: "情境題" },
-
-                { type: "corner", name: "照護反思", sub: "檢視初衷" },
-                { type: "quest",  name: "行為訓練", sub: "情境題" },
-                { type: "chance", name: "機會卡",   sub: "補助獎勵" },
-                { type: "feed",   name: "基礎飼料", sub: "-10代幣", cost: 10 },
-                { type: "quest",  name: "鄰里關係", sub: "情境題" },
-                { type: "fate",   name: "命運卡",   sub: "突發狀況" },
-                { type: "feed",   name: "營養罐頭", sub: "-20代幣", cost: 20 },
-                { type: "quest",  name: "老齡照護", sub: "情境題" },
-                { type: "feed",   name: "全效配方", sub: "-30代幣", cost: 30 },
-                { type: "chance", name: "終點加碼", sub: "補助獎勵" }
-            ];
-
-            const questions = [
-                { code: "O04", dim: "寵物背景", q: "目前／曾經飼養的寵物為何？", opts: ["狗", "貓", "狗與貓皆有"] },
-                { code: "O05", dim: "寵物背景", q: "毛寶貝大約幾歲來到您的家？", opts: ["未滿1歲", "1–未滿3歲", "3–未滿7歲", "7歲以上"] },
-                { code: "O08", dim: "健康需求", q: "是否有持續性健康或特殊照顧需求？", opts: ["無", "有，但不需經常照顧", "有，需定期醫療或額外照護"] },
-                { code: "A02", dim: "經濟條件", q: "平均每月日常照護費用約為多少？", opts: ["2,000元以下", "2,001~4,000元", "4,001~6,000元", "6,001元以上"] },
-                { code: "A03", dim: "醫療支付", q: "若突發重病需上萬元醫療費，您的負擔與意願？", opts: ["有專屬預備金可全額負擔", "願意分期或動用存款治療", "經濟吃力，會非常掙扎"] },
-                { code: "B02", dim: "居住限制", q: "居住空間與租屋／社區規定對養寵限制程度？", opts: ["空間充足且完全允許", "空間尚可，但搬家找租屋困難", "受限禁寵或空間狹小，有搬離風險"] },
-                { code: "C01", dim: "責任意識", q: "對「飼養是長達十餘年終身承諾與責任」的認同度？", opts: ["非常認同，已做好照顧終老準備", "認同，但偶爾覺得責任沉重", "當初未深思熟慮，對責任感意外"] },
-                { code: "F01", dim: "時間陪伴", q: "每日陪伴互動時間與獨處狀況？", opts: ["獨處4小時內，每天陪伴2小時以上", "獨處4~8小時，每天陪伴1~2小時", "獨處超過8小時，陪伴不到1小時"] },
-                { code: "I01", dim: "後援網絡", q: "臨時住院或出差時，能接手照顧的緊急後援？", opts: ["2位以上親友或保母可支援", "僅1位親友可勉強幫忙", "完全找不到人，也無寄宿預算"] },
-                { code: "YI",  dim: "轉養風險", q: "照顧壓力下，是否曾產生轉養念頭或停止照顧？", opts: ["從未想過，會親自照顧到底", "曾閃過念頭，但選擇尋求協助續養", "認真考慮送養，或已停止照顧"] }
-            ];
-
-            const state = {
-                pos: 0,
-                steps: 0,
-                initialBudget: 650,
-                budget: 650,
-                free: 0,
-                reserve: 1000,
-                totalSpent: 0,
-                overSpent: 0,
-                thirtyCount: 0,
-                freeEarned: 0,
-                qIndex: 0,
-                riskScore: 0,
-                moving: false,
-                ownerSummary: "預設飼主資料",
-                records: []
-            };
-
-            function renderBoard() {
-                const board = document.getElementById("monopoly-board");
-                board.querySelectorAll(".space").forEach(el => el.remove());
-
-                for (let i = 0; i < 40; i++) {
-                    const cfg = spaceConfigs[i];
-                    const [r, c] = boardCoords[i];
-                    const cell = document.createElement("div");
-                    cell.className = "space" + (cfg.type === "corner" ? " space-corner" : "");
-                    cell.id = "space-" + i;
-                    cell.style.gridRow = r;
-                    cell.style.gridColumn = c;
-
-                    if (cfg.type !== "corner") {
-                        const strip = document.createElement("div");
-                        strip.className = "color-strip ";
-                        if (cfg.type === "feed") strip.className += "strip-feed-" + cfg.cost;
-                        else if (cfg.type === "quest") strip.className += "strip-quest";
-                        else if (cfg.type === "chance") strip.className += "strip-chance";
-                        else if (cfg.type === "fate") strip.className += "strip-fate";
-                        cell.appendChild(strip);
+                // 三大定價消費方案（飼料 300/1000、美容 700/1800、健檢 2000）
+                const serviceMenus = {
+                    feed: {
+                        emoji: "🍖📦💸",
+                        tag: "日常採購｜飼料補給站（請選擇方案）",
+                        prompt: "家裡的飼料見底了！要買單包（300元），還是直接囤 4 包優惠組（1000元）？",
+                        options: [
+                            { label: "買 1 包飼料", cost: 300, mood: 3, freeGain: 0, useFreeTicket: true, note: "購買單包飼料" },
+                            { label: "囤 4 包組合包（省200元＋送1張免費券）", cost: 1000, mood: 9, freeGain: 1, useFreeTicket: false, note: "購買 4 包飼料優惠組" },
+                            { label: "先撐著不買飼料", cost: 100, mood: -14, freeGain: 0, useFreeTicket: false, note: "應急小零食代撐" }
+                        ]
+                    },
+                    grooming: {
+                        emoji: "🛁✂️🐶",
+                        tag: "寵物美容｜造型護理方案（可選擇次數）",
+                        prompt: "狗狗毛澎澎該洗澡修毛囉！你要選單次（700元），還是包套 3 次（1800元）？",
+                        options: [
+                            { label: "寵物美容 1 次", cost: 700, mood: 6, freeGain: 0, note: "單次寵物美容" },
+                            { label: "寵物美容 3 次包套（現省300元）", cost: 1800, mood: 15, freeGain: 0, note: "三次寵物美容包套" },
+                            { label: "在家簡單擦擦就好", cost: 150, mood: -8, freeGain: 0, note: "居家簡易清潔" }
+                        ]
+                    },
+                    checkup: {
+                        emoji: "🩺🐶💊",
+                        tag: "特殊角落｜年度健康檢查",
+                        prompt: "一年一度的全面健檢（2000元）時間到了，要幫狗狗安排完整檢查嗎？",
+                        options: [
+                            { label: "進行完整健檢 1 次", cost: 2000, mood: 12, freeGain: 0, note: "完成年度健檢" },
+                            { label: "先做基礎理學檢查", cost: 600, mood: 2, freeGain: 0, note: "基礎理學檢查" },
+                            { label: "今年先跳過健檢", cost: 100, mood: -10, freeGain: 0, note: "跳過年度健檢" }
+                        ]
                     }
+                };
 
-                    const numEl = document.createElement("div");
-                    numEl.className = "space-num";
-                    numEl.textContent = "#" + (i + 1);
-
-                    const nameEl = document.createElement("div");
-                    nameEl.className = "space-name";
-                    nameEl.textContent = cfg.name;
-
-                    const subEl = document.createElement("div");
-                    subEl.className = "space-sub";
-                    subEl.textContent = cfg.sub;
-
-                    cell.appendChild(numEl);
-                    cell.appendChild(nameEl);
-                    cell.appendChild(subEl);
-                    board.appendChild(cell);
-                }
-
-                updateTokenPosition();
-            }
-
-            function updateTokenPosition() {
-                document.querySelectorAll(".player-token").forEach(t => t.remove());
-                for (let i = 0; i < 40; i++) {
-                    const el = document.getElementById("space-" + i);
-                    if (!el) continue;
-                    el.classList.toggle("active-space", i === state.pos);
-                    if (i === state.pos) {
-                        const token = document.createElement("div");
-                        token.className = "player-token";
-                        token.textContent = "🐶";
-                        el.appendChild(token);
+                // 21 題生活化情境題：每一題的每個選項都包含「扣款 cost」與「狗狗心情變化 mood」
+                const questions = [
+                    {
+                        code: "S01",
+                        emoji: "🏠🐶🌙",
+                        dim: "特殊角落・GO起點（領養初心）",
+                        q: "【GO 起點】剛把狗狗接回家的第一晚，牠因為換環境一直嗚嗚叫睡不著，你會怎麼做？",
+                        opts: [
+                            { text: "準備安撫小物陪牠入睡", cost: 200, mood: 6 },
+                            { text: "開小燈坐旁邊輕聲安撫", cost: 120, mood: 3 },
+                            { text: "戴耳塞先自己睡覺", cost: 100, mood: -6 }
+                        ]
+                    },
+                    {
+                        code: "M01",
+                        emoji: "🦴🏃‍♂️🐶",
+                        dim: "主人情況・身體情況",
+                        q: "下班回到家已經晚上九點，狗狗在門口搖尾巴等散步，但你今天腰痠到不行，這時候你會？",
+                        opts: [
+                            { text: "出門慢慢散步兼伸展", cost: 150, mood: 7 },
+                            { text: "客廳丟球放電＋陪玩", cost: 120, mood: 4 },
+                            { text: "直接躺平讓狗狗自己待著", cost: 100, mood: -6 }
+                        ]
+                    },
+                    {
+                        code: "M02",
+                        emoji: "🥫🛍️💰",
+                        dim: "主人情況・金錢情況",
+                        q: "月底薪水還沒發，突然看到狗狗最愛的罐頭在做特價，你的錢包會怎麼選？",
+                        opts: [
+                            { text: "趁特價直接囤貨一波", cost: 500, mood: 8 },
+                            { text: "挑兩罐最愛的解饞", cost: 250, mood: 4 },
+                            { text: "忍痛滑走等下個月", cost: 100, mood: -4 }
+                        ]
+                    },
+                    {
+                        code: "F01",
+                        emoji: "🥣🐶📊",
+                        dim: "日常開銷・飼料採購習慣",
+                        q: "每次幫狗狗補貨飼料時，你最常遇到的真實掙扎是哪一種？",
+                        opts: [
+                            { text: "直接買四包組合更划算", cost: 600, mood: 8 },
+                            { text: "單包買夠吃就好", cost: 300, mood: 3 },
+                            { text: "拖到快沒糧才急著買", cost: 200, mood: -5 }
+                        ]
+                    },
+                    {
+                        code: "M03",
+                        emoji: "📦🏡🐾",
+                        dim: "主人情況・住屋環境",
+                        q: "租約快到期，房東突然說「下次續約要加收寵物清潔費」或考慮禁養，你的下一步是？",
+                        opts: [
+                            { text: "找可養寵新家一起搬過去", cost: 650, mood: 7 },
+                            { text: "跟房東談加費或押金折衷", cost: 350, mood: 2 },
+                            { text: "先觀望，心裡開始猶豫", cost: 150, mood: -5 }
+                        ]
+                    },
+                    {
+                        code: "M04",
+                        emoji: "🧳🐕💬",
+                        dim: "主人情況・家庭情況",
+                        q: "週末臨時要跟朋友去外縣市玩兩天，家裡長輩念了一句：「你自己顧就好，別丟給我們。」你會？",
+                        opts: [
+                            { text: "安排優質寵物旅館寄宿", cost: 700, mood: 6 },
+                            { text: "請熟識朋友幫忙照看", cost: 250, mood: 3 },
+                            { text: "改當天來回或縮短行程", cost: 150, mood: -2 }
+                        ]
+                    },
+                    {
+                        code: "S02",
+                        emoji: "🎁🎟️🐶",
+                        dim: "特殊角落・免費補給（資源規劃）",
+                        q: "【免費補給】參加寵物展拿到一堆試吃包跟折價券，面對滿坑滿谷的戰利品，你會怎麼分配？",
+                        opts: [
+                            { text: "加買新玩具一起湊贈品", cost: 450, mood: 8 },
+                            { text: "整理效期留著主食折抵", cost: 200, mood: 4 },
+                            { text: "隨手塞櫃子慢慢忘記", cost: 100, mood: -3 }
+                        ]
+                    },
+                    {
+                        code: "M05",
+                        emoji: "🧸📺💤",
+                        dim: "主人情況・能陪伴的時間",
+                        q: "難得放假想好好追劇或睡到自然醒，狗狗卻叼著玩具一直踩你，你會怎麼接招？",
+                        opts: [
+                            { text: "先陪玩半小時消耗電力", cost: 250, mood: 8 },
+                            { text: "邊追劇邊摸摸牠陪著", cost: 150, mood: 4 },
+                            { text: "關門冷靜一下自己睡", cost: 100, mood: -6 }
+                        ]
+                    },
+                    {
+                        code: "E01",
+                        emoji: "🐑✂️🚿",
+                        dim: "寵物娛樂/美容・寵物美容",
+                        q: "狗狗變身「小綿羊」毛超澎，但熱門美容師已經排到三週後，你會怎麼處理？",
+                        opts: [
+                            { text: "先買護毛噴霧＋勤梳毛", cost: 400, mood: 6 },
+                            { text: "自己修瀏海＋清耳朵撐著", cost: 200, mood: 2 },
+                            { text: "先放著不管等排到再說", cost: 100, mood: -4 }
+                        ]
+                    },
+                    {
+                        code: "E02",
+                        emoji: "🌿🐕‍🦺💨",
+                        dim: "寵物娛樂/美容・寵物聚會",
+                        q: "朋友揪去草地辦狗狗聚會，但你家狗狗平常遇到大狗會縮在腳邊發抖，你會？",
+                        opts: [
+                            { text: "帶零食在草地外圍陪伴", cost: 250, mood: 5 },
+                            { text: "先去待一下不對勁就撤退", cost: 150, mood: 1 },
+                            { text: "直接放進狗群裡讓牠歷練", cost: 100, mood: -8 }
+                        ]
+                    },
+                    {
+                        code: "P01",
+                        emoji: "🏥🐶💊",
+                        dim: "寵物情況・保健醫療（結紮）",
+                        q: "獸醫提醒該安排結紮了，但想到要戴頭套、不能亂跳還要付費，你的反應是？",
+                        opts: [
+                            { text: "挑休假時段直接排程結紮", cost: 800, mood: 6 },
+                            { text: "先買好舒適頭套與營養品", cost: 350, mood: 2 },
+                            { text: "想到術後照顧先拖著再說", cost: 100, mood: -3 }
+                        ]
+                    },
+                    {
+                        code: "S03",
+                        emoji: "📋🩺❤️",
+                        dim: "特殊角落・年度健檢（預防醫學）",
+                        q: "【年度健檢】健檢報告出來，獸醫建議調整飲食並半年後追蹤，你的態度是？",
+                        opts: [
+                            { text: "立刻換機能配方＋定期回診", cost: 650, mood: 8 },
+                            { text: "先補充保健品並多喝水", cost: 300, mood: 4 },
+                            { text: "數值差一點沒關係先不管", cost: 100, mood: -5 }
+                        ]
+                    },
+                    {
+                        code: "P02",
+                        emoji: "💊🥩🐶",
+                        dim: "寵物情況・保健醫療（心絲蟲）",
+                        q: "每個月一號的防蟲／心絲蟲藥時間到了，狗狗卻把藥吐出來或拒吃，你會？",
+                        opts: [
+                            { text: "包肉泥誘食或請診所協助", cost: 350, mood: 6 },
+                            { text: "換個安靜時段再餵一次", cost: 200, mood: 3 },
+                            { text: "偶爾少吃一次應該沒差吧", cost: 100, mood: -7 }
+                        ]
+                    },
+                    {
+                        code: "P03",
+                        emoji: "👁️🚨🏥",
+                        dim: "寵物情況・保健醫療（青光眼）",
+                        q: "半夜發現狗狗眼睛有點紅紅霧霧的，隔天早上還沒退，你會怎麼決定？",
+                        opts: [
+                            { text: "立刻請假衝獸醫院檢查", cost: 750, mood: 8 },
+                            { text: "先拍照問診所並安排就醫", cost: 400, mood: 4 },
+                            { text: "再觀察看看是不是睡覺壓到", cost: 150, mood: -8 }
+                        ]
+                    },
+                    {
+                        code: "P04",
+                        emoji: "🦮💪🐾",
+                        dim: "寵物情況・保健醫療（癱瘓）",
+                        q: "如果狗狗未來突然後腳沒力、需要幫忙復健或協助如廁，面對這個大魔王，你會？",
+                        opts: [
+                            { text: "入手復健輔具＋陪牠訓練", cost: 850, mood: 9 },
+                            { text: "跟家人分工輪流協助照護", cost: 300, mood: 3 },
+                            { text: "完全沒畫面覺得會招架不住", cost: 150, mood: -7 }
+                        ]
+                    },
+                    {
+                        code: "P05",
+                        emoji: "🪜🛋️🦴",
+                        dim: "寵物情況・年紀",
+                        q: "以前狗狗跳上沙發像飛的一樣，現在跳上去前會先盯著看三秒，你會怎麼調整？",
+                        opts: [
+                            { text: "擺上寵物階梯＋關節保健品", cost: 600, mood: 8 },
+                            { text: "每次跳上下都主動抱牠", cost: 200, mood: 4 },
+                            { text: "沒特別注意以為在耍帥", cost: 100, mood: -4 }
+                        ]
+                    },
+                    {
+                        code: "S04",
+                        emoji: "💖🐕🌟",
+                        dim: "特殊角落・照護反思（長期承諾）",
+                        q: "【照護反思】走過這一路的帳單與突發狀況，如果朋友問你「養狗最真實的心得」，你會說？",
+                        opts: [
+                            { text: "花錢花時間但超值得的家人", cost: 400, mood: 10 },
+                            { text: "比想像硬派但慢慢找到節奏", cost: 250, mood: 4 },
+                            { text: "壓力比預期大，重來會想更久", cost: 150, mood: -5 }
+                        ]
+                    },
+                    {
+                        code: "W01",
+                        emoji: "🐕🐈📏",
+                        dim: "想養過寵物・犬貓與體型",
+                        q: "如果可以重新挑一次毛孩（小型犬、大型犬或貓），面對牠的食量與活動量，你覺得？",
+                        opts: [
+                            { text: "體型與習性超合拍剛剛好", cost: 350, mood: 7 },
+                            { text: "有些地方跟想像不同在磨合", cost: 200, mood: 2 },
+                            { text: "當初只看顏值現在超費力", cost: 150, mood: -5 }
+                        ]
+                    },
+                    {
+                        code: "T01",
+                        emoji: "🐾💌🏠",
+                        dim: "取得寵物的途徑・購買／領養",
+                        q: "當初決定把狗狗帶回家的那一刻，你的內心小劇場比較接近哪一種？",
+                        opts: [
+                            { text: "想清楚十幾年責任迎接家人", cost: 400, mood: 7 },
+                            { text: "期待又緊張，邊養邊學上手", cost: 250, mood: 3 },
+                            { text: "一時被萌到決定，後面開始慌", cost: 150, mood: -4 }
+                        ]
+                    },
+                    {
+                        code: "C01",
+                        emoji: "⏰🎾🐶",
+                        dim: "陪伴寵物的時間・一天三小時以上／以下",
+                        q: "算算你每天真正能陪狗狗互動的時間，狗狗平常都在幹嘛？",
+                        opts: [
+                            { text: "有陪玩有放電，吃飽睡好很Chill", cost: 350, mood: 9 },
+                            { text: "時間不算多但互動時很專心", cost: 200, mood: 4 },
+                            { text: "常自己待著，偶爾拆家刷存在感", cost: 150, mood: -7 }
+                        ]
+                    },
+                    {
+                        code: "O01",
+                        emoji: "🦠🧼🛡️",
+                        dim: "外在環境・疾病肆虐",
+                        q: "最近新聞狂報某種寵物傳染病正在流行，公園狗友也在討論，你會怎麼做？",
+                        opts: [
+                            { text: "加強防護＋避開高風險場所", cost: 500, mood: 6 },
+                            { text: "出門回家一定擦腳消毒", cost: 250, mood: 3 },
+                            { text: "照常出門晃晃應該沒那麼衰", cost: 100, mood: -6 }
+                        ]
                     }
+                ];
+
+                // 28 格規劃（含飼料 300/1000、美容 700/1800、健檢 2000 消費格 + 機會/命運 + 情境題）
+                const spaceConfigs = [
+                    { type: "corner", name: "GO 起點",   sub: "起點情境題",   code: "S01" },
+                    { type: "quest",  name: "身體情況",  sub: "情境題",       code: "M01" },
+                    { type: "quest",  name: "金錢情況",  sub: "情境題",       code: "M02" },
+                    { type: "feed",   name: "飼料採購",  sub: "300 / 4包1000", code: "F01", service: "feed" },
+                    { type: "quest",  name: "住屋環境",  sub: "情境題",       code: "M03" },
+                    { type: "chance", name: "機會卡",    sub: "補助獎勵" },
+                    { type: "quest",  name: "家庭情況",  sub: "情境題",       code: "M04" },
+
+                    { type: "corner", name: "免費補給",  sub: "領券+情境題",  code: "S02" },
+                    { type: "quest",  name: "陪伴時間",  sub: "情境題",       code: "M05" },
+                    { type: "quest",  name: "寵物美容",  sub: "700 / 3次1800", code: "E01", service: "grooming" },
+                    { type: "chance", name: "機會卡",    sub: "補助獎勵" },
+                    { type: "quest",  name: "寵物聚會",  sub: "情境題",       code: "E02" },
+                    { type: "fate",   name: "命運卡",    sub: "突發支出" },
+                    { type: "quest",  name: "結紮照護",  sub: "情境題",       code: "P01" },
+
+                    { type: "corner", name: "年度健檢",  sub: "2000元+題",    code: "S03", service: "checkup" },
+                    { type: "quest",  name: "心絲蟲防",  sub: "情境題",       code: "P02" },
+                    { type: "quest",  name: "青光眼警",  sub: "情境題",       code: "P03" },
+                    { type: "fate",   name: "命運卡",    sub: "突發支出" },
+                    { type: "quest",  name: "癱瘓應對",  sub: "情境題",       code: "P04" },
+                    { type: "chance", name: "機會卡",    sub: "補助獎勵" },
+                    { type: "quest",  name: "毛孩年紀",  sub: "情境題",       code: "P05" },
+
+                    { type: "corner", name: "照護反思",  sub: "反思情境題",   code: "S04" },
+                    { type: "quest",  name: "犬貓體型",  sub: "情境題",       code: "W01" },
+                    { type: "quest",  name: "取得途徑",  sub: "情境題",       code: "T01" },
+                    { type: "chance", name: "機會卡",    sub: "補助獎勵" },
+                    { type: "quest",  name: "陪伴時數",  sub: "情境題",       code: "C01" },
+                    { type: "fate",   name: "命運卡",    sub: "突發支出" },
+                    { type: "quest",  name: "疾病肆虐",  sub: "情境題",       code: "O01" }
+                ];
+
+                const chanceCards = [
+                    { emoji: "🎉🐶💰", title: "機會卡｜社區友善補助", desc: "獲得友善寵物商店回饋金，月寵物預算 +500 元，狗狗開心加餐！", deltaBudget: 500, deltaFree: 0, deltaMood: 6 },
+                    { emoji: "🎟️🦴✨", title: "機會卡｜寵物展飼料兌換券", desc: "抽中免費飼料包兌換券 1 張（可抵用單包 300 元飼料）！", deltaBudget: 0, deltaFree: 1, deltaMood: 5 },
+                    { emoji: "🌟🐕🥰", title: "機會卡｜狗狗乖巧加碼金", desc: "今天表現超棒、零搗蛋，月寵物預算 +300 元，心情大好！", deltaBudget: 300, deltaFree: 0, deltaMood: 8 }
+                ];
+
+                const fateCards = [
+                    { emoji: "🤢🏥💸", title: "命運卡｜突發腸胃小狀況", desc: "狗狗吃壞肚子急診與益生菌花費 600 元", cost: 600, deltaMood: -8 },
+                    { emoji: "🌧️🐾🛁", title: "命運卡｜雨天泥巴大作戰", desc: "散步踩泥巴緊急送洗與清潔用品花費 400 元", cost: 400, deltaMood: -4 },
+                    { emoji: "🤧🩺💔", title: "命運卡｜臨時皮膚過敏就診", desc: "換季抓癢看診拿藥支出 800 元", cost: 800, deltaMood: -10 }
+                ];
+
+                const state = {
+                    pos: 0,
+                    steps: 0,
+                    lastSalaryStep: 0,
+                    initialBudget: 0,
+                    salaryAmount: 1500, // 預設值；init() 會改為問卷調查的 petBudget
+                    budget: 0,
+                    free: 0,
+                    mood: 70, // 狗狗心情指數（0 ~ 100）
+                    totalSpent: 0,
+                    totalBudgetAdded: 0,
+                    salaryCount: 0,
+                    freeEarned: 0,
+                    riskScore: 0,
+                    moving: false,
+                    modalOpen: false,
+                    gameFinished: false,
+                    isBankrupt: false,
+                    bankruptReason: "",
+                    ownerSummary: "預設飼主資料",
+                    serviceLogs: [],
+                    records: []
+                };
+
+                // 跳出浮動 Emoji 提示
+                function spawnEmojiPopup(text) {
+                    const el = document.createElement("div");
+                    el.className = "emoji-popup";
+                    el.textContent = text;
+                    document.body.appendChild(el);
+                    setTimeout(() => el.remove(), 1250);
                 }
-            }
 
-            function updateHud() {
-                document.getElementById("hud-step").textContent = state.steps;
-                document.getElementById("hud-budget").textContent = state.budget;
-                document.getElementById("hud-free").textContent = state.free;
-                document.getElementById("hud-reserve").textContent = state.reserve;
-
-                const mod = state.thirtyCount % 3;
-                for (let d = 1; d <= 3; d++) {
-                    document.getElementById("dot-" + d).classList.toggle("filled", d <= mod);
+                function getAnsweredSet() {
+                    return new Set(state.records.map(r => r.code));
                 }
-            }
 
-            function adjustStat(key, delta) {
-                if (key === "steps") {
-                    state.steps = Math.max(0, Math.min(40, state.steps + delta));
-                    state.pos = state.steps % 40;
-                    updateTokenPosition();
-                } else if (key === "budget") {
-                    state.budget = Math.max(0, state.budget + delta);
-                } else if (key === "free") {
-                    state.free = Math.max(0, state.free + delta);
-                } else if (key === "reserve") {
-                    state.reserve = Math.max(0, state.reserve + delta);
+                function getUnansweredQuestions() {
+                    const answered = getAnsweredSet();
+                    return questions.filter(q => !answered.has(q.code));
                 }
-                updateHud();
-            }
 
-            function spendTokens(amount) {
-                state.totalSpent += amount;
-                if (state.budget >= amount) {
-                    state.budget -= amount;
-                    return "扣除月預算 " + amount;
+                function changeMood(delta) {
+                    state.mood = Math.max(0, Math.min(100, state.mood + delta));
                 }
-                const shortfall = amount - state.budget;
-                state.budget = 0;
-                state.overSpent += shortfall;
-                state.reserve = Math.max(0, state.reserve - shortfall);
-                return "預算不足，備用存款墊付 " + shortfall;
-            }
 
-            function handleRoll() {
-                if (state.moving || state.steps >= 40) return;
-                state.moving = true;
-                document.getElementById("roll-btn").disabled = true;
+                function getMoodEmoji(score) {
+                    if (score >= 80) return "🐶🥰";
+                    if (score >= 60) return "🐶😊";
+                    if (score >= 40) return "🐶😐";
+                    if (score >= 20) return "🐶😟";
+                    return "🐶😢";
+                }
 
-                const diceVal = Math.floor(Math.random() * 4) + 1;
-                const diceFaces = ["⚀", "⚁", "⚂", "⚃"];
-                document.getElementById("dice-box").textContent = diceFaces[diceVal - 1];
-
-                let remaining = diceVal;
-                const stepLogs = [];
-
-                const moveTimer = setInterval(() => {
-                    if (remaining <= 0 || state.steps >= 40) {
-                        clearInterval(moveTimer);
-                        document.getElementById("event-feed").innerHTML = stepLogs.join("<br>");
-                        resolveLandingSpace();
+                // 每走 4 格發薪：金額取自最前問卷調查的寵物花費，並加在「月寵物預算餘額」那一欄
+                function checkStepSalary(afterCallback) {
+                    if (state.gameFinished || state.isBankrupt || state.steps <= 0) {
+                        afterCallback();
                         return;
                     }
 
-                    remaining--;
-                    state.pos = (state.pos + 1) % 40;
-                    state.steps++;
+                    const earnedMilestones = Math.floor(state.steps / SALARY_STEP_INTERVAL);
+                    const lastMilestones = Math.floor(state.lastSalaryStep / SALARY_STEP_INTERVAL);
+
+                    if (earnedMilestones > lastMilestones) {
+                        const countDiff = earnedMilestones - lastMilestones;
+                        const totalGain = countDiff * state.salaryAmount;
+                        state.lastSalaryStep = earnedMilestones * SALARY_STEP_INTERVAL;
+                        state.budget += totalGain;
+                        state.totalBudgetAdded += totalGain;
+                        state.salaryCount += countDiff;
+                        changeMood(2 * countDiff);
+                        updateHud();
+
+                        spawnEmojiPopup(`💰💼 +${totalGain} 🐶`);
+                        openEventModal(
+                            "💰💼🐶",
+                            "薪水通知｜每走 4 格補回寵物花費預算！",
+                            `目前已走到第 ${state.steps} 格，依問卷設定發薪 +${totalGain} 元，已加進「月寵物預算餘額」（狗狗心情 +${2 * countDiff}）！`,
+                            afterCallback
+                        );
+                        return;
+                    }
+
+                    afterCallback();
+                }
+
+                function renderBoard() {
+                    const board = document.getElementById("monopoly-board");
+                    board.querySelectorAll(".space").forEach(el => el.remove());
+
+                    const answeredSet = getAnsweredSet();
+
+                    for (let i = 0; i < TOTAL_SPACES; i++) {
+                        const cfg = spaceConfigs[i];
+                        const [r, c] = boardCoords[i];
+                        const cell = document.createElement("div");
+                        const isAnswered = Boolean(cfg.code && answeredSet.has(cfg.code));
+                        cell.className = "space"
+                            + (cfg.type === "corner" ? " space-corner" : "")
+                            + (isAnswered ? " answered-space" : "");
+                        cell.id = "space-" + i;
+                        cell.style.gridRow = r;
+                        cell.style.gridColumn = c;
+
+                        if (cfg.type !== "corner") {
+                            const strip = document.createElement("div");
+                            strip.className = "color-strip ";
+                            if (cfg.type === "feed") strip.className += "strip-feed";
+                            else if (cfg.type === "quest") strip.className += "strip-quest";
+                            else if (cfg.type === "chance") strip.className += "strip-chance";
+                            else if (cfg.type === "fate") strip.className += "strip-fate";
+                            cell.appendChild(strip);
+                        }
+
+                        const numEl = document.createElement("div");
+                        numEl.className = "space-num";
+                        numEl.textContent = "#" + (i + 1);
+
+                        const nameEl = document.createElement("div");
+                        nameEl.className = "space-name";
+                        nameEl.textContent = cfg.name;
+
+                        const subEl = document.createElement("div");
+                        subEl.className = "space-sub";
+                        subEl.textContent = isAnswered ? "已作答 ✓" : cfg.sub;
+
+                        cell.appendChild(numEl);
+                        cell.appendChild(nameEl);
+                        cell.appendChild(subEl);
+                        board.appendChild(cell);
+                    }
+
                     updateTokenPosition();
+                }
+
+                function updateTokenPosition() {
+                    document.querySelectorAll(".player-token").forEach(t => t.remove());
+                    for (let i = 0; i < TOTAL_SPACES; i++) {
+                        const el = document.getElementById("space-" + i);
+                        if (!el) continue;
+                        el.classList.toggle("active-space", i === state.pos);
+                        if (i === state.pos) {
+                            const token = document.createElement("div");
+                            token.className = "player-token";
+                            token.textContent = "🐶";
+                            el.appendChild(token);
+                        }
+                    }
+                }
+
+                function updateHud() {
+                    document.getElementById("hud-step").textContent = state.steps;
+                    document.getElementById("hud-budget").textContent = state.budget;
+                    document.getElementById("hud-free").textContent = state.free;
+                    document.getElementById("hud-mood").textContent = `${state.mood} ${getMoodEmoji(state.mood)}`;
+
+                    const salaryBadge = document.getElementById("salary-badge");
+                    if (salaryBadge) {
+                        salaryBadge.textContent = `💰 每走4格發薪 +${state.salaryAmount}`;
+                    }
+
+                    const answeredCount = state.records.length;
+                    const remainCount = questions.length - answeredCount;
+                    const progressEl = document.getElementById("quiz-progress");
+                    if (progressEl) {
+                        progressEl.textContent = remainCount === 0
+                            ? `已答：${answeredCount} / ${questions.length}（全部完成！）`
+                            : `已答：${answeredCount} / ${questions.length}（剩 ${remainCount} 題留到最後補齊）`;
+                    }
+                }
+
+                // 只看月寵物預算餘額扣款；預算不足即破產出局
+                function chargeMoney(amount, itemLabel) {
+                    if (amount <= 0) return { ok: true, note: "未產生費用" };
+
+                    if (state.budget < amount) {
+                        const shortfall = amount - state.budget;
+                        state.budget = 0;
+                        state.isBankrupt = true;
+                        state.bankruptReason = `支付「${itemLabel}（${amount} 元）」時，月寵物預算不足（短缺 ${shortfall} 元），破產出局！`;
+                        updateHud();
+                        return { ok: false, note: state.bankruptReason };
+                    }
+
+                    state.budget -= amount;
+                    state.totalSpent += amount;
+                    updateHud();
+                    return { ok: true, note: `扣除月寵物預算 ${amount} 元` };
+                }
+
+                function triggerBankruptGameOver() {
+                    state.gameFinished = true;
+                    state.moving = false;
+                    spawnEmojiPopup("💸💥🐶");
+                    document.getElementById("roll-btn").disabled = true;
+                    document.getElementById("event-feed").innerHTML = `💸🐶 <b>破產出局！</b><br>${state.bankruptReason}`;
+
+                    document.getElementById("result-emoji").textContent = "💸😢💔";
+                    const tagEl = document.getElementById("result-tag");
+                    tagEl.textContent = "💸 月寵物預算見底・破產出局（照顧中斷判定）";
+                    tagEl.classList.add("bankrupt-tag");
+                    showFinalReport(true);
+                }
+
+                function handleRoll() {
+                    if (state.moving || state.modalOpen || state.gameFinished || state.isBankrupt || state.steps >= TOTAL_SPACES) return;
+                    state.moving = true;
+                    document.getElementById("roll-btn").disabled = true;
+
+                    const diceVal = Math.floor(Math.random() * 4) + 1;
+                    const diceFaces = ["⚀", "⚁", "⚂", "⚃"];
+                    document.getElementById("dice-box").textContent = diceFaces[diceVal - 1];
+                    spawnEmojiPopup(`🎲+${diceVal} 🐶`);
+
+                    let remaining = diceVal;
+                    const stepLogs = [];
+
+                    const moveTimer = setInterval(() => {
+                        if (remaining <= 0 || state.steps >= TOTAL_SPACES) {
+                            clearInterval(moveTimer);
+                            document.getElementById("event-feed").innerHTML = stepLogs.join("<br>");
+                            resolveLandingSpace();
+                            return;
+                        }
+
+                        remaining--;
+                        state.pos = (state.pos + 1) % TOTAL_SPACES;
+                        state.steps++;
+                        updateTokenPosition();
+
+                        const cfg = spaceConfigs[state.pos];
+                        stepLogs.push(`🐾 前進第 ${state.steps} 格：經過【${cfg.name}】`);
+                        updateHud();
+                    }, 200);
+                }
+
+                function openServiceChoiceModal(serviceKey, afterServiceCallback) {
+                    const menu = serviceMenus[serviceKey];
+                    state.modalOpen = true;
+
+                    const overlay = document.getElementById("card-modal");
+                    overlay.classList.remove("hidden");
+                    document.getElementById("modal-emoji").textContent = menu.emoji;
+                    document.getElementById("modal-tag").textContent = menu.tag;
+                    document.getElementById("modal-question").textContent = menu.prompt;
+                    const box = document.getElementById("modal-options");
+                    box.innerHTML = "";
+
+                    menu.options.forEach(opt => {
+                        const btn = document.createElement("button");
+                        btn.className = "opt-btn";
+                        const moodSign = opt.mood >= 0 ? `+${opt.mood}` : `${opt.mood}`;
+                        btn.innerHTML = `<div>${opt.label}</div><span class="opt-meta">💸 -${opt.cost}元 ｜ 🐶心情 ${moodSign}</span>`;
+                        btn.onclick = () => {
+                            overlay.classList.add("hidden");
+                            state.modalOpen = false;
+
+                            if (opt.useFreeTicket && state.free > 0) {
+                                state.free--;
+                                changeMood(opt.mood);
+                                spawnEmojiPopup(`🎟️🍖 🐶+${opt.mood}`);
+                                state.serviceLogs.push(`第 ${state.steps} 格：使用 1 張免費飼料券兌換 1 包飼料（心情 +${opt.mood}）`);
+                                document.getElementById("event-feed").innerHTML = `🎟️🍖 使用 1 張免費飼料券兌換 1 包飼料！狗狗心情 +${opt.mood}`;
+                                updateHud();
+                                afterServiceCallback();
+                                return;
+                            }
+
+                            const chargeRes = chargeMoney(opt.cost, opt.note);
+                            if (!chargeRes.ok) {
+                                triggerBankruptGameOver();
+                                return;
+                            }
+
+                            if (opt.freeGain > 0) {
+                                state.free += opt.freeGain;
+                                state.freeEarned += opt.freeGain;
+                            }
+                            changeMood(opt.mood);
+                            spawnEmojiPopup(`💸-${opt.cost} ${getMoodEmoji(state.mood)} ${moodSign}`);
+                            state.serviceLogs.push(`第 ${state.steps} 格【${opt.note}】：${chargeRes.note}｜狗狗心情 ${moodSign}`);
+                            document.getElementById("event-feed").innerHTML = `💸【${opt.note}】${chargeRes.note}｜狗狗心情 ${moodSign}`;
+                            updateHud();
+                            afterServiceCallback();
+                        };
+                        box.appendChild(btn);
+                    });
+                }
+
+                // 走到終點後，把還沒做完的題目一次出完
+                function finishOrAskRemaining() {
+                    const remaining = getUnansweredQuestions();
+                    if (remaining.length === 0) {
+                        state.gameFinished = true;
+                        showFinalReport(false);
+                        return;
+                    }
+
+                    spawnEmojiPopup(`📝🐶剩${remaining.length}題`);
+                    openQuestionModal(remaining[0], () => {
+                        finishOrAskRemaining();
+                    }, `終點補齊未答題目（還剩 ${remaining.length} 題）`);
+                }
+
+                function triggerSpaceQuestion(cfg) {
+                    const unanswered = getUnansweredQuestions();
+                    const exactQ = cfg.code ? unanswered.find(q => q.code === cfg.code) : null;
+
+                    if (exactQ) {
+                        openQuestionModal(exactQ, () => finishTurn(), "踩格情境問卷");
+                        return;
+                    }
+                    finishTurn();
+                }
+
+                function resolveLandingSpace() {
+                    if (state.steps >= TOTAL_SPACES) {
+                        checkStepSalary(() => finishOrAskRemaining());
+                        return;
+                    }
 
                     const cfg = spaceConfigs[state.pos];
-                    // 每經過一格結算該格飼料或基本照護費
-                    if (state.free > 0) {
-                        state.free--;
-                        stepLogs.push(`第 ${state.steps} 格【${cfg.name}】：使用 1 張免費飼料券！`);
-                    } else {
-                        const cost = cfg.type === "feed" ? cfg.cost : [10, 20, 30][Math.floor(Math.random() * 3)];
-                        let line = `第 ${state.steps} 格【${cfg.name}】：支出 ${cost}（${spendTokens(cost)}）`;
-                        if (cost === 30) {
-                            state.thirtyCount++;
-                            if (state.thirtyCount % 3 === 0) {
-                                state.free++;
-                                state.freeEarned++;
-                                line += " 🎉 集滿3次送1免費飼料！";
-                            }
-                        }
-                        stepLogs.push(line);
+
+                    if (cfg.type === "chance") {
+                        const card = chanceCards[Math.floor(Math.random() * chanceCards.length)];
+                        state.budget += card.deltaBudget;
+                        state.free += card.deltaFree;
+                        state.freeEarned += card.deltaFree;
+                        changeMood(card.deltaMood);
+                        spawnEmojiPopup(`${card.emoji} +${card.deltaMood}`);
+                        updateHud();
+                        openEventModal(card.emoji, card.title, `${card.desc}（狗狗心情 +${card.deltaMood}）`, () => finishTurn());
+                        return;
                     }
-                    updateHud();
-                }, 220);
-            }
 
-            function resolveLandingSpace() {
-                if (state.steps >= 40) {
-                    showFinalReport();
-                    return;
-                }
-
-                const cfg = spaceConfigs[state.pos];
-
-                if (cfg.type === "corner" && state.pos === 10) {
-                    state.free++;
-                    state.freeEarned++;
-                    updateHud();
-                    openEventModal("特殊角落｜免費補給站", "抵達寵物用品展補給站，獲得 1 張免費飼料券！", () => finishTurn());
-                    return;
-                }
-
-                if (cfg.type === "chance") {
-                    state.budget += 60;
-                    updateHud();
-                    openEventModal("機會卡｜社區友善補助", "獲得友善寵物商店回饋金，月寵物預算 +60 代幣！", () => finishTurn());
-                    return;
-                }
-
-                if (cfg.type === "fate") {
-                    const note = spendTokens(80);
-                    updateHud();
-                    openEventModal("命運卡｜突發照護支出", `毛孩腸胃不適就醫與營養品花費 80 代幣（${note}）。`, () => finishTurn());
-                    return;
-                }
-
-                if (cfg.type === "quest" && state.qIndex < questions.length) {
-                    openQuestionModal(questions[state.qIndex], () => finishTurn());
-                    return;
-                }
-
-                finishTurn();
-            }
-
-            function finishTurn() {
-                state.moving = false;
-                document.getElementById("roll-btn").disabled = false;
-            }
-
-            function openEventModal(tag, text, callback) {
-                const overlay = document.getElementById("card-modal");
-                overlay.classList.remove("hidden");
-                document.getElementById("modal-tag").textContent = tag;
-                document.getElementById("modal-question").textContent = text;
-                const box = document.getElementById("modal-options");
-                box.innerHTML = "";
-                const btn = document.createElement("button");
-                btn.className = "confirm-btn";
-                btn.textContent = "繼續遊戲";
-                btn.onclick = () => {
-                    overlay.classList.add("hidden");
-                    callback();
-                };
-                box.appendChild(btn);
-            }
-
-            function openQuestionModal(qObj, callback) {
-                const overlay = document.getElementById("card-modal");
-                overlay.classList.remove("hidden");
-                document.getElementById("modal-tag").textContent = `情境問卷 [${qObj.code}] ${qObj.dim}`;
-                document.getElementById("modal-question").textContent = qObj.q;
-                const box = document.getElementById("modal-options");
-                box.innerHTML = "";
-
-                qObj.opts.forEach((optText, idx) => {
-                    const btn = document.createElement("button");
-                    btn.className = "opt-btn";
-                    btn.textContent = optText;
-                    btn.onclick = () => {
-                        state.records.push({ code: qObj.code, dim: qObj.dim, q: qObj.q, ans: optText });
-                        if (qObj.opts.length > 1) {
-                            state.riskScore += (idx / (qObj.opts.length - 1)) * 2;
+                    if (cfg.type === "fate") {
+                        const card = fateCards[Math.floor(Math.random() * fateCards.length)];
+                        const chargeRes = chargeMoney(card.cost, card.title);
+                        if (!chargeRes.ok) {
+                            triggerBankruptGameOver();
+                            return;
                         }
-                        state.qIndex++;
+                        changeMood(card.deltaMood);
+                        spawnEmojiPopup(`${card.emoji} ${card.deltaMood}`);
+                        updateHud();
+                        openEventModal(card.emoji, card.title, `${card.desc}（${chargeRes.note}，狗狗心情 ${card.deltaMood}）。`, () => finishTurn());
+                        return;
+                    }
+
+                    if (cfg.type === "corner" && state.pos === 7) {
+                        state.free++;
+                        state.freeEarned++;
+                        changeMood(5);
+                        spawnEmojiPopup("🎁🎟️ 🐶+5");
+                        updateHud();
+                    }
+
+                    if (cfg.service && serviceMenus[cfg.service]) {
+                        openServiceChoiceModal(cfg.service, () => {
+                            triggerSpaceQuestion(cfg);
+                        });
+                        return;
+                    }
+
+                    if (cfg.type === "quest" || cfg.type === "corner" || cfg.code) {
+                        triggerSpaceQuestion(cfg);
+                        return;
+                    }
+
+                    finishTurn();
+                }
+
+                function finishTurn() {
+                    if (state.isBankrupt) return;
+                    checkStepSalary(() => {
+                        if (state.steps >= TOTAL_SPACES) {
+                            finishOrAskRemaining();
+                            return;
+                        }
+                        state.moving = false;
+                        document.getElementById("roll-btn").disabled = false;
+                    });
+                }
+
+                function openEventModal(emojiBanner, tag, text, callback) {
+                    state.modalOpen = true;
+                    const overlay = document.getElementById("card-modal");
+                    overlay.classList.remove("hidden");
+                    document.getElementById("modal-emoji").textContent = emojiBanner;
+                    document.getElementById("modal-tag").textContent = tag;
+                    document.getElementById("modal-question").textContent = text;
+                    const box = document.getElementById("modal-options");
+                    box.innerHTML = "";
+                    const btn = document.createElement("button");
+                    btn.className = "confirm-btn";
+                    btn.textContent = "繼續遊戲 ✨";
+                    btn.onclick = () => {
                         overlay.classList.add("hidden");
+                        state.modalOpen = false;
                         callback();
                     };
                     box.appendChild(btn);
-                });
-            }
-
-            function showFinalReport() {
-                document.getElementById("result-modal").classList.remove("hidden");
-                const maxScore = Math.max(1, questions.length * 2);
-                const riskPercent = Math.round((state.riskScore / maxScore) * 100);
-                const lines = [
-                    "飼主資料：" + state.ownerSummary,
-                    "完成步數：" + state.steps + " / 40",
-                    "照顧中斷風險指數：" + riskPercent + "%",
-                    "原定／剩餘月寵物預算：" + state.initialBudget + " / " + state.budget,
-                    "總飼料花費：" + state.totalSpent + "（存款墊付：" + state.overSpent + "）",
-                    "30代幣次數：" + state.thirtyCount + " / 獲得免費飼料券：" + state.freeEarned + " 張",
-                    "剩餘備用存款：" + state.reserve,
-                    "──────── 作答明細 ────────"
-                ];
-                state.records.forEach(r => lines.push(`[${r.code}] ${r.q} ➔ ${r.ans}`));
-                document.getElementById("result-summary").textContent = lines.join("\n");
-            }
-
-            function copyResult() {
-                const txt = document.getElementById("result-summary").textContent;
-                navigator.clipboard.writeText(txt).then(() => alert("已複製統計報告！"));
-            }
-
-            // 初始化讀取 profile.html 傳來的資料
-            (function init() {
-                try {
-                    const raw = sessionStorage.getItem("petMonopolyProfile");
-                    if (raw) {
-                        const p = JSON.parse(raw);
-                        const b = Number(p.petBudget) || 650;
-                        state.initialBudget = b;
-                        state.budget = b;
-                        state.ownerSummary = `${p.gender || ""}｜${p.age || ""}｜${p.region || ""}｜預算 ${b}`;
-                    }
-                } catch (e) {
-                    console.error(e);
                 }
-                document.getElementById("owner-tag").textContent = "飼主：" + state.ownerSummary;
-                renderBoard();
-                updateHud();
-            })();
-    </script>
 
+                function openQuestionModal(qObj, callback, sourceLabel = "情境問卷") {
+                    state.modalOpen = true;
+                    const overlay = document.getElementById("card-modal");
+                    overlay.classList.remove("hidden");
+                    document.getElementById("modal-emoji").textContent = qObj.emoji || "🐶💬💸";
+                    document.getElementById("modal-tag").textContent = `${sourceLabel} [${qObj.code}] ${qObj.dim}`;
+                    document.getElementById("modal-question").textContent = qObj.q;
+                    const box = document.getElementById("modal-options");
+                    box.innerHTML = "";
+
+                    qObj.opts.forEach((optObj, idx) => {
+                        const btn = document.createElement("button");
+                        btn.className = "opt-btn";
+                        const moodSign = optObj.mood >= 0 ? `+${optObj.mood}` : `${optObj.mood}`;
+                        btn.innerHTML = `<div>${optObj.text}</div><span class="opt-meta">💸 -${optObj.cost}元 ｜ 🐶心情 ${moodSign}</span>`;
+                        btn.onclick = () => {
+                            overlay.classList.add("hidden");
+                            state.modalOpen = false;
+
+                            const chargeRes = chargeMoney(optObj.cost, `${qObj.code} ${optObj.text}`);
+                            if (!chargeRes.ok) {
+                                triggerBankruptGameOver();
+                                return;
+                            }
+
+                            changeMood(optObj.mood);
+                            spawnEmojiPopup(`💸-${optObj.cost} ${getMoodEmoji(state.mood)} ${moodSign}`);
+
+                            if (!getAnsweredSet().has(qObj.code)) {
+                                state.records.push({
+                                    code: qObj.code,
+                                    dim: qObj.dim,
+                                    q: qObj.q,
+                                    ans: optObj.text,
+                                    cost: optObj.cost,
+                                    moodDelta: optObj.mood
+                                });
+                                if (qObj.opts.length > 1) {
+                                    state.riskScore += (idx / (qObj.opts.length - 1)) * 2;
+                                }
+                            }
+
+                            document.getElementById("event-feed").innerHTML =
+                                `${qObj.emoji || "🐶"} 【${optObj.text}】${chargeRes.note}｜狗狗心情 ${moodSign}`;
+
+                            renderBoard();
+                            updateHud();
+                            callback();
+                        };
+                        box.appendChild(btn);
+                    });
+                }
+
+                function showFinalReport(isBankrupt = false) {
+                    document.getElementById("result-modal").classList.remove("hidden");
+                    const maxScore = Math.max(1, questions.length * 2);
+                    const riskPercent = isBankrupt ? 100 : Math.round((state.riskScore / maxScore) * 100);
+                    const moodLabel = `${state.mood} / 100 ${getMoodEmoji(state.mood)}`;
+
+                    const lines = [
+                        "挑戰結果：" + (isBankrupt ? "💸 破產出局（月寵物預算不足以支應開銷）" : "🎉 順利完成 28 格與全部情境題"),
+                        ...(isBankrupt ? ["出局原因：" + state.bankruptReason] : []),
+                        "飼主資料：" + state.ownerSummary,
+                        "完成步數：" + state.steps + " / " + TOTAL_SPACES,
+                        "作答完成度：" + state.records.length + " / " + questions.length + " 題",
+                        "狗狗心情指數：" + moodLabel,
+                        "照顧中斷風險指數：" + riskPercent + "%",
+                        "原定／剩餘月寵物預算：" + state.initialBudget + " / " + state.budget + " 元",
+                        "發薪補入月預算：" + state.totalBudgetAdded + " 元（每次 +" + state.salaryAmount + " 元 × " + state.salaryCount + " 次）｜總消費支出：" + state.totalSpent + " 元",
+                        "剩餘免費飼料券：" + state.free + " 張",
+                        "──────── 消費與照護紀錄 ────────",
+                        ...(state.serviceLogs.length > 0 ? state.serviceLogs : ["（本局尚未觸發專屬採購格）"]),
+                        "──────── 問卷作答明細 ────────"
+                    ];
+                    state.records.forEach(r => {
+                        const mSign = r.moodDelta >= 0 ? `+${r.moodDelta}` : `${r.moodDelta}`;
+                        lines.push(`[${r.code}] ${r.q} ➔ ${r.ans}（-${r.cost}元／心情 ${mSign}）`);
+                    });
+                    document.getElementById("result-summary").textContent = lines.join("\n");
+                }
+
+                function copyResult() {
+                    const txt = document.getElementById("result-summary").textContent;
+                    navigator.clipboard.writeText(txt).then(() => alert("已複製統計報告！"));
+                }
+
+                // 初始化讀取 profile.html 傳來的資料，並將寵物花費設定為發薪補入金額
+                (function init() {
+                    try {
+                        const raw = sessionStorage.getItem("petMonopolyProfile");
+                        if (raw) {
+                            const p = JSON.parse(raw);
+                            const b = Number.isFinite(Number(p.petBudget)) ? Math.max(0, parseInt(p.petBudget, 10)) : 0;
+                            state.initialBudget = b;
+                            state.budget = b;
+                            state.salaryAmount = b > 0 ? b : 1500;
+                            state.ownerSummary = `${p.gender || ""}｜${p.age || ""}｜${p.region || ""}｜寵物花費 ${b}`;
+                        }
+                    } catch (e) {
+                        console.error(e);
+                    }
+                    document.getElementById("owner-tag").textContent = "飼主：" + state.ownerSummary;
+                    renderBoard();
+                    updateHud();
+                })();
+    </script>
 </body>
 </html>
