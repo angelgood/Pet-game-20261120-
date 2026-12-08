@@ -1,0 +1,4319 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>養寵人生闖關</title>
+    <meta name="claude:search" content="養寵物主題的橫向跳躍闖關網頁遊戲。玩家先填飼主問卷設定每月寵物預算，再操作狗狗跳過 8 個房間、回答 21 題養狗情境題，選擇會影響預算和狗狗心情，最後產生養育風險評估報告。">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: #0f172a;
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            color: #0f172a;
+        }
+
+        /* 整個遊戲剛好佔滿一個畫面 */
+        .wrap {
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 疊在遊戲畫面右上角的按鈕；--u 是畫面縮放比例 */
+        .screen {
+            position: relative;
+            --u: 1;
+        }
+
+        .top-btns {
+            position: absolute;
+            top: calc(12px * var(--u));
+            right: calc(12px * var(--u));
+            display: flex;
+            gap: calc(8px * var(--u));
+        }
+
+        .top-btns button {
+            background: rgba(15, 23, 42, 0.72);
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            border-radius: calc(10px * var(--u));
+            padding: calc(8px * var(--u)) calc(14px * var(--u));
+            font-size: max(12px, calc(17px * var(--u)));
+            font-weight: 900;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* 畫布區：左右是手機按鈕（電腦上隱藏），中間是遊戲畫面 */
+        .stage {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .canvas-box {
+            flex: 1;
+            height: 100%;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+
+        body.wire-mode .ctrl {
+            visibility: hidden;
+        }
+
+        body.catch-mode #btn-jump {
+            display: none;
+        }
+
+        /* 接蘋果：← 在左邊、→ 在右邊 */
+        .catch-only {
+            display: none;
+        }
+
+        body.catch-mode .catch-only {
+            display: block;
+        }
+
+        body.catch-mode #btn-right {
+            display: none;
+        }
+
+        body.boss-mode #btn-left,
+        body.boss-mode #btn-right {
+            visibility: hidden;
+        }
+
+        body.whack-mode .ctrl {
+            visibility: hidden;
+        }
+
+        .snake-only {
+            display: none;
+        }
+
+        body.snake-mode .snake-only {
+            display: block;
+        }
+
+        .ctrl {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            height: 100%;
+            padding: 10px 8px 14px;
+            flex-shrink: 0;
+        }
+
+        .ctrl button {
+            width: 74px;
+            height: 74px;
+            font-size: 1.8rem;
+            font-weight: 900;
+            border: 3px solid #475569;
+            border-radius: 50%;
+            background: #f8fafc;
+            font-family: inherit;
+            touch-action: none;
+        }
+
+        .ctrl button.jump {
+            width: 90px;
+            height: 90px;
+            background: #facc15;
+        }
+
+        @media (hover: none) {
+            .ctrl {
+                display: flex;
+            }
+        }
+
+        @media (max-width: 760px), (max-height: 420px) {
+            .ctrl button { width: 60px; height: 60px; font-size: 1.4rem; }
+            .ctrl button.jump { width: 72px; height: 72px; }
+        }
+
+        @media (max-height: 500px), (max-width: 500px) {
+            .card-head { padding: 8px 14px; font-size: 0.95rem; }
+            .card-body { padding: 12px 16px 14px; }
+            .card-title { font-size: 1.25rem; margin-bottom: 4px; }
+            .card-text { font-size: 1.05rem; margin-bottom: 10px; }
+            .opt { padding: 7px 12px; margin-bottom: 6px; font-size: 1rem; }
+            /* 花費和心情接在同一行，卡片才放得下 */
+            .opt br { display: none; }
+            .opt small { margin: 0 0 0 8px; font-size: 0.8rem; }
+            .ok { padding: 10px; font-size: 1.05rem; }
+            .big-move { font-size: 1.3rem; margin-bottom: 8px; }
+        }
+
+        /* 手機直拿：整個遊戲轉成橫的（尺寸由程式設定） */
+        body.rotated .wrap {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform-origin: top left;
+            transform: rotate(90deg) translateY(-100%);
+        }
+
+        /* 浮動提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 14%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.92);
+            color: #facc15;
+            border: 3px solid #facc15;
+            border-radius: 999px;
+            padding: 8px 22px;
+            font-size: 1.3rem;
+            font-weight: 900;
+            z-index: 200;
+            pointer-events: none;
+            animation: toastUp 1.3s ease-out forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes toastUp {
+            0% { opacity: 0; transform: translate(-50%, 10px); }
+            20% { opacity: 1; transform: translate(-50%, 0); }
+            80% { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -20px); }
+        }
+
+        /* 彈窗 */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            z-index: 100;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 680px;
+            max-height: 100%;   /* 跟著遊戲區域的高度，手機轉向時也不會超出 */
+            overflow-y: auto;
+            background: #fff;
+            border: 4px solid #0f172a;
+            border-radius: 18px;
+            animation: cardIn 0.3s ease-out;
+        }
+
+        @keyframes cardIn {
+            from { transform: scale(0.7); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .card-head {
+            padding: 12px 18px;
+            color: #fff;
+            font-weight: 900;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            background: #7c3aed;
+        }
+
+        .card-head.red { background: #dc2626; }
+        .card-head.green { background: #059669; }
+        .card-head.dark { background: #0f172a; }
+        .card-head.blue { background: #2563eb; }
+        .card-head.orange { background: #ea580c; }
+        .card-head.bulb { background: #f59e0b; color: #0f172a; }
+
+        .card-body {
+            padding: 18px 24px 22px;
+        }
+
+        .card-title {
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .card-text {
+            font-size: 1.25rem;
+            font-weight: bold;
+            line-height: 1.6;
+            margin-bottom: 16px;
+            white-space: pre-line;
+            color: #1e293b;
+        }
+
+        .card-report {
+            font-size: 1rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            background: #f8fafc;
+            border: 2px solid #0f172a;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 14px;
+            user-select: text;
+            max-height: 40vmin;
+            overflow-y: auto;
+        }
+
+        .opt {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border: 2px solid #0f172a;
+            border-radius: 10px;
+            padding: 12px 18px;
+            margin-bottom: 10px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            color: #0f172a;
+        }
+
+        .opt:hover {
+            background: #dcfce7;
+        }
+
+        .opt small {
+            display: inline-block;
+            margin-top: 4px;
+            color: #b91c1c;
+            background: #fef2f2;
+            border: 1px solid #fca5a5;
+            border-radius: 999px;
+            padding: 2px 10px;
+            font-weight: 900;
+            font-size: 0.95rem;
+        }
+
+        .ok {
+            display: block;
+            width: 100%;
+            background: #10b981;
+            color: #fff;
+            border: 2px solid #0f172a;
+            border-radius: 10px;
+            padding: 13px;
+            margin-bottom: 8px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .ok.gray {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .big-move {
+            display: inline-block;
+            font-size: 1.6rem;
+            font-weight: 900;
+            padding: 6px 22px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .big-move.back { background: #fee2e2; color: #b91c1c; }
+        .big-move.fwd { background: #d1fae5; color: #047857; }
+
+        /* 分享面板：從畫面下方滑出 */
+        .sheet-back {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 150;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .sheet {
+            width: 100%;
+            max-width: 620px;
+            max-height: 100%;
+            overflow-y: auto;
+            background: #232323;
+            color: #f1f1f1;
+            border-radius: 24px 24px 0 0;
+            padding: 10px 0 18px;
+            animation: sheetUp 0.25s ease-out;
+        }
+
+        @keyframes sheetUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .sheet-handle {
+            width: 48px;
+            height: 5px;
+            border-radius: 3px;
+            background: #6b6b6b;
+            margin: 0 auto 10px;
+        }
+
+        .sheet-title {
+            font-size: 1.35rem;
+            font-weight: 900;
+            padding: 4px 22px 12px;
+        }
+
+        .sheet-apps {
+            display: flex;
+            gap: 18px;
+            overflow-x: auto;
+            padding: 4px 22px 16px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+
+        .sheet-app {
+            flex: none;
+            width: 70px;
+            text-align: center;
+            color: #e5e5e5;
+            text-decoration: none;
+            font-size: 0.85rem;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .sheet-app .ic {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            margin: 0 auto 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 900;
+        }
+
+        .sheet-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: 100%;
+            padding: 10px 22px;
+            background: none;
+            border: none;
+            color: #f1f1f1;
+            font-size: 1.1rem;
+            font-family: inherit;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .sheet-row:hover {
+            background: #2e2e2e;
+        }
+
+        .sheet-row .ic {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #3a3a3a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: none;
+        }
+
+        .sheet-note {
+            font-size: 0.85rem;
+            color: #a3a3a3;
+            padding: 8px 22px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="wrap" id="wrap">
+        <div class="stage">
+            <div class="ctrl">
+                <button id="btn-left">←</button>
+                <button id="btn-right">→</button>
+            </div>
+            <div class="canvas-box" id="canvas-box">
+                <div class="screen" id="screen">
+                    <canvas id="game" width="960" height="540"></canvas>
+                    <div class="top-btns">
+                        <button id="btn-help">說明</button>
+                        <button id="btn-share">分享</button>
+                        <button id="btn-full">全螢幕</button>
+                    </div>
+                </div>
+            </div>
+            <div class="ctrl">
+                <button id="btn-jump" class="jump">跳</button>
+                <button id="btn-down" class="snake-only">↓</button>
+                <button id="btn-right2" class="catch-only">→</button>
+            </div>
+        </div>
+
+        <!-- 彈窗放在 wrap 裡面，手機轉向時會跟著一起轉 -->
+        <div class="overlay hidden" id="modal">
+            <div class="card">
+                <div class="card-head" id="modal-head"></div>
+                <div class="card-body">
+                    <div class="card-title" id="modal-title"></div>
+                    <div class="card-text" id="modal-text"></div>
+                    <div id="modal-extra"></div>
+                    <div id="modal-buttons"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="pets.js"></script>
+    <script>
+        // 分享出去的遊戲網址。目前是 Claude 上的試玩網頁（要先在 claude.ai 把它設成公開，朋友才打得開）。
+        // 之後放上 GitHub Pages，就改成那個網址，例如 "https://你的帳號.github.io/Pet-game-20261120-/"
+        // 改成 "" 的話，會自動用目前網頁的網址
+        const SHARE_URL = "https://claude.ai/artifact/SDXYivX8F6TR3eybjKho7Q";
+
+        // 遊戲結束時把結果送到這個網址（Google Apps Script 或你自己的 API）。
+        // 留空 "" 就不送，只在畫面上顯示結果。
+        const RESULT_API_URL = "";
+
+        // ===================== 題目（21 題） =====================
+        const questions = [
+            {
+                code: "M01", cat: "主人情況", label: "身體情況",
+                q: "晚上九點才下班回家，狗狗在門口等著要散步，但你今天腰很痠。你會？",
+                opts: [
+                    { text: "還是帶牠出去慢慢走", cost: 150, mood: 7 },
+                    { text: "在客廳丟球陪牠玩一下", cost: 120, mood: 4 },
+                    { text: "今天先休息，不陪了", cost: 100, mood: -6 }
+                ]
+            },
+            {
+                code: "M02", cat: "主人情況", label: "金錢情況",
+                q: "月底錢快用完了，剛好看到狗狗愛吃的罐頭在特價。你會？",
+                opts: [
+                    { text: "趁特價多買一些", cost: 500, mood: 8 },
+                    { text: "買兩罐就好", cost: 250, mood: 4 },
+                    { text: "先不買，等下個月", cost: 100, mood: -4 }
+                ]
+            },
+            {
+                code: "M03", cat: "主人情況", label: "住屋環境",
+                q: "租約快到期，房東說續約要多收寵物清潔費，甚至可能不讓你養。你會？",
+                opts: [
+                    { text: "找可以養寵物的房子搬家", cost: 650, mood: 7 },
+                    { text: "跟房東商量加錢或多付押金", cost: 350, mood: 2 },
+                    { text: "還沒想好，先拖著", cost: 150, mood: -5 }
+                ]
+            },
+            {
+                code: "M04", cat: "主人情況", label: "家庭情況",
+                q: "週末想跟朋友出去玩兩天，家人先說好不會幫你顧狗。你會？",
+                opts: [
+                    { text: "送去寵物旅館", cost: 700, mood: 6 },
+                    { text: "拜託熟的朋友幫忙顧", cost: 250, mood: 3 },
+                    { text: "改成當天來回，或乾脆不去", cost: 150, mood: -2 }
+                ]
+            },
+            {
+                code: "M05", cat: "主人情況", label: "假日陪伴",
+                q: "難得放假想睡晚一點，狗狗一直叼玩具來吵你。你會？",
+                opts: [
+                    { text: "先起來陪牠玩半小時", cost: 250, mood: 8 },
+                    { text: "邊看劇邊摸摸牠", cost: 150, mood: 4 },
+                    { text: "關上房門繼續睡", cost: 100, mood: -6 }
+                ]
+            },
+            {
+                code: "F01", cat: "日常開銷", label: "飼料習慣",
+                q: "幫狗狗買飼料時，你通常怎麼買？",
+                opts: [
+                    { text: "一次買好幾包，比較划算", cost: 600, mood: 8 },
+                    { text: "買一包，吃完再買", cost: 300, mood: 3 },
+                    { text: "常常快吃完才想到要買", cost: 200, mood: -5 }
+                ]
+            },
+            {
+                code: "S02", cat: "日常開銷", label: "試吃與折價券",
+                q: "逛寵物展拿到很多試吃包和折價券，你會怎麼處理？",
+                opts: [
+                    { text: "順便加買玩具，湊滿額贈品", cost: 450, mood: 8 },
+                    { text: "看清楚效期，留著買主食時用", cost: 200, mood: 4 },
+                    { text: "丟進櫃子，之後就忘了", cost: 100, mood: -3 }
+                ]
+            },
+            {
+                code: "E01", cat: "寵物娛樂/美容", label: "美容排隊",
+                q: "狗狗的毛已經很長了，但常去的美容師要三週後才有空。你會？",
+                opts: [
+                    { text: "先買護毛噴霧，每天幫牠梳毛", cost: 400, mood: 6 },
+                    { text: "自己修一下眼睛周圍的毛、清耳朵", cost: 200, mood: 2 },
+                    { text: "等到預約時間再說", cost: 100, mood: -4 }
+                ]
+            },
+            {
+                code: "E02", cat: "寵物娛樂/美容", label: "狗狗聚會",
+                q: "朋友約去草地辦狗狗聚會，但你家狗狗看到大狗會躲在你腳邊發抖。你會？",
+                opts: [
+                    { text: "帶零食去，在旁邊陪牠慢慢適應", cost: 250, mood: 5 },
+                    { text: "先去看看，不行就先離開", cost: 150, mood: 1 },
+                    { text: "直接放進狗群裡讓牠習慣", cost: 100, mood: -8 }
+                ]
+            },
+            {
+                code: "P01", cat: "寵物情況", label: "結紮",
+                q: "獸醫說可以安排結紮了，但術後要戴頭套、限制活動，也要一筆費用。你會？",
+                opts: [
+                    { text: "找自己放假的時間排手術", cost: 800, mood: 6 },
+                    { text: "先買好頭套和營養品，再找時間", cost: 350, mood: 2 },
+                    { text: "想到術後要照顧，就先不做", cost: 100, mood: -3 }
+                ]
+            },
+            {
+                code: "P02", cat: "寵物情況", label: "心絲蟲藥",
+                q: "每個月的心絲蟲藥，狗狗每次都吐出來不吃。你會？",
+                opts: [
+                    { text: "包在肉泥裡，或請診所幫忙餵", cost: 350, mood: 6 },
+                    { text: "換個時間再餵一次", cost: 200, mood: 3 },
+                    { text: "少吃一次應該沒關係", cost: 100, mood: -7 }
+                ]
+            },
+            {
+                code: "P03", cat: "寵物情況", label: "眼睛異常",
+                q: "晚上發現狗狗眼睛紅紅的、有點霧霧的，到隔天早上都還沒好。你會？",
+                opts: [
+                    { text: "請假帶去看獸醫", cost: 750, mood: 8 },
+                    { text: "先拍照問診所，再約時間看診", cost: 400, mood: 4 },
+                    { text: "再觀察看看，可能只是睡覺壓到", cost: 150, mood: -8 }
+                ]
+            },
+            {
+                code: "P04", cat: "寵物情況", label: "行動不便",
+                q: "如果有一天狗狗後腳沒力，需要人幫忙復健、上廁所，你會？",
+                opts: [
+                    { text: "買輔具，自己學著幫牠復健", cost: 850, mood: 9 },
+                    { text: "跟家人輪流照顧", cost: 300, mood: 3 },
+                    { text: "不知道該怎麼辦，可能顧不來", cost: 150, mood: -7 }
+                ]
+            },
+            {
+                code: "P05", cat: "寵物情況", label: "年紀漸長",
+                q: "狗狗以前一下就跳上沙發，現在跳之前會猶豫很久。你會？",
+                opts: [
+                    { text: "放寵物樓梯，再補充關節保健品", cost: 600, mood: 8 },
+                    { text: "牠要上下時就抱牠", cost: 200, mood: 4 },
+                    { text: "沒特別注意到", cost: 100, mood: -4 }
+                ]
+            },
+            {
+                code: "S03", cat: "寵物情況", label: "健檢報告",
+                q: "健檢報告出來，獸醫建議調整飲食，半年後再回診追蹤。你會？",
+                opts: [
+                    { text: "換處方飼料，按時回診", cost: 650, mood: 8 },
+                    { text: "先吃保健品、讓牠多喝水", cost: 300, mood: 4 },
+                    { text: "數值只差一點，先不管", cost: 100, mood: -5 }
+                ]
+            },
+            {
+                code: "W01", cat: "想養過寵物", label: "體型選擇",
+                q: "回頭看當初選的毛孩（小型犬、大型犬或貓），牠的食量和活動量跟你的生活合得來嗎？",
+                opts: [
+                    { text: "很合得來", cost: 350, mood: 7 },
+                    { text: "有些地方跟想像不一樣，還在調整", cost: 200, mood: 2 },
+                    { text: "當初只看外表，現在覺得很吃力", cost: 150, mood: -5 }
+                ]
+            },
+            {
+                code: "S04", cat: "想養過寵物", label: "養狗心得",
+                q: "如果朋友問你養狗的真實感受，你會怎麼說？",
+                opts: [
+                    { text: "花錢又花時間，但很值得", cost: 400, mood: 10 },
+                    { text: "比想像中累，但慢慢習慣了", cost: 250, mood: 4 },
+                    { text: "壓力比想像中大，重來會再多考慮", cost: 150, mood: -5 }
+                ]
+            },
+            {
+                code: "S05", cat: "想養過寵物", label: "支持系統（靠山）",
+                q: "如果你臨時生病住院、或要出差一個禮拜，有沒有人可以當你的靠山，幫你照顧狗狗？",
+                opts: [
+                    { text: "有，家人或朋友隨時可以接手", cost: 200, mood: 8 },
+                    { text: "有人能幫幾天，但不能太久，剩下要花錢請保母", cost: 600, mood: 2 },
+                    { text: "沒有，只能靠自己硬撐或送住宿", cost: 1000, mood: -6 }
+                ]
+            },
+            {
+                code: "S06", cat: "想養過寵物", label: "棄養念頭",
+                q: "如果有一天真的覺得養不下去了，你會怎麼做？",
+                opts: [
+                    { text: "先找家人朋友一起想辦法，盡量自己養下去", cost: 300, mood: 6 },
+                    { text: "透過可靠的送養平台，幫牠找一個好的新家", cost: 200, mood: -2 },
+                    { text: "送去收容所，或乾脆放牠走", cost: 100, mood: -10 }
+                ]
+            },
+            {
+                code: "T01", cat: "取得寵物的途徑", label: "帶回家的原因",
+                q: "當初決定把狗狗帶回家時，你的想法比較接近哪一個？",
+                opts: [
+                    { text: "想清楚了，要照顧牠十幾年", cost: 400, mood: 7 },
+                    { text: "有點期待也有點緊張，邊養邊學", cost: 250, mood: 3 },
+                    { text: "一時覺得可愛就帶回家，後來才開始煩惱", cost: 150, mood: -4 }
+                ]
+            },
+            {
+                code: "S01", cat: "取得寵物的途徑", label: "第一晚",
+                q: "狗狗剛接回家的第一晚，因為環境陌生一直哭叫。你會？",
+                opts: [
+                    { text: "買安撫玩具或新的窩，陪牠到睡著", cost: 200, mood: 6 },
+                    { text: "開小燈坐在旁邊安撫", cost: 120, mood: 3 },
+                    { text: "戴耳塞自己先睡", cost: 100, mood: -6 }
+                ]
+            },
+            {
+                code: "C01", cat: "陪伴寵物的時間", label: "每日陪伴",
+                q: "算一算你每天真正能陪狗狗的時間，牠平常大多在做什麼？",
+                opts: [
+                    { text: "有人陪玩、有出門，吃飽睡好", cost: 350, mood: 9 },
+                    { text: "陪的時間不多，但陪的時候很專心", cost: 200, mood: 4 },
+                    { text: "常常自己在家，偶爾會亂咬東西", cost: 150, mood: -7 }
+                ]
+            },
+            {
+                code: "O01", cat: "外在環境", label: "傳染病流行",
+                q: "新聞說最近有寵物傳染病在流行，公園的狗友也在討論。你會？",
+                opts: [
+                    { text: "先避開人多的地方，疫苗補齊", cost: 500, mood: 6 },
+                    { text: "出門回家都幫牠擦腳消毒", cost: 250, mood: 3 },
+                    { text: "照常出門，應該不會那麼剛好", cost: 100, mood: -6 }
+                ]
+            },
+            // ===== 以下依「寵物轉養與照顧中斷風險研究問卷」補上的核心題目（代碼沿用問卷） =====
+            {
+                code: "H03", cat: "主人情況", label: "生活變動",
+                q: "如果這半年遇到換工作、搬家、分手、家人生病或生小孩這類大變動，你照顧狗狗的安排會怎麼樣？",
+                opts: [
+                    { text: "早就有備案，照顧幾乎不受影響", cost: 300, mood: 4 },
+                    { text: "會亂一陣子，調整後還撐得住", cost: 500, mood: -2 },
+                    { text: "照顧會整個亂掉，可能顧不來", cost: 800, mood: -8 }
+                ]
+            },
+            {
+                code: "A04", cat: "日常開銷", label: "突發醫療費",
+                q: "狗狗突然要開刀，醫療費要 2 萬元，你最可能怎麼負擔？",
+                opts: [
+                    { text: "用存款或寵物保險付清", cost: 1500, mood: 8 },
+                    { text: "跟家人朋友借，或刷卡分期", cost: 800, mood: 2 },
+                    { text: "暫時付不出來，只能先拖著", cost: 200, mood: -10 }
+                ]
+            },
+            {
+                code: "D03", cat: "寵物娛樂/美容", label: "行為問題",
+                q: "狗狗開始常常亂叫、亂尿尿或咬壞家具，你會怎麼處理？",
+                opts: [
+                    { text: "找獸醫或行為訓練師一起改善", cost: 800, mood: 5 },
+                    { text: "自己上網查方法，慢慢試", cost: 100, mood: 0 },
+                    { text: "不知道怎麼辦，只好罵牠或把牠關起來", cost: 0, mood: -8 }
+                ]
+            },
+            {
+                code: "J01", cat: "想養過寵物", label: "花費落差",
+                q: "實際養狗狗花的錢，跟你一開始想的比起來？",
+                opts: [
+                    { text: "差不多，或比想像中少", cost: 200, mood: 4 },
+                    { text: "多一些，但還能負擔", cost: 400, mood: 0 },
+                    { text: "多很多，常常超出預算", cost: 600, mood: -6 }
+                ]
+            },
+            {
+                code: "YI01", cat: "想養過寵物", label: "轉養念頭",
+                q: "過去半年，你有沒有認真想過把狗狗永久交給別人照顧？",
+                opts: [
+                    { text: "從來沒有", cost: 0, mood: 4 },
+                    { text: "想過一、兩次，但很快就打消了", cost: 0, mood: -2 },
+                    { text: "想過好幾次，甚至開始打聽", cost: 0, mood: -8 }
+                ]
+            }
+        ];
+
+        // ===================== 消費店家 =====================
+        const shops = {
+            feed: {
+                name: "飼料店", color: "#ea580c",
+                prompt: "家裡的飼料快吃完了，要怎麼買？",
+                options: [
+                    { label: "買 1 包", cost: 300, mood: 3, freeGain: 0 },
+                    { label: "買 4 包優惠組", cost: 1000, mood: 9, freeGain: 0 },
+                    { label: "先不買，用零食撐一下", cost: 100, mood: -14, freeGain: 0 }
+                ]
+            },
+            grooming: {
+                name: "美容院", color: "#a21caf",
+                prompt: "狗狗該洗澡剪毛了，要選哪一種？",
+                options: [
+                    { label: "美容 1 次", cost: 700, mood: 6, freeGain: 0 },
+                    { label: "美容 3 次套票", cost: 1800, mood: 15, freeGain: 0 },
+                    { label: "自己在家擦一擦", cost: 150, mood: -8, freeGain: 0 }
+                ]
+            },
+            checkup: {
+                name: "動物醫院", color: "#0369a1",
+                prompt: "一年一次的健康檢查時間到了（完整健檢 2000 元），要怎麼安排？",
+                options: [
+                    { label: "做完整健檢", cost: 2000, mood: 12, freeGain: 0 },
+                    { label: "只做基本檢查", cost: 600, mood: 2, freeGain: 0 },
+                    { label: "今年先不做", cost: 100, mood: -10, freeGain: 0 }
+                ]
+            }
+        };
+
+        // ===================== 機會／命運、打地鼠的題目（也計分） =====================
+        // X01～X06：第 1、2 關的機會／命運燈泡；X07～X10：第 6 關打地鼠的「?」地鼠
+        // 選項由上到下：照顧中斷風險由低到高（第一個 0 分、最後一個 2 分，中間平均分配）
+        const opinions = [
+            { code: "X01", label: "貓咪顏色", q: "收容所裡的黑貓比較少人領養。如果你要養貓，你會怎麼選？", opts: ["不挑毛色，個性合得來最重要", "黑貓也可以，看緣分", "只想養自己喜歡的毛色"] },
+            { code: "X02", label: "領養或購買", q: "你對「以領養代替購買」的看法是？", opts: ["一定會選擇領養", "會先考慮領養", "兩種都可以", "購買比較安心"] },
+            { code: "X03", label: "取得管道", q: "如果要養寵物，你最可能從哪裡帶牠回家？", opts: ["收容所或送養團體", "朋友或認識的人送養", "寵物店或繁殖場", "網路社團看到就去帶"] },
+            { code: "X04", label: "怎麼選寵物", q: "如果只能養一種寵物，你會怎麼決定？", opts: ["先查清楚壽命、花費和照顧方式", "選自己最喜歡的，邊養邊學", "看到哪隻可愛就養哪隻"] },
+            { code: "X05", label: "寵物保險", q: "你願意幫寵物保寵物保險嗎？", opts: ["願意", "會考慮", "不知道有寵物保險", "不願意"] },
+            { code: "X06", label: "晶片登記", q: "你覺得寵物植入晶片、做寵物登記重要嗎？", opts: ["非常重要，一定要做", "有空再去做", "不清楚這件事", "不太需要"] },
+            { code: "X07", label: "養寵心態", q: "對你來說，寵物比較像是什麼？", opts: ["家人，會陪牠到最後", "生活的好夥伴", "療癒心情的寵物", "一時興起的嘗試"] },
+            { code: "X08", label: "寵物友善", q: "你會帶寵物去寵物友善餐廳或景點嗎？", opts: ["常常", "偶爾", "很少", "不會"] },
+            { code: "X09", label: "棄養看法", q: "你怎麼看待「養了之後因為麻煩而棄養」這件事？", opts: ["完全不能接受", "可以理解但不認同", "要看情況", "沒有特別想法"] },
+            { code: "X10", label: "養寵準備", q: "養寵物之前要準備好錢、時間、住處和家人同意，你準備好幾項？", opts: ["四項都準備好了", "準備好兩、三項", "只準備好一項", "都還沒想過"] }
+        ];
+
+        // ===================== 房間設計 =====================
+        // 畫面 960 x 540，地板在 y = 480，門在 x = 870
+        //   platforms：平台（從下面可以跳穿過去，從上面踩得住）
+        //   spots：題目禮物盒的位置，數量 = 這個分類的題數（題目每局隨機分配）
+        //   shop：消費店家（一定要光顧過，門才會開）
+        //   blocks：機會（chance）、命運（fate）發亮燈泡，點一下或碰到就出一題；全部答完門才會開
+        //   hazards：puddle 水窪、dog 野狗（會走來走去）、spring 彈簧墊
+        const FLOOR_Y = 480;
+        const DOOR_X = 870;
+        // 關卡順序：主人情況 → 跟寵物有關的日常 → 娛樂 → 外在環境 → 醫療 → 回顧
+        // 越後面：寵物越老、跳得越低走得越慢，平台也跟著變低，但野狗、水窪變多
+        // blocks 的 on 是「站在哪裡跳」：floor 或平台編號，高度會依那一關的跳躍力自動算
+        const rooms = [
+            {
+                name: "主人情況", sky: "#fef3c7", wall: "#fde68a", accent: "#b45309",
+                platforms: [{ x: 190, y: 390, w: 150 }, { x: 390, y: 300, w: 150 }, { x: 600, y: 380, w: 130 }],
+                spots: [{ x: 110, y: FLOOR_Y }, { x: 265, y: 390 }, { x: 465, y: 300 }, { x: 665, y: 380 }, { x: 790, y: FLOOR_Y },
+                        { x: 380, y: FLOOR_Y }, { x: 620, y: FLOOR_Y }],
+                blocks: [{ kind: "fate", x: 330, on: 0 }, { kind: "chance", x: 560, on: 1 }, { kind: "fate", x: 715, on: 2 }],
+                hazards: [{ type: "puddle", x: 480, w: 90 }]
+            },
+            {
+                name: "取得寵物的途徑", sky: "#fce7f3", wall: "#fbcfe8", accent: "#be185d",
+                platforms: [{ x: 170, y: 390, w: 140 }, { x: 360, y: 310, w: 150 }, { x: 590, y: 380, w: 140 }],
+                spots: [{ x: 240, y: 390 }, { x: 660, y: 380 }, { x: 405, y: 310 }],
+                blocks: [{ kind: "fate", x: 290, on: 0 }, { kind: "chance", x: 435, on: 1 }, { kind: "fate", x: 715, on: 2 }],
+                // 3 隻野狗，比較難
+                hazards: [{ type: "puddle", x: 480, w: 80 }, { type: "dog", x1: 150, x2: 330, speed: 1.4 },
+                          { type: "dog", x1: 380, x2: 560, speed: 1.9 }, { type: "dog", x1: 600, x2: 800, speed: 1.6 }]
+            },
+            {
+                name: "陪伴寵物的時間", sky: "#dcfce7", wall: "#bbf7d0", accent: "#15803d",
+                mode: "wire",   // 這一關是電流急急棒（下面的平台設定不會用到）
+                platforms: [{ x: 180, y: 400, w: 120 }, { x: 340, y: 330, w: 120 }, { x: 500, y: 265, w: 140 }, { x: 700, y: 370, w: 110 }],
+                spots: [{ x: 570, y: 265 }],
+                blocks: [{ kind: "chance", x: 240, on: 0 }, { kind: "fate", x: 755, on: 3 }],
+                hazards: [{ type: "spring", x: 100 }, { type: "dog", x1: 420, x2: 690, speed: 1.8 }]
+            },
+            {
+                name: "日常開銷", sky: "#ffedd5", wall: "#fed7aa", accent: "#c2410c",
+                mode: "snake",  // 這一關是貪吃蛇（下面的平台設定不會用到）
+                platforms: [{ x: 160, y: 395, w: 140 }, { x: 370, y: 320, w: 140 }],
+                spots: [{ x: 230, y: 395 }, { x: 440, y: 320 }],
+                shop: { type: "feed", x: 610 },
+                blocks: [{ kind: "chance", x: 440, on: 1 }],
+                hazards: [{ type: "puddle", x: 300, w: 70 }, { type: "dog", x1: 480, x2: 800, speed: 1.8 }]
+            },
+            {
+                name: "寵物娛樂/美容", sky: "#f3e8ff", wall: "#e9d5ff", accent: "#7e22ce",
+                mode: "catch",  // 這一關是接蘋果（下面的平台設定不會用到）
+                platforms: [{ x: 140, y: 400, w: 130 }, { x: 330, y: 330, w: 130 }, { x: 530, y: 400, w: 120 }],
+                spots: [{ x: 205, y: 400 }, { x: 590, y: 400 }],
+                blocks: [{ kind: "fate", x: 395, on: 1 }],
+                hazards: [{ type: "dog", x1: 250, x2: 650, speed: 2 }, { type: "puddle", x: 455, w: 60 }]
+            },
+            {
+                name: "外在環境", sky: "#ecfccb", wall: "#d9f99d", accent: "#4d7c0f",
+                mode: "whack",  // 這一關是打地鼠（打病菌）
+                platforms: [{ x: 220, y: 410, w: 120 }, { x: 420, y: 345, w: 120 }, { x: 620, y: 410, w: 120 }],
+                spots: [{ x: 480, y: 345 }],
+                blocks: [{ kind: "chance", x: 280, on: 0 }, { kind: "fate", x: 680, on: 2 }],
+                hazards: [{ type: "dog", x1: 110, x2: 400, speed: 2.2 }, { type: "dog", x1: 520, x2: 800, speed: 2.6 }, { type: "puddle", x: 360, w: 50 }]
+            },
+            {
+                name: "寵物情況", sky: "#dbeafe", wall: "#bfdbfe", accent: "#1d4ed8",
+                mode: "bubble", // 這一關是改良版泡泡龍
+                platforms: [{ x: 110, y: 420, w: 110 }, { x: 250, y: 360, w: 110 }, { x: 390, y: 300, w: 130 }, { x: 560, y: 360, w: 110 }],
+                spots: [{ x: 165, y: 420 }, { x: 305, y: 360 }, { x: 455, y: 300 }, { x: 615, y: 360 }, { x: 330, y: FLOOR_Y }, { x: 520, y: FLOOR_Y }],
+                shop: { type: "checkup", x: 690 },
+                blocks: [{ kind: "chance", x: 505, on: 2 }],
+                hazards: [{ type: "dog", x1: 380, x2: 640, speed: 2.4 }, { type: "puddle", x: 600, w: 60 }]
+            },
+            {
+                name: "想養過寵物", sky: "#cffafe", wall: "#a5f3fc", accent: "#0e7490",
+                mode: "boss",   // 最後一關：魔王關
+                platforms: [{ x: 200, y: 425, w: 140 }, { x: 420, y: 370, w: 140 }, { x: 640, y: 425, w: 140 }],
+                spots: [{ x: 270, y: 425 }, { x: 710, y: 425 }],
+                blocks: [{ kind: "fate", x: 490, on: 1 }, { kind: "chance", x: 110, on: "floor" }],
+                hazards: [{ type: "spring", x: 575 }, { type: "dog", x1: 300, x2: 560, speed: 2.6 }, { type: "dog", x1: 650, x2: 820, speed: 2.2 }, { type: "puddle", x: 150, w: 40 }]
+            }
+        ];
+
+        // 寵物每過一關就老一點：年紀階段、走路速度、跳躍力
+        const AGES = ["幼年", "少年", "青年", "壯年", "中年", "熟齡", "老年", "高齡"];
+        function jumpSpeedOf(i) { return 13 - 0.55 * i; }        // 第 1 關 13，第 8 關 9.15
+        function walkSpeedOf(i) { return 4.4 - 0.3 * i; }         // 第 1 關 4.4，第 8 關 2.3
+        function agilityOf(i) {                                    // 靈敏度（%）
+            return Math.round(((jumpSpeedOf(i) / 13) + (walkSpeedOf(i) / 4.4)) / 2 * 100);
+        }
+        function jumpHeightOf(i) { return jumpSpeedOf(i) ** 2 / (2 * GRAVITY); }
+
+        // ===================== 遊戲狀態 =====================
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+        const GRAVITY = 0.6;
+        const SPRING_SPEED = -16;
+        const SHOP_W = 120;
+
+        const player = { x: 30, y: FLOOR_Y - 40, w: 56, h: 40, vx: 0, vy: 0, onGround: true, facing: 1, walkPhase: 0 };
+        const keys = { left: false, right: false, jump: false };
+
+        const game = {
+            roomIndex: 0,
+            items: [], blocks: [], hazards: [], shop: null,
+            paused: false,
+            finished: false,
+            time: 0,
+            budget: 1500, initialBudget: 1500, salary: 1500,
+            mood: 70,
+            free: 0,
+            totalSpent: 0, salaryIncome: 0, otherIncome: 0, keptForSelf: 0, keptForSelfCount: 0,
+            riskScore: 0,
+            records: [],
+            logs: [],
+            profile: null,
+            springSeen: false,
+            submitted: false,
+            pet: getChosenPet(),
+            opinions: {},     // 機會／命運、打地鼠題目的答案（也計分）
+            opinionChoice: {},
+            anim: null,       // 野狗叼人的動畫
+            crying: false     // 寵物是不是在哭
+        };
+
+        // 把文字裡的「狗狗」換成玩家選的寵物
+        function P(text) {
+            return petText(text, game.pet);
+        }
+
+        // ===================== 小工具 =====================
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function pick(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function signed(n) {
+            return n >= 0 ? `+${n}` : `${n}`;
+        }
+
+        function changeMood(d) {
+            game.mood = Math.max(0, Math.min(100, game.mood + d));
+            if (d < 0 && typeof bossScare === "function") bossScare();
+        }
+
+        function moodText(score) {
+            if (score >= 80) return "很開心";
+            if (score >= 60) return "不錯";
+            if (score >= 40) return "普通";
+            if (score >= 20) return "有點低落";
+            return "很低落";
+        }
+
+        function toast(text) {
+            const el = document.createElement("div");
+            el.className = "toast";
+            el.textContent = text;
+            document.getElementById("wrap").appendChild(el);
+            setTimeout(() => el.remove(), 1300);
+        }
+
+        // 扣錢（沒有破產：預算不夠也照樣扣，變成負的代表超支，每題都要答完）
+        function charge(amount, label) {
+            if (amount <= 0) return "不用錢";
+            game.budget -= amount;
+            game.totalSpent += amount;
+            return `花了 ${amount} 元`;
+        }
+
+        // ===================== 房間 =====================
+        function enterRoom(index) {
+            document.body.classList.toggle("wire-mode", rooms[index].mode === "wire");
+            document.body.classList.toggle("snake-mode", rooms[index].mode === "snake");
+            document.body.classList.toggle("catch-mode", rooms[index].mode === "catch");
+            document.body.classList.toggle("whack-mode", rooms[index].mode === "whack");
+            document.body.classList.toggle("bubble-mode", rooms[index].mode === "bubble");
+            document.body.classList.toggle("boss-mode", rooms[index].mode === "boss");
+            document.getElementById("btn-jump").textContent =
+                rooms[index].mode === "snake" ? "↑" : rooms[index].mode === "bubble" ? "發射" : "跳";
+            game.roomIndex = index;
+            const room = rooms[index];
+            const qs = shuffle(questions.filter(q => q.cat === room.name));
+            game.items = qs.map((q, i) => { const sp = room.spots[i] || room.spots[0]; return { q, x: sp.x, y: sp.y, done: false }; });
+            // 燈泡高度：寵物跳得到，也可以直接用手點
+            const h = jumpHeightOf(index);
+            game.blocks = (room.blocks || []).map(b => {
+                const surface = b.on === "floor" ? FLOOR_Y : room.platforms[b.on].y;
+                return { ...b, y: surface - h - 25, used: false };
+            });
+            game.hazards = (room.hazards || []).map(h => ({ ...h, used: false, pos: h.x1, dir: 1 }));
+            game.shop = room.shop ? { ...room.shop, done: false } : null;
+            if (room.mode === "wire") setupWire();
+            if (room.mode === "snake") setupSnake();
+            if (room.mode === "catch") setupCatch();
+            if (room.mode === "whack") setupWhack();
+            if (room.mode === "bubble") setupBubble();
+            if (room.mode === "boss") setupBoss();
+            resetPlayer();
+            updateHud();
+        }
+
+        function resetPlayer() {
+            player.x = 30;
+            player.y = FLOOR_Y - player.h;
+            player.vx = 0;
+            player.vy = 0;
+            player.facing = 1;
+        }
+
+        function roomCleared() {
+            return game.items.every(it => it.done) && (!game.shop || game.shop.done) && game.blocks.every(b => b.used);
+        }
+
+        // 意見小問卷：pool 是 block（X01～X06）或 whack（X07～X10），依序問還沒問過的
+        function nextOpinion(pool) {
+            const list = pool === "block" ? opinions.slice(0, 6) : opinions.slice(6);
+            return list.find(o => !(o.code in game.opinions));
+        }
+
+        function askNextOpinion(pool, head, onDone) {
+            const o = nextOpinion(pool);
+            if (!o) { onDone(); return; }
+            askOpinion(o, head, onDone);
+        }
+
+        function askOpinion(o, head, onDone) {
+            showModal({
+                head: `${head}｜${o.label}`,
+                text: o.q,
+                color: "bulb",
+                buttons: o.opts.map((text, idx) => ({
+                    text,
+                    onPick: () => {
+                        // 這些題目也計分：第一個選項 0 分、最後一個 2 分
+                        game.opinions[o.code] = P(text);
+                        game.opinionChoice[o.code] = "ABCD"[idx];
+                        game.riskScore += (idx / (o.opts.length - 1)) * 2;
+                        onDone();
+                    }
+                }))
+            });
+        }
+
+        function answeredCount() {
+            return game.records.length;
+        }
+
+        function updateHud() {
+            // 狀態欄直接畫在遊戲畫面上（drawHud），這裡不用做事
+        }
+
+        // ===================== 彈窗 =====================
+        // buttons: [{ text, meta?, gray?, onPick }]
+        function showModal({ head, color, title, text, extraHtml, buttons }) {
+            game.paused = true;
+            keys.left = keys.right = keys.jump = false;
+            const h = document.getElementById("modal-head");
+            h.textContent = P(head);
+            h.className = "card-head" + (color ? " " + color : "");
+            document.getElementById("modal-title").textContent = P(title || "");
+            document.getElementById("modal-text").textContent = P(text || "");
+            document.getElementById("modal-extra").innerHTML = extraHtml || "";
+            const box = document.getElementById("modal-buttons");
+            box.innerHTML = "";
+            buttons.forEach(b => {
+                const btn = document.createElement("button");
+                btn.className = b.meta ? "opt" : "ok" + (b.gray ? " gray" : "");
+                btn.textContent = P(b.text);
+                if (b.meta) {
+                    btn.appendChild(document.createElement("br"));
+                    const small = document.createElement("small");
+                    small.textContent = b.meta;
+                    btn.appendChild(small);
+                }
+                btn.onclick = () => {
+                    btn.blur();
+                    if (b.keepOpen) {
+                        b.onPick(btn);
+                        return;
+                    }
+                    document.getElementById("modal").classList.add("hidden");
+                    game.paused = false;
+                    b.onPick();
+                };
+                box.appendChild(btn);
+            });
+            document.getElementById("modal").classList.remove("hidden");
+            document.querySelector(".card").scrollTop = 0;
+        }
+
+        // ===================== 答題 =====================
+        function askQuestion(item, label, onDone) {
+            const q = item.q;
+            showModal({
+                head: `${label || "情境題"}｜${q.cat}｜${q.label}`,
+                text: q.q,
+                buttons: q.opts.map((opt, idx) => ({
+                    text: opt.text,
+                    onPick: () => {
+                        applyAnswer(item, idx);
+                        if (onDone) onDone();
+                        else afterTask();
+                    }
+                }))
+            });
+        }
+
+        // 記錄作答：扣錢、改心情、存紀錄
+        function applyAnswer(item, idx) {
+            const q = item.q, opt = q.opts[idx];
+            item.done = true;
+            const note = charge(opt.cost, opt.text);
+            changeMood(opt.mood);
+            game.records.push({ code: q.code, cat: q.cat, q: P(q.q), choice: "ABC"[idx], ans: P(opt.text), note, mood: opt.mood });
+            game.riskScore += (idx / (q.opts.length - 1)) * 2;
+            updateHud();
+        }
+
+        // 每完成一件事都檢查：房間任務做完就提示門開了
+        function afterTask() {
+            const m = rooms[game.roomIndex].mode;
+            if (m && m !== "jump") return;   // 小遊戲關卡自己處理過關
+            if (roomCleared() && !game.doorNoticeShown) {
+                game.doorNoticeShown = true;
+                const finalRoom = game.roomIndex === rooms.length - 1;
+                showModal({
+                    head: "門打開了", color: "green", title: `「${rooms[game.roomIndex].name}」完成！`,
+                    text: finalRoom ? "這是最後一個房間了，走到右邊的門就能看結算報告。" : "往右走到門口，就能進入下一個房間。",
+                    buttons: [{ text: "好", onPick: () => {} }]
+                });
+            }
+        }
+
+        // 拿到錢時先問要不要放進寵物預算
+        function offerMoney(head, color, title, text, amount, moodGain, source, onDone) {
+            showModal({
+                head, color, title, text: `${text}\n\n這 ${amount} 元要放進寵物預算嗎？`,
+                buttons: [
+                    {
+                        text: "要，拿來照顧狗狗",
+                        onPick: () => {
+                            game.budget += amount;
+                            if (source === "salary") game.salaryIncome += amount;
+                            else game.otherIncome += amount;
+                            changeMood(moodGain);
+                            toast(`預算 +${amount} 元`);
+                            updateHud();
+                            onDone();
+                        }
+                    },
+                    {
+                        text: "不要，先留給自己用",
+                        onPick: () => {
+                            game.keptForSelf += amount;
+                            game.keptForSelfCount++;
+                            updateHud();
+                            onDone();
+                        }
+                    }
+                ]
+            });
+        }
+
+        // ===================== 店家 =====================
+        function visitShop(onDone) {
+            const s = shops[game.shop.type];
+            const options = s.options.slice();
+            if (game.shop.type === "feed" && game.free > 0) {
+                options.unshift({ label: `用 1 張免費飼料券換 1 包（剩 ${game.free} 張）`, cost: 0, mood: 3, freeGain: 0, ticket: true });
+            }
+            showModal({
+                head: s.name, color: "orange", text: s.prompt,
+                buttons: options.map(opt => ({
+                    text: opt.label,
+                    onPick: () => {
+                        game.shop.done = true;
+                        let note;
+                        if (opt.ticket) {
+                            game.free--;
+                            note = "用了 1 張飼料券";
+                        } else {
+                            note = charge(opt.cost, `${s.name}：${opt.label}`);
+                            game.free += opt.freeGain;
+                        }
+                        changeMood(opt.mood);
+                        game.logs.push(`${s.name}：${opt.label}（${note}，心情 ${signed(opt.mood)}）`);
+                        updateHud();
+                        (onDone || afterTask)();
+                    }
+                }))
+            });
+        }
+
+        // ===================== 機會、命運 =====================
+        function unansweredItems() {
+            return game.items.filter(it => !it.done);
+        }
+
+        // 機會／命運燈泡：只出一題，不加錢也不扣錢
+        function useBulb(b) {
+            if (b.used) return;
+            b.used = true;
+            keys.left = keys.right = keys.jump = false;
+            askNextOpinion("block", b.kind === "chance" ? "機會" : "命運", afterTask);
+        }
+
+        // 用手點燈泡
+        canvas.addEventListener("pointerdown", e => {
+            const m = rooms[game.roomIndex].mode;
+            if ((m && m !== "jump") || game.paused || game.anim) return;
+            const pt = canvasPoint(e);
+            const b = game.blocks.find(b => !b.used && Math.hypot(pt.x - b.x, pt.y - (b.y + 20)) < 48);
+            if (b) { useBulb(b); e.preventDefault(); }
+        });
+
+        // ===================== 機關 =====================
+        // 踩到水窪：滑倒摔暈（叉叉眼），長出翅膀飛回入口（動畫在 animTick）
+        function slipInPuddle(h) {
+            h.used = true;
+            keys.left = keys.right = keys.jump = false;
+            game.anim = { kind: "fly", t: 0, fromX: player.x, fromY: player.y };
+            toast("滑倒了！");
+        }
+
+        // 碰到野狗：野狗在原地咬住寵物，叼著跑回入口（動畫在 animTick）
+        function caughtByDog(h) {
+            keys.left = keys.right = keys.jump = false;
+            game.anim = { kind: "dog", t: 0, dog: h, dogX: h.pos };
+            h.biting = true;
+            game.crying = true;
+            toast("汪！");
+        }
+
+        // 動畫每一幀
+        function animTick() {
+            const a = game.anim;
+            a.t++;
+            game.time++;
+
+            if (a.kind === "dog") {
+                const h = a.dog;
+                if (a.t <= 24) {
+                    // 咬住、甩一甩（原地）
+                    h.pos = a.dogX + Math.sin(a.t * 1.2) * 4;
+                    player.y = FLOOR_Y - player.h - 6;
+                } else if (!a.dropped) {
+                    // 叼著寵物往入口拖
+                    h.pos -= 6;
+                    player.x = Math.max(0, h.pos - 22 - player.w);
+                    player.y = FLOOR_Y - player.h - 8;
+                    player.facing = 1;
+                    if (player.x <= 30) {
+                        a.dropped = true;
+                        resetPlayer();
+                    }
+                } else {
+                    // 放下寵物，野狗跑走
+                    h.pos -= 8;
+                    if (h.pos < -80) {
+                        h.used = true;
+                        h.biting = false;
+                        game.anim = null;
+                        // 不跳說明卡，直接回到入口繼續玩；哭一下就好
+                        setTimeout(() => { game.crying = false; }, 700);
+                    }
+                }
+                return;
+            }
+
+            if (a.kind === "fly") {
+                // 0～20：摔倒原地暈；之後飛起來、飛回入口、降落
+                if (a.t <= 20) return;
+                const k = Math.min(1, (a.t - 20) / 90);
+                const ease = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+                player.x = a.fromX + (30 - a.fromX) * ease;
+                player.y = FLOOR_Y - player.h - Math.sin(k * Math.PI) * 170;
+                player.facing = -1;
+                if (k >= 1) {
+                    game.anim = null;
+                    resetPlayer();   // 不跳說明卡，直接回到入口繼續玩
+                }
+            }
+        }
+
+        function bounceOnSpring() {
+            player.vy = SPRING_SPEED;
+            player.onGround = false;
+        }
+
+        // ===================== 換房間、結束 =====================
+        function goThroughDoor() {
+            const next = game.roomIndex + 1;
+            if (next >= rooms.length) {
+                finishGame();
+                return;
+            }
+            game.doorNoticeShown = false;
+            offerMoney("發薪日", "dark", `準備進入第 ${next + 1} 個房間`, `過關獎勵：領到 ${game.salary} 元。`, game.salary, 3, "salary", () => {
+                enterRoom(next);
+                showModal({
+                    head: `房間 ${next + 1} / ${rooms.length}`, color: "blue", title: rooms[next].name,
+                    text: roomIntro(next),
+                    buttons: [{ text: "開始", onPick: () => {} }]
+                });
+            });
+        }
+
+        // 這一關總共要回答幾題（關卡題 + 燈泡題 + 打地鼠的題目）
+        function roomTotal(i) {
+            const room = rooms[i];
+            let n = questions.filter(q => q.cat === room.name).length;
+            if (!room.mode || room.mode === "jump") n += (room.blocks || []).length;
+            if (room.mode === "whack") n += opinions.slice(6).length;
+            return n;
+        }
+
+        // 每一關開頭的說明：這一關的題目在問什麼 → 怎麼玩 → 總共幾題
+        const ROOM_ABOUT = [
+            "這一關想了解「你自己」的狀況：身體、金錢、住處、家人和假日時間，以及遇到生活大變動時照顧會不會受影響。燈泡題會問你挑選毛色、領養或購買、從哪裡帶寵物回家的想法。",
+            "這一關想了解你當初怎麼決定把{pet}帶回家、剛接回家時怎麼照顧。燈泡題會問你怎麼選寵物，以及對寵物保險、晶片登記的看法。",
+            "這一關想了解你每天實際能陪{pet}多少時間，以及牠平常過得怎麼樣。",
+            "這一關想了解養{pet}的花費：飼料怎麼買、試吃包和折價券怎麼用，以及突然要付一大筆醫療費時你怎麼負擔。",
+            "這一關想了解你怎麼安排{pet}的美容和社交活動，以及牠出現亂叫、亂尿尿這些行為問題時你怎麼處理。",
+            "這一關想了解遇到傳染病流行這類外在狀況時你會怎麼應對，也會問你養寵的心態、對棄養的看法，以及養寵前的準備。",
+            "這一關想了解{pet}的健康照顧：結紮、預防用藥、生病看診、行動不便、變老和健康檢查時，你會怎麼做。",
+            "最後一關請你回頭看看：當初選的{pet}適不適合你的生活、實際花的錢跟預期差多少、養了之後真實的感受、有沒有人當你的靠山，以及有沒有想過把牠交給別人、養不下去時會怎麼做。"
+        ];
+
+        function roomHowTo(i) {
+            const room = rooms[i], n = game.pet.name;
+            switch (room.mode) {
+                case "wire":
+                    return `玩法「電流急急棒」：按住 START 上的${n}，沿著通道拖到右下角終點。走到中間的大金幣會出題（這一關的題目會一題接一題問完）。碰到牆壁、齒輪、鞦韆會被電，要退回存檔點。`;
+                case "snake":
+                    return `玩法「貪吃蛇」：用方向鍵（或滑動、點按鈕）控制方向。吃到「?」金幣出題，吃到飼料袋進飼料店。撞牆會停一下，咬到自己要重來，但答過的題目不用重答。`;
+                case "catch":
+                    return `玩法「接蘋果」：用 ← → 移動${n}。每接到一顆蘋果就出一題，小心地雷！答越多題，蘋果和地雷掉得越快。`;
+                case "whack":
+                    return `玩法「打地鼠」：點頭上有「?」的地鼠就會出題（電腦也可以按 1～9）。小心別打到別人家的寵物。`;
+                case "bubble":
+                    return `玩法「泡泡龍」：瞄準後放開發射，同色 3 顆以上會消掉。泡泡黏到「?」泡泡就出題，黏到「+」泡泡就去動物醫院。`;
+                case "boss":
+                    return `玩法「神廟大逃亡」：${n}會自動往前跑，點畫面或按「跳」跳起來。\n・地上的坑洞要跳過，掉進去會被魔王咬，痛到飛上天。\n・低火球要跳過、高火球不要跳；${n}心情變差時，魔王會伸手嚇牠，也會跑得更快。\n・跑到「?」的地方，題目會直接出在畫面上。超過 10 秒沒答，魔王會加速！\n・每答完一題，鴕鳥就會從後面踢魔王一腳，魔王會越來越小。`;
+                default: {
+                    const shop = room.shop ? `，還要去「${shops[room.shop.type].name}」光顧一次` : "";
+                    const hz = room.hazards || [];
+                    const warn = hz.some(h => h.type === "dog") ? `小心水窪和野狗（共 ${hz.filter(h => h.type === "dog").length} 隻）！` : "小心水窪！";
+                    return `玩法：← → 移動、按「跳」跳起來。碰到禮物盒、點發亮的燈泡就會出題${shop}，全部完成右邊的門就會打開。${warn}`;
+                }
+            }
+        }
+
+        function roomIntro(i) {
+            return ROOM_ABOUT[i].replace(/\{pet\}/g, game.pet.name) + "\n\n" + roomHowTo(i) +
+                   `\n\n這一關總共有 ${roomTotal(i)} 題要回答。`;
+        }
+
+        function riskLevel(r) {
+            return r <= 33 ? "風險較低" : r <= 66 ? "中等" : "偏高";
+        }
+
+        function calcRisk() {
+            return Math.round((game.riskScore / ((questions.length + opinions.length) * 2)) * 100);
+        }
+
+        function finishGame() {
+            game.finished = true;
+            const p = game.profile || {};
+            const cats = [...new Set(questions.map(q => q.cat))];
+            const lines = [
+                "結果：8 個房間全部過關",
+                `寵物：${game.pet.label}`,
+                ...(p.gender ? [`飼主：${p.gender}・${p.age}・${p.region}・每月寵物預算 ${p.petBudget} 元`] : []),
+                ...(p.income ? ["月收入：" + p.income] : []),
+                ...(p.housing ? ["居住環境：" + p.housing] : []),
+                ...(p.exp ? ["飼養情況：" + p.exp] : []),
+                `作答：${game.records.length + Object.keys(game.opinions).length} / ${questions.length + opinions.length} 題`,
+                `狗狗心情：${game.mood} / 100（${moodText(game.mood)}）`,
+                `照顧中斷風險：${calcRisk()}%（${riskLevel(calcRisk())}）`,
+                (game.budget >= 0 ? `預算：起始 ${game.initialBudget} 元，剩餘 ${game.budget} 元` : `預算：起始 ${game.initialBudget} 元，超支 ${-game.budget} 元`),
+                `收入：薪水 ${game.salaryIncome} 元`,
+                `沒放進寵物預算的錢：${game.keptForSelf} 元（${game.keptForSelfCount} 次）`,
+                `總支出：${game.totalSpent} 元`,
+                "",
+                "── 評分說明 ──",
+                `・全部 ${questions.length + opinions.length} 題都計分。每題的選項依「照顧中斷風險」由低到高排列：`,
+                "　第一個選項 0 分、最後一個選項 2 分，中間的選項平均分配（3 個選項：0／1／2 分）。",
+                `・照顧中斷風險 = 總分 ÷ 滿分（${(questions.length + opinions.length) * 2} 分）× 100%。`,
+                "・0～33% 風險較低、34～66% 中等、67～100% 偏高。",
+                "・寵物預算：每個選擇都有對應的花費，最後看預算夠不夠用。",
+                "・寵物心情：選擇會讓寵物開心或難過，心情也會影響遊戲裡的難度（例如最後一關魔王的速度）。",
+                "・這是遊戲化的參考結果，不是診斷，也不代表你照顧得好不好。",
+                "",
+                "── 各分類作答 ──",
+                ...cats.map(c => `  ${c}：${game.records.filter(r => r.cat === c).length} / ${questions.filter(q => q.cat === c).length}`),
+                "",
+                "── 消費與事件 ──",
+                ...(game.logs.length ? game.logs : ["（沒有）"]),
+                "",
+                "── 機會／命運與其他題目 ──",
+                ...opinions.filter(o => o.code in game.opinions).map(o => `[${o.code}] ${P(o.q)} → 選 ${game.opinionChoice[o.code]}：${game.opinions[o.code]}`),
+                "",
+                "── 作答明細 ──",
+                ...game.records.map((r, i) => `${i + 1}. [${r.code}・${r.cat}] 選 ${r.choice}：${r.ans}（${r.note}，心情 ${signed(r.mood)}）`)
+            ];
+            const report = P(lines.join("\n"));
+
+            const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+            // 報告可以重新打開（例如從分享選單回來）
+            game.reopenReport = () => {
+            showModal({
+                head: "結算報告", color: "green",
+                title: "全部過關！",
+                extraHtml: `<div class="card-report" id="report">${esc(report)}</div><div id="submit-status" style="font-size:0.95rem;color:#475569;margin-bottom:10px;"></div>`,
+                buttons: [
+                    { text: "分享我的結果", keepOpen: true, onPick: () => openShareSheet(
+                        `我在「養寵人生闖關」帶著${game.pet.name}闖過 8 個房間，照顧中斷風險 ${calcRisk()}%。你也來試試看！`) },
+                    { text: "複製結果", keepOpen: true, onPick: btn => copyText(report, btn) },
+                    { text: "再玩一次", gray: true, onPick: () => { location.href = "profile.html"; } }
+                ]
+            });
+            const st = document.getElementById("submit-status");
+            if (st && game.submitText) st.textContent = game.submitText;
+            };
+            game.reopenReport();
+
+            submitResult();
+        }
+
+        function copyText(txt, btn) {
+            const done = () => { btn.textContent = "已複製"; setTimeout(() => { btn.textContent = "複製結果"; }, 1500); };
+            const fallback = () => {
+                const ta = document.createElement("textarea");
+                ta.value = txt;
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "複製失敗"; }
+                ta.remove();
+            };
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback);
+            else fallback();
+        }
+
+        // 結果送出：欄位對應 Google Apps Script 的試算表欄位
+        function submitResult() {
+            const statusEl = document.getElementById("submit-status");
+            if (!RESULT_API_URL || game.submitted) return;
+            game.submitted = true;
+            const answers = {};
+            game.records.forEach(r => { answers[r.code] = r.choice; });
+            const payload = {
+                game: "闖關版",
+                petType: game.pet.type,
+                pet: game.pet.label,
+                playedAt: new Date().toISOString(),
+                profile: game.profile || {},
+                result: "完成",
+                bankruptReason: "",
+                steps: game.roomIndex + 1,
+                mood: game.mood,
+                riskPercent: calcRisk(),
+                initialBudget: game.initialBudget,
+                finalBudget: game.budget,
+                salaryIncome: game.salaryIncome,
+                otherIncome: game.otherIncome,
+                keptForSelf: game.keptForSelf,
+                totalSpent: game.totalSpent,
+                opinions: game.opinions,
+                opinionChoice: game.opinionChoice,
+                answers
+            };
+            const setStatus = t => {
+                game.submitText = t;
+                const el = document.getElementById("submit-status");
+                if (el) el.textContent = t;
+            };
+            setStatus("結果傳送中…");
+            fetch(RESULT_API_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            })
+                .then(() => setStatus("結果已送出，謝謝你的參與！"))
+                .catch(() => setStatus("結果沒有送出去（可能沒有網路），請按「複製結果」自行保存。"));
+        }
+
+        // ===================== 物理與碰撞 =====================
+        function overlap(ax, ay, aw, ah, bx, by, bw, bh) {
+            return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+        }
+
+        function update() {
+            const room = rooms[game.roomIndex];
+            game.time++;
+
+            // 野狗走來走去
+            game.hazards.forEach(h => {
+                if (h.type !== "dog" || h.used) return;
+                h.pos += h.speed * h.dir;
+                if (h.pos > h.x2) h.dir = -1;
+                if (h.pos < h.x1) h.dir = 1;
+            });
+
+            player.vx = 0;
+            const walk = walkSpeedOf(game.roomIndex);
+            if (keys.left) { player.vx = -walk; player.facing = -1; }
+            if (keys.right) { player.vx = walk; player.facing = 1; }
+            // 越老步伐越慢
+            if (player.vx !== 0 && player.onGround) player.walkPhase += 0.3 * walkSpeedOf(game.roomIndex) / 4.4;
+
+            if (keys.jump && player.onGround) {
+                player.vy = -jumpSpeedOf(game.roomIndex);
+                player.onGround = false;
+            }
+
+            const prevBottom = player.y + player.h;
+            player.vy += GRAVITY;
+            player.x += player.vx;
+            player.y += player.vy;
+
+            // 門沒開前不能穿過門
+            const rightLimit = roomCleared() ? canvas.width - player.w : DOOR_X - player.w;
+            player.x = Math.max(0, Math.min(rightLimit, player.x));
+            if (player.y < -60) player.y = -60;
+
+            player.onGround = false;
+            const bottom = player.y + player.h;
+            if (bottom >= FLOOR_Y) {
+                player.y = FLOOR_Y - player.h;
+                player.vy = 0;
+                player.onGround = true;
+            } else if (player.vy > 0) {
+                for (const p of room.platforms) {
+                    const overX = player.x + player.w - 10 > p.x && player.x + 10 < p.x + p.w;
+                    if (overX && prevBottom <= p.y && bottom >= p.y) {
+                        player.y = p.y - player.h;
+                        player.vy = 0;
+                        player.onGround = true;
+                        break;
+                    }
+                }
+            }
+
+            const px = player.x, py = player.y, pw = player.w, ph = player.h;
+            const onFloor = player.onGround && py + ph === FLOOR_Y;
+            const mid = px + pw / 2;
+
+            // 題目禮物盒
+            for (const it of game.items) {
+                if (!it.done && overlap(px, py, pw, ph, it.x - 18, it.y - 44, 36, 40)) {
+                    askQuestion(it);
+                    return;
+                }
+            }
+
+            // 機會、命運燈泡（碰到也算）
+            for (const b of game.blocks) {
+                if (!b.used && overlap(px, py, pw, ph, b.x - 20, b.y, 40, 44)) {
+                    useBulb(b);
+                    return;
+                }
+            }
+
+            // 店家
+            if (game.shop && !game.shop.done && onFloor && mid > game.shop.x + 20 && mid < game.shop.x + SHOP_W - 20) {
+                visitShop();
+                return;
+            }
+
+            // 機關
+            for (const h of game.hazards) {
+                if (h.used) continue;
+                if (h.type === "puddle" && onFloor && mid > h.x && mid < h.x + h.w) {
+                    slipInPuddle(h);
+                    return;
+                }
+                if (h.type === "dog" && overlap(px + 8, py, pw - 16, ph, h.pos - 22, FLOOR_Y - 34, 44, 34)) {
+                    caughtByDog(h);
+                    return;
+                }
+                if (h.type === "spring" && onFloor && mid > h.x && mid < h.x + 50) {
+                    bounceOnSpring();
+                    return;
+                }
+            }
+
+            // 走進打開的門
+            if (roomCleared() && mid > DOOR_X + 20) {
+                goThroughDoor();
+            }
+        }
+
+        // ===================== 繪圖 =====================
+        function roundRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function draw() {
+            const room = rooms[game.roomIndex];
+            const t = game.time;
+            if (room.mode === "wire") {
+                drawWire(room);
+                drawHud(room);
+                return;
+            }
+            if (room.mode === "snake") {
+                drawSnake(room);
+                drawHud(room);
+                return;
+            }
+            if (room.mode === "catch") {
+                drawCatch(room);
+                drawHud(room);
+                return;
+            }
+            if (room.mode === "whack") {
+                drawWhack(room);
+                drawHud(room);
+                return;
+            }
+            if (room.mode === "bubble") {
+                drawBubbleGame(room);
+                drawHud(room);
+                return;
+            }
+            if (room.mode === "boss") {
+                drawBoss(room);
+                drawHud(room);
+                return;
+            }
+
+            ctx.fillStyle = room.sky;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = room.wall;
+            for (let x = 0; x < canvas.width; x += 80) ctx.fillRect(x, 0, 40, FLOOR_Y);
+
+            // 窗戶
+            ctx.fillStyle = "#ffffffcc";
+            ctx.fillRect(60, 110, 120, 90);
+            ctx.strokeStyle = room.accent;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(60, 110, 120, 90);
+            ctx.beginPath();
+            ctx.moveTo(120, 110); ctx.lineTo(120, 200);
+            ctx.moveTo(60, 155); ctx.lineTo(180, 155);
+            ctx.stroke();
+
+
+            // 地板
+            ctx.fillStyle = "#7c4a2d";
+            ctx.fillRect(0, FLOOR_Y, canvas.width, canvas.height - FLOOR_Y);
+            ctx.fillStyle = "#a0673f";
+            for (let x = 0; x < canvas.width; x += 60) ctx.fillRect(x, FLOOR_Y, 56, 10);
+
+            // 店家
+            if (game.shop) drawShop(game.shop);
+
+            // 平台
+            room.platforms.forEach(p => {
+                ctx.fillStyle = room.accent;
+                roundRect(p.x, p.y, p.w, 16, 6);
+                ctx.fill();
+                ctx.fillStyle = "#ffffff55";
+                ctx.fillRect(p.x + 6, p.y + 3, p.w - 12, 4);
+            });
+
+            // 機關
+            game.hazards.forEach(h => {
+                if (h.type === "puddle") {
+                    ctx.fillStyle = h.used ? "#93c5fd66" : "#3b82f6";
+                    ctx.beginPath();
+                    ctx.ellipse(h.x + h.w / 2, FLOOR_Y + 4, h.w / 2, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (h.type === "spring") {
+                    drawSpring(h.x);
+                } else if (h.type === "dog" && !h.used) {
+                    drawStrayDog(h.pos, h.biting ? -1 : h.dir);
+                }
+            });
+
+            drawDoor(roomCleared());
+            game.blocks.forEach(b => drawBlock(b, t));
+            game.items.forEach((it, i) => drawItem(it, t + i * 20));
+            drawPlayer();
+            drawHud(room);
+        }
+
+        // 畫面上方的狀態欄（半透明，疊在背景上）
+        function drawHud(room) {
+            const stats = [
+                { label: `房間 ${game.roomIndex + 1} / ${rooms.length}`, value: room.name, w: 160 },
+                { label: "寵物預算", value: String(game.budget), w: 92 },
+                { label: `${game.pet.name}心情`, value: String(game.mood), w: 84 },
+                { label: "靈敏度", value: agilityOf(game.roomIndex) + "%", w: 70 },
+                { label: "已答", value: `${answeredCount() + Object.keys(game.opinions).length} / ${questions.length + opinions.length}`, w: 76 }
+            ];
+            const total = stats.reduce((sum, st) => sum + st.w, 0) + 20;
+            ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+            roundRect(12, 10, total, 56, 12);
+            ctx.fill();
+            let x = 22;
+            stats.forEach(st => {
+                ctx.textAlign = "left";
+                ctx.fillStyle = "#cbd5e1";
+                ctx.font = "bold 13px 'Microsoft JhengHei', sans-serif";
+                ctx.fillText(st.label, x, 31);
+                ctx.fillStyle = "#facc15";
+                ctx.font = "900 20px 'Microsoft JhengHei', sans-serif";
+                ctx.fillText(st.value, x, 57);
+                x += st.w;
+            });
+        }
+
+        function drawDoor(open) {
+            const x = DOOR_X, y = FLOOR_Y - 120;
+            ctx.fillStyle = "#3f2a1d";
+            roundRect(x - 6, y - 6, 82, 126, 10);
+            ctx.fill();
+            if (open) {
+                ctx.fillStyle = "#fef9c3";
+                roundRect(x, y, 70, 120, 8);
+                ctx.fill();
+                ctx.fillStyle = "#059669";
+                ctx.font = "900 22px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("出口", x + 35, y + 68);
+            } else {
+                ctx.fillStyle = "#94a3b8";
+                roundRect(x, y, 70, 120, 8);
+                ctx.fill();
+                ctx.fillStyle = "#475569";
+                roundRect(x + 23, y + 56, 24, 20, 4);
+                ctx.fill();
+                ctx.strokeStyle = "#475569";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(x + 35, y + 56, 8, Math.PI, 0);
+                ctx.stroke();
+            }
+        }
+
+        function drawShop(shop) {
+            const s = shops[shop.type];
+            const x = shop.x, y = FLOOR_Y - 120;
+            ctx.globalAlpha = shop.done ? 0.5 : 1;
+            // 店面
+            ctx.fillStyle = "#fff7ed";
+            ctx.fillRect(x + 6, y + 30, SHOP_W - 12, 90);
+            ctx.fillStyle = "#78350f";
+            ctx.fillRect(x + 6, y + 30, SHOP_W - 12, 6);
+            // 遮雨棚（條紋）
+            for (let i = 0; i < 6; i++) {
+                ctx.fillStyle = i % 2 ? "#ffffff" : s.color;
+                ctx.fillRect(x + i * (SHOP_W / 6), y + 10, SHOP_W / 6, 26);
+            }
+            // 招牌
+            ctx.fillStyle = s.color;
+            roundRect(x + 10, y - 24, SHOP_W - 20, 32, 6);
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.font = "900 18px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(s.name, x + SHOP_W / 2, y - 2);
+            // 門口
+            ctx.fillStyle = "#92400e";
+            ctx.fillRect(x + SHOP_W / 2 - 18, y + 64, 36, 56);
+            ctx.globalAlpha = 1;
+            if (shop.done) {
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+                ctx.fillText("已光顧", x + SHOP_W / 2, y + 56);
+            } else if (Math.floor(game.time / 30) % 2) {
+                ctx.fillStyle = s.color;
+                ctx.font = "900 15px 'Microsoft JhengHei', sans-serif";
+                ctx.fillText("走進來", x + SHOP_W / 2, y + 56);
+            }
+        }
+
+        // 發亮的燈泡（機會、命運都是亮黃燈）
+        function drawBlock(b, t) {
+            const cx = b.x, cy = b.y + 18 + (b.used ? 0 : Math.sin(t / 18) * 3);
+            const glow = "250,204,21";   // 機會、命運都是亮黃燈
+            if (!b.used) {
+                // 光暈
+                const r = 46 + Math.sin(t / 8) * 6;
+                const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, r);
+                g.addColorStop(0, `rgba(${glow},0.9)`);
+                g.addColorStop(1, `rgba(${glow},0)`);
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+                // 光線
+                ctx.strokeStyle = `rgba(${glow},0.95)`;
+                ctx.lineWidth = 3;
+                ctx.lineCap = "round";
+                for (let k = 0; k < 8; k++) {
+                    const a = k * Math.PI / 4 + t / 60;
+                    const r1 = 26, r2 = 34 + Math.sin(t / 6 + k) * 4;
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+                    ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+                    ctx.stroke();
+                }
+            }
+            // 玻璃泡
+            ctx.fillStyle = b.used ? "#cbd5e1" : "#fde047";
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 4, 17, Math.PI * 0.8, Math.PI * 2.2);
+            ctx.lineTo(cx + 8, cy + 16);
+            ctx.lineTo(cx - 8, cy + 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // 燈絲
+            ctx.strokeStyle = b.used ? "#94a3b8" : "#ea580c";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 5, cy + 10); ctx.lineTo(cx - 5, cy - 2); ctx.lineTo(cx, cy - 7); ctx.lineTo(cx + 5, cy - 2); ctx.lineTo(cx + 5, cy + 10);
+            ctx.stroke();
+            // 燈座
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(cx - 9, cy + 16, 18, 10);
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(cx - 9, cy + 16, 18, 10);
+            // 標籤
+            ctx.font = "900 15px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = b.used ? "#64748b" : "#b45309";
+            ctx.fillText(b.used ? "已答" : (b.kind === "chance" ? "機會" : "命運"), cx, cy - 28);
+            if (!b.used && Math.floor(t / 25) % 2) {
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "900 13px 'Microsoft JhengHei', sans-serif";
+                ctx.fillText("點我", cx, cy + 42);
+            }
+        }
+
+        function drawItem(it, t) {
+            const bob = it.done ? 0 : Math.sin(t / 15) * 4;
+            const x = it.x, y = it.y - 44 + bob;
+            if (it.done) {
+                ctx.globalAlpha = 0.35;
+            } else {
+                ctx.fillStyle = "#fde04788";
+                ctx.beginPath();
+                ctx.arc(x, y + 20, 30 + Math.sin(t / 10) * 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = "#ef4444";
+            roundRect(x - 18, y + 8, 36, 32, 5);
+            ctx.fill();
+            ctx.fillStyle = "#f87171";
+            roundRect(x - 21, y, 42, 12, 4);
+            ctx.fill();
+            ctx.fillStyle = "#facc15";
+            ctx.fillRect(x - 4, y, 8, 40);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = it.done ? "#64748b" : "#0f172a";
+            ctx.font = "900 18px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(it.done ? "已作答" : P(it.q.label), x, y - 10);
+        }
+
+        function drawSpring(x) {
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            for (let i = 0; i <= 4; i++) {
+                ctx.lineTo(x + 8 + (i % 2) * 34, FLOOR_Y - 4 - i * 4);
+            }
+            ctx.stroke();
+            ctx.fillStyle = "#ef4444";
+            roundRect(x, FLOOR_Y - 26, 50, 9, 4);
+            ctx.fill();
+        }
+
+        // 野狗：深灰色、齜牙咧嘴
+        function drawStrayDog(cx, dir, cy) {
+            ctx.save();
+            ctx.translate(cx, cy === undefined ? FLOOR_Y - 18 : cy);
+            ctx.scale(dir, 1);
+            const leg = Math.sin(game.time / 4) * 4;
+            ctx.fillStyle = "#334155";
+            [[-14, leg], [-6, -leg], [8, leg], [14, -leg]].forEach(([lx, s]) => {
+                ctx.fillRect(lx + s * 0.4, 6, 5, 12);
+            });
+            ctx.beginPath();
+            ctx.ellipse(-2, 0, 20, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(18, -10, 11, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(12, -18); ctx.lineTo(16, -28); ctx.lineTo(20, -18);
+            ctx.fill();
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(21, -12, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(22, -5, 7, 3);
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-20, -4);
+            ctx.lineTo(-30, -14);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 玩家的寵物（畫法在 pets.js）
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+            ctx.scale(player.facing, 1);
+            drawPet(ctx, game.pet.type, {
+                walk: player.walkPhase,
+                moving: player.onGround && player.vx !== 0,
+                time: game.time,
+                age: game.roomIndex / (rooms.length - 1),
+                cry: game.crying,
+                dizzy: !!(game.anim && game.anim.kind === "fly"),
+                wings: !!(game.anim && game.anim.kind === "fly" && game.anim.t > 12)
+            });
+            ctx.restore();
+        }
+
+        // ===================== 電流急急棒（第 3 關） =====================
+        // 一條 S 形通道，寬 WIRE_W；寵物離通道中線太遠就算碰到牆
+        // 路上有旋轉齒輪、盪鞦韆（碰到也會被電），中間的大金幣會出題，答完終點才打開
+        const WIRE_W = 110;         // 通道寬（越寬越簡單）
+        const PROBE_R = 12;         // 寵物（探針）半徑
+        const WIRE_PATH = [[80, 460], [80, 250], [330, 250], [330, 440], [600, 440], [600, 230], [860, 230], [860, 450]];
+        const WIRE_START = { x: 80, y: 460 };
+        const WIRE_END = { x: 860, y: 450 };
+        const QUESTION_COIN = { x: 600, y: 335 };
+        const BONUS_COINS = [{ x: 80, y: 330 }, { x: 205, y: 250 }, { x: 860, y: 340 }];
+        // 齒輪：中心、手臂長度、轉速（越小越慢）
+        // 齒輪靠在牆邊，轉桿只掃到通道的一半，另一邊永遠留一條路可以走
+        const GEARS = [{ x: 276, y: 345, arm: 32, speed: 0.02 }, { x: 730, y: 176, arm: 32, speed: -0.024 }];
+        // 盪鞦韆：支點、繩長、擺幅、速度（最低點在通道上半部，走通道中間或下半部就不會撞到）
+        const SWING = { x: 465, y: 280, len: 135, amp: 1.0, speed: 0.03 };
+
+        const wire = { x: 80, y: 460, holding: false, touches: 0, flash: 0, item: null, done: false,
+                       answered: false, checkpoint: { ...WIRE_START }, coins: [] };
+
+        const WIRE_SEGS = WIRE_PATH.slice(1).map((pt, i) => [WIRE_PATH[i], pt]);
+
+        function distToSeg(px, py, [a, b]) {
+            const dx = b[0] - a[0], dy = b[1] - a[1];
+            const len2 = dx * dx + dy * dy;
+            let t = len2 ? ((px - a[0]) * dx + (py - a[1]) * dy) / len2 : 0;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+        }
+
+        function insideWire(x, y) {
+            return WIRE_SEGS.some(seg => distToSeg(x, y, seg) <= WIRE_W / 2 - PROBE_R);
+        }
+
+        // 齒輪的轉桿（一根，兩端）、鞦韆座椅現在的位置
+        function gearArms(g) {
+            const a = game.time * g.speed;
+            const c = Math.cos(a) * g.arm, s = Math.sin(a) * g.arm;
+            return [[[g.x - c, g.y - s], [g.x + c, g.y + s]]];
+        }
+        function swingSeat() {
+            const th = SWING.amp * Math.sin(game.time * SWING.speed);
+            return { x: SWING.x + SWING.len * Math.sin(th), y: SWING.y + SWING.len * Math.cos(th), th };
+        }
+
+        function hitObstacle(x, y) {
+            for (const g of GEARS) {
+                if (Math.hypot(x - g.x, y - g.y) < 14 + PROBE_R) return "齒輪";
+                if (gearArms(g).some(seg => distToSeg(x, y, seg) < 6 + PROBE_R)) return "齒輪";
+            }
+            const seat = swingSeat();
+            if (Math.abs(x - seat.x) < 22 + PROBE_R && Math.abs(y - seat.y) < 7 + PROBE_R) return "鞦韆";
+            return null;
+        }
+
+        function setupWire() {
+            const qs = questions.filter(q => q.cat === rooms[game.roomIndex].name);
+            game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
+            wire.item = game.items[0];
+            wire.x = WIRE_START.x;
+            wire.y = WIRE_START.y;
+            wire.checkpoint = { ...WIRE_START };
+            wire.holding = false;
+            wire.touches = 0;
+            wire.done = false;
+            wire.answered = false;
+            wire.coins = BONUS_COINS.map(c => ({ ...c, got: false }));
+        }
+
+        // 把螢幕上的點換成畫布座標（手機直拿時畫面轉了 90 度，要反轉回來）
+        function canvasPoint(e) {
+            const r = canvas.getBoundingClientRect();
+            if (document.body.classList.contains("rotated")) {
+                return {
+                    x: (e.clientY - r.top) / r.height * canvas.width,
+                    y: (r.right - e.clientX) / r.width * canvas.height
+                };
+            }
+            return {
+                x: (e.clientX - r.left) / r.width * canvas.width,
+                y: (e.clientY - r.top) / r.height * canvas.height
+            };
+        }
+
+        // 手指會擋住寵物，所以觸控時把寵物放在手指上方一點
+        function probeTarget(e) {
+            const pt = canvasPoint(e);
+            if (e.pointerType === "touch") pt.y -= 45;
+            return pt;
+        }
+
+        canvas.addEventListener("pointerdown", e => {
+            if (rooms[game.roomIndex].mode !== "wire" || game.paused || wire.done) return;
+            const pt = probeTarget(e);
+            // 要按在寵物附近才能拿起來（範圍放寬，比較好按）
+            if (Math.hypot(pt.x - wire.x, pt.y - wire.y) < 60) {
+                wire.holding = true;
+                canvas.setPointerCapture(e.pointerId);
+                e.preventDefault();
+            }
+        });
+
+        canvas.addEventListener("pointermove", e => {
+            if (!wire.holding || game.paused) return;
+            const pt = probeTarget(e);
+            // 一小步一小步移動，避免移太快直接穿牆
+            const steps = Math.max(1, Math.ceil(Math.hypot(pt.x - wire.x, pt.y - wire.y) / 4));
+            const sx = wire.x, sy = wire.y;
+            for (let i = 1; i <= steps; i++) {
+                const x = sx + (pt.x - sx) * i / steps, y = sy + (pt.y - sy) * i / steps;
+                if (!insideWire(x, y)) { wireShock("牆壁"); return; }
+                const ob = hitObstacle(x, y);
+                if (ob) { wireShock(ob); return; }
+                wire.x = x;
+                wire.y = y;
+                if (wireCheckPickups()) return;
+            }
+        });
+
+        const dropProbe = () => { wire.holding = false; };
+        canvas.addEventListener("pointerup", dropProbe);
+        canvas.addEventListener("pointercancel", dropProbe);
+
+        // 每一幀檢查：會動的障礙物撞到正在拿著的寵物也算
+        function wireTick() {
+            game.time++;
+            if (wire.holding && !game.paused) {
+                const ob = hitObstacle(wire.x, wire.y);
+                if (ob) wireShock(ob);
+            }
+        }
+
+        // 撿金幣、碰到問題金幣、到終點
+        function wireCheckPickups() {
+            wire.coins.forEach(c => {
+                if (!c.got && Math.hypot(wire.x - c.x, wire.y - c.y) < 26) {
+                    c.got = true;
+                    changeMood(2);
+                    toast(`撿到金幣，心情 +2`);
+                }
+            });
+            if (!wire.answered && Math.hypot(wire.x - QUESTION_COIN.x, wire.y - QUESTION_COIN.y) < 34) {
+                wire.holding = false;
+                const left = game.items.filter(it => !it.done);
+                const askNext = k => {
+                    if (k >= left.length) {
+                        wire.answered = true;
+                        wire.checkpoint = { ...QUESTION_COIN };   // 之後被電只回到這裡
+                        toast("終點打開了！");
+                        return;
+                    }
+                    askQuestion(left[k], `金幣題目 ${k + 1}/${left.length}`, () => askNext(k + 1));
+                };
+                askNext(0);
+                return true;
+            }
+            if (Math.hypot(wire.x - WIRE_END.x, wire.y - WIRE_END.y) < 30) {
+                if (!wire.answered) {
+                    wire.holding = false;
+                    wire.x = WIRE_END.x;
+                    wire.y = WIRE_END.y - 60;
+                    toast("先去拿中間的大金幣回答問題");
+                    return true;
+                }
+                wireFinish();
+                return true;
+            }
+            return false;
+        }
+
+        function wireShock(what) {
+            wire.holding = false;
+            wire.touches++;
+            wire.flash = 20;
+            wire.x = wire.checkpoint.x;
+            wire.y = wire.checkpoint.y;
+            changeMood(-1);
+            toast(what === "牆壁" ? "滋！碰到牆壁了" : `哎呀！撞到${what}了`);
+            if (navigator.vibrate) navigator.vibrate(150);
+        }
+
+        function wireFinish() {
+            wire.holding = false;
+            wire.done = true;
+            game.logs.push(`電流急急棒：被電到 ${wire.touches} 次，撿到 ${wire.coins.filter(c => c.got).length} 個小金幣`);
+            showModal({
+                head: "過關", color: "green", title: "成功到達終點！",
+                text: `這一關被電到 ${wire.touches} 次，撿到 ${wire.coins.filter(c => c.got).length} 個小金幣。\n準備進入下一個房間。`,
+                buttons: [{ text: "下一關", onPick: goThroughDoor }]
+            });
+        }
+
+        function drawCoin(x, y, r, label, t) {
+            const squash = Math.abs(Math.cos(t / 20)) * 0.4 + 0.6;   // 金幣轉動的感覺
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(squash, 1);
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = "#b45309";
+            ctx.font = `900 ${Math.round(r * 1.1)}px 'Microsoft JhengHei', sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText(label, 0, r * 0.4);
+            ctx.restore();
+        }
+
+        function drawWire(room) {
+            const t = game.time;
+
+            // 背景：海洋
+            const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            g.addColorStop(0, "#38bdf8");
+            g.addColorStop(1, "#0c4a6e");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "rgba(255,255,255,0.35)";
+            for (let i = 0; i < 12; i++) {
+                const bx = (i * 83 + 40) % 940, by = 540 - ((t * (0.6 + i % 3 * 0.3) + i * 60) % 560);
+                ctx.beginPath(); ctx.arc(bx, by, 3 + i % 3 * 2, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // 提示列
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            roundRect(12, 74, 936, 46, 10);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 18px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(wire.answered
+                ? "答完了！小心齒輪和鞦韆，把寵物拖到右下角的終點。"
+                : "按住寵物拖著走：先拿到中間的大金幣回答問題，再走到終點。碰到牆壁、齒輪、鞦韆會被電！", 24, 104);
+
+            // 迷宮板
+            ctx.fillStyle = "#1e293b";
+            roundRect(20, 132, 920, 398, 16);
+            ctx.fill();
+
+            // 通道
+            const pathColor = wire.flash > 0 && wire.flash % 6 < 3 ? "#fca5a5" : "#e0f2fe";
+            wire.flash = Math.max(0, wire.flash - 1);
+            const strokePath = () => {
+                ctx.beginPath();
+                ctx.moveTo(WIRE_PATH[0][0], WIRE_PATH[0][1]);
+                WIRE_PATH.slice(1).forEach(([x, y]) => ctx.lineTo(x, y));
+                ctx.stroke();
+            };
+            ctx.strokeStyle = pathColor;
+            ctx.lineWidth = WIRE_W;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            strokePath();
+            ctx.strokeStyle = "#7dd3fc";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 8]);
+            strokePath();
+            ctx.setLineDash([]);
+
+            // START
+            ctx.fillStyle = "#16a34a";
+            ctx.beginPath(); ctx.arc(WIRE_START.x, WIRE_START.y, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.font = "900 13px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("START", WIRE_START.x, WIRE_START.y + 46);
+
+            // 終點：沒答題前上鎖
+            ctx.fillStyle = wire.answered ? "#ef4444" : "#64748b";
+            ctx.beginPath(); ctx.arc(WIRE_END.x, WIRE_END.y, 30, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+            ctx.fillText(wire.answered ? "終點" : "上鎖", WIRE_END.x, WIRE_END.y + 6);
+
+            // 小金幣、問題金幣
+            wire.coins.forEach(c => { if (!c.got) drawCoin(c.x, c.y, 13, "$", t); });
+            if (!wire.answered) {
+                ctx.fillStyle = "rgba(250, 204, 21, 0.35)";
+                ctx.beginPath(); ctx.arc(QUESTION_COIN.x, QUESTION_COIN.y, 34 + Math.sin(t / 8) * 4, 0, Math.PI * 2); ctx.fill();
+                drawCoin(QUESTION_COIN.x, QUESTION_COIN.y, 24, "?", t);
+            }
+
+            // 盪鞦韆：繩子 + 座椅
+            const seat = swingSeat();
+            ctx.fillStyle = "#78350f";
+            ctx.fillRect(SWING.x - 30, SWING.y - 6, 60, 8);
+            ctx.strokeStyle = "#a16207";
+            ctx.lineWidth = 3;
+            const perpX = Math.cos(seat.th) * 18, perpY = -Math.sin(seat.th) * 18;
+            ctx.beginPath();
+            ctx.moveTo(SWING.x - 12, SWING.y); ctx.lineTo(seat.x - perpX, seat.y - perpY);
+            ctx.moveTo(SWING.x + 12, SWING.y); ctx.lineTo(seat.x + perpX, seat.y + perpY);
+            ctx.stroke();
+            ctx.save();
+            ctx.translate(seat.x, seat.y);
+            ctx.rotate(-seat.th);
+            ctx.fillStyle = "#ea580c";
+            roundRect(-22, -6, 44, 12, 4);
+            ctx.fill();
+            ctx.restore();
+
+            // 齒輪
+            GEARS.forEach(gr => {
+                const a = t * gr.speed;
+                ctx.save();
+                ctx.translate(gr.x, gr.y);
+                ctx.rotate(a);
+                ctx.fillStyle = "#94a3b8";
+                ctx.strokeStyle = "#334155";
+                ctx.lineWidth = 2;
+                // 轉桿
+                roundRect(-gr.arm, -6, gr.arm * 2, 12, 5);
+                ctx.fill(); ctx.stroke();
+                // 中間齒輪
+                ctx.beginPath();
+                for (let k = 0; k < 16; k++) {
+                    const ang = k * Math.PI / 8, rr = k % 2 ? 14 : 19;
+                    ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+                }
+                ctx.closePath();
+                ctx.fillStyle = "#64748b";
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = "#1e293b";
+                ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            });
+
+            // 被電次數
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "bold 14px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`被電到 ${wire.touches} 次`, 150, 165);
+
+            // 寵物（探針）
+            ctx.save();
+            ctx.translate(wire.x, wire.y);
+            ctx.strokeStyle = wire.holding ? "#facc15" : "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, PROBE_R + 4, 0, Math.PI * 2); ctx.stroke();
+            ctx.scale(0.55, 0.55);
+            drawPet(ctx, game.pet.type, { walk: t * 0.3, moving: wire.holding, time: t, age: game.roomIndex / (rooms.length - 1) });
+            ctx.restore();
+
+            if (!wire.holding && !wire.done && Math.floor(t / 30) % 2) {
+                ctx.fillStyle = "#facc15";
+                ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("按住拖曳", wire.x, wire.y - 32);
+            }
+        }
+
+        // 自動換行（最多 maxLines 行）
+        function wrapText(text, x, y, maxW, lineH, maxLines) {
+            let line = "", lines = [];
+            for (const ch of text) {
+                if (ctx.measureText(line + ch).width > maxW) {
+                    lines.push(line);
+                    line = ch;
+                } else line += ch;
+            }
+            lines.push(line);
+            if (lines.length > maxLines) {
+                lines = lines.slice(0, maxLines);
+                lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+            }
+            lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
+        }
+
+        // ===================== 貪吃蛇（第 4 關） =====================
+        // 格子 30 x 30；遊戲區從 y = 132 開始，32 欄 x 13 列；四邊是牆，撞到會哭、停一秒
+        const CELL = 30, SN_TOP = 132, SN_COLS = 32, SN_ROWS = 13;
+        const SN_START_LEN = 4, SN_GROW = 5;
+        const snake = { body: [], dir: { x: 1, y: 0 }, next: { x: 1, y: 0 }, timer: 0, grow: 0, stun: 0,
+                        queue: [], target: null, bites: 0, done: false };
+
+        function setupSnake() {
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
+            // 要吃的東西：金幣（出題）→ 飼料袋（飼料店）→ 金幣……
+            snake.queue = [];
+            game.items.forEach((it, i) => {
+                snake.queue.push({ kind: "coin", item: it });
+                if (i === 0 && game.shop) snake.queue.push({ kind: "feed" });
+            });
+            if (game.items.length === 0 && game.shop) snake.queue.push({ kind: "feed" });
+            snake.bites = 0;
+            snake.done = false;
+            resetSnakeBody();
+            snake.target = null;
+            spawnSnakeTarget();
+        }
+
+        function resetSnakeBody() {
+            snake.body = [];
+            for (let i = 0; i < SN_START_LEN; i++) snake.body.push({ x: 6 - i, y: 6 });
+            snake.dir = { x: 1, y: 0 };
+            snake.next = { x: 1, y: 0 };
+            snake.grow = 0;
+            snake.timer = 0;
+            snake.stun = 0;
+        }
+
+        function spawnSnakeTarget() {
+            const t = snake.queue[0];
+            if (!t) { snake.target = null; return; }
+            const head = snake.body[0];
+            let x, y, tries = 0;
+            do {
+                x = 1 + Math.floor(Math.random() * (SN_COLS - 2));
+                y = 1 + Math.floor(Math.random() * (SN_ROWS - 2));
+                tries++;
+            } while (tries < 200 && (snake.body.some(b => b.x === x && b.y === y) || Math.abs(x - head.x) + Math.abs(y - head.y) < 4));
+            snake.target = { ...t, x, y };
+        }
+
+        function snakeSetDir(dx, dy) {
+            if (rooms[game.roomIndex].mode !== "snake" || game.paused) return;
+            // 不能直接掉頭
+            if (dx === -snake.dir.x && dy === -snake.dir.y) return;
+            snake.next = { x: dx, y: dy };
+        }
+
+        function snakeStepFrames() {
+            // 寵物越老動作越慢
+            return Math.round(9 * 4.4 / walkSpeedOf(game.roomIndex));
+        }
+
+        function snakeTick() {
+            game.time++;
+            if (snake.done) return;
+            // 撞牆：哭臉停一秒（這段時間可以改方向）
+            if (snake.stun > 0) {
+                if (--snake.stun === 0) game.crying = false;
+                return;
+            }
+            snake.timer++;
+            if (snake.timer < snakeStepFrames()) return;
+            snake.timer = 0;
+            snake.dir = snake.next;
+            const head = snake.body[0];
+            const nx = head.x + snake.dir.x;
+            const ny = head.y + snake.dir.y;
+            if (nx < 0 || ny < 0 || nx >= SN_COLS || ny >= SN_ROWS) {
+                snake.stun = 60;
+                game.crying = true;
+                toast("撞到牆了！");
+                if (navigator.vibrate) navigator.vibrate(100);
+                return;
+            }
+            // 咬到自己（尾巴這一步會移走，所以不算）
+            const willMoveTail = snake.grow === 0;
+            const bodyToCheck = willMoveTail ? snake.body.slice(0, -1) : snake.body;
+            if (bodyToCheck.some(b => b.x === nx && b.y === ny)) {
+                snakeBite();
+                return;
+            }
+            snake.body.unshift({ x: nx, y: ny });
+            if (snake.grow > 0) snake.grow--;
+            else snake.body.pop();
+
+            const t = snake.target;
+            if (t && t.x === nx && t.y === ny) snakeEat(t);
+        }
+
+        function snakeEat(t) {
+            snake.target = null;
+            const after = () => {
+                snake.grow += SN_GROW;
+                toast(`身體變長 ${SN_GROW} 節！`);
+                snake.queue.shift();
+                if (snake.queue.length === 0) {
+                    snake.done = true;
+                    game.logs.push(`貪吃蛇：咬到自己 ${snake.bites} 次，最後長度 ${snake.body.length + snake.grow} 節`);
+                    showModal({
+                        head: "過關", color: "green", title: "全部吃完了！",
+                        text: `${game.pet.name}吃得飽飽的，身體有 ${snake.body.length + snake.grow} 節長。\n準備進入下一個房間。`,
+                        buttons: [{ text: "下一關", onPick: goThroughDoor }]
+                    });
+                } else {
+                    spawnSnakeTarget();
+                }
+            };
+            if (t.kind === "coin") askQuestion(t.item, "金幣題目", after);
+            else visitShop(after);
+        }
+
+        function snakeBite() {
+            snake.bites++;
+            changeMood(-1);
+            game.crying = true;
+            if (navigator.vibrate) navigator.vibrate(150);
+            showModal({
+                head: "咬到自己了", color: "red", title: "好痛！",
+                text: `狗狗不小心咬到自己的尾巴，痛得哭了……\n要從頭開始，不過已經答過的題目不用重答。`,
+                buttons: [{ text: "秀秀，重來一次", onPick: () => { game.crying = false; resetSnakeBody(); } }]
+            });
+        }
+
+        function drawSnake(room) {
+            const t = game.time;
+            const age = game.roomIndex / (rooms.length - 1);
+            ctx.fillStyle = "#fde68a";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            // 格子（像廚房地磚）
+            for (let r = 0; r < SN_ROWS; r++) {
+                for (let c = 0; c < SN_COLS; c++) {
+                    ctx.fillStyle = (r + c) % 2 ? "#fef3c7" : "#fde9b0";
+                    ctx.fillRect(c * CELL, SN_TOP + r * CELL, CELL, CELL);
+                }
+            }
+            // 提示列
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            roundRect(12, 76, 936, 44, 10);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 17px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`方向鍵或滑動控制。吃「?」答題、吃飼料袋去飼料店，吃完變長 5 節。撞牆會停一秒，咬到自己要重來！（還剩 ${snake.queue.length} 個）`, 24, 104);
+            // 四邊的牆
+            ctx.strokeStyle = "#92400e";
+            ctx.lineWidth = 6;
+            ctx.strokeRect(3, SN_TOP - 3, SN_COLS * CELL - 6, SN_ROWS * CELL + 6);
+
+            // 目標
+            const tg = snake.target;
+            if (tg) {
+                const cx = tg.x * CELL + CELL / 2, cy = SN_TOP + tg.y * CELL + CELL / 2;
+                ctx.fillStyle = "rgba(250, 204, 21, 0.4)";
+                ctx.beginPath(); ctx.arc(cx, cy, 20 + Math.sin(t / 8) * 3, 0, Math.PI * 2); ctx.fill();
+                if (tg.kind === "coin") {
+                    drawCoin(cx, cy, 13, "?", t);
+                } else {
+                    // 飼料袋
+                    ctx.fillStyle = "#ea580c";
+                    roundRect(cx - 12, cy - 13, 24, 26, 4);
+                    ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "900 9px 'Microsoft JhengHei', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText("飼料", cx, cy + 4);
+                }
+            }
+
+            // 身體（從尾巴畫到頭）
+            const color = petColor(game.pet.type, age);
+            const dark = mix(color, "#000000", 0.25);
+            for (let i = snake.body.length - 1; i >= 1; i--) {
+                const b = snake.body[i];
+                ctx.fillStyle = i % 2 ? color : dark;
+                ctx.beginPath();
+                ctx.arc(b.x * CELL + CELL / 2, SN_TOP + b.y * CELL + CELL / 2, CELL / 2 - 1, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // 頭：寵物的樣子，朝向前進的方向
+            const h = snake.body[0];
+            if (h) {
+                ctx.save();
+                ctx.translate(h.x * CELL + CELL / 2, SN_TOP + h.y * CELL + CELL / 2);
+                if (snake.dir.x === -1) ctx.scale(-1, 1);
+                else if (snake.dir.y !== 0) ctx.rotate(snake.dir.y * Math.PI / 2);
+                ctx.scale(0.6, 0.6);
+                drawPet(ctx, game.pet.type, { walk: t * 0.3, moving: true, time: t, age, cry: game.crying });
+                ctx.restore();
+            }
+        }
+
+        // 鍵盤
+        window.addEventListener("keydown", e => {
+            if (rooms[game.roomIndex].mode !== "snake") return;
+            const map = { ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
+                          ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1] };
+            const d = map[e.key];
+            if (d) { snakeSetDir(d[0], d[1]); e.preventDefault(); }
+        });
+
+        // 在畫面上滑動（或點一下：往點的那一側轉彎）
+        let swipeStart = null;
+        canvas.addEventListener("pointerdown", e => {
+            if (rooms[game.roomIndex].mode !== "snake" || game.paused) return;
+            swipeStart = canvasPoint(e);
+        });
+        canvas.addEventListener("pointerup", e => {
+            if (rooms[game.roomIndex].mode !== "snake" || !swipeStart) return;
+            const end = canvasPoint(e);
+            let dx = end.x - swipeStart.x, dy = end.y - swipeStart.y;
+            swipeStart = null;
+            if (Math.hypot(dx, dy) < 25) {
+                // 點一下：跟蛇頭比較位置
+                const h = snake.body[0];
+                dx = end.x - (h.x * CELL + CELL / 2);
+                dy = end.y - (SN_TOP + h.y * CELL + CELL / 2);
+                if (snake.dir.x !== 0) dx = 0; else dy = 0;   // 只轉彎，不往前後
+            }
+            if (Math.abs(dx) > Math.abs(dy)) snakeSetDir(Math.sign(dx), 0);
+            else if (dy !== 0) snakeSetDir(0, Math.sign(dy));
+        });
+
+        // ===================== 接蘋果（第 5 關） =====================
+        // 難度 level 0～1：越高蘋果越小越少、地雷越大越多；接到地雷就往下降（變簡單）
+        const CATCH_GROUND = 500;
+        const ct = { x: 480, targetX: null, objs: [], level: 0, appleTimer: 0, mineTimer: 0,
+                     cry: 0, queue: [], done: false, mines: 0 };
+
+        function lerp(a, b, k) { return a + (b - a) * k; }
+
+        function setupCatch() {
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
+            // 要接的東西：蘋果（出題）→ 美容券（美容院）→ 蘋果……
+            ct.queue = [];
+            game.items.forEach((it, i) => {
+                ct.queue.push({ kind: "apple", item: it });
+                if (i === 0 && game.shop) ct.queue.push({ kind: "coupon" });
+            });
+            ct.x = 480;
+            ct.targetX = null;
+            ct.objs = [];
+            ct.level = 0;
+            ct.appleTimer = 30;
+            ct.mineTimer = 90;
+            ct.cry = 0;
+            ct.done = false;
+            ct.mines = 0;
+        }
+
+        function catchTick() {
+            game.time++;
+            if (ct.done) return;
+            const L = ct.level;
+            // 難度慢慢變高（大約 7 秒到最難）
+            ct.level = Math.min(1, ct.level + 0.0024);
+
+            // 移動（哭的時候不能動）；寵物越老越慢
+            if (ct.cry > 0) {
+                ct.cry--;
+                if (ct.cry === 0) game.crying = false;
+            } else {
+                const speed = walkSpeedOf(game.roomIndex) * 1.8;
+                if (keys.left) { ct.x -= speed; ct.targetX = null; player.facing = -1; }
+                if (keys.right) { ct.x += speed; ct.targetX = null; player.facing = 1; }
+                if (ct.targetX !== null) {
+                    const d = ct.targetX - ct.x;
+                    if (Math.abs(d) > 2) {
+                        ct.x += Math.sign(d) * Math.min(Math.abs(d), speed * 1.4);
+                        player.facing = Math.sign(d);
+                    }
+                }
+                ct.x = Math.max(40, Math.min(920, ct.x));
+            }
+
+            // 產生東西：蘋果（或美容券）越來越少、越來越小；地雷越來越多、越來越大
+            const head = ct.queue[0];
+            // 答越多題，蘋果和地雷掉越快（每答一題快 30%）
+            const fast = 1 + 0.3 * game.items.filter(it => it.done).length;
+            if (head && --ct.appleTimer <= 0) {
+                ct.objs.push({ type: head.kind, x: 60 + Math.random() * 840, y: -30, r: lerp(28, 13, L), vy: lerp(2.4, 3.4, L) * fast });
+                ct.appleTimer = Math.round(lerp(55, 120, L));
+            }
+            if (--ct.mineTimer <= 0) {
+                ct.objs.push({ type: "mine", x: 60 + Math.random() * 840, y: -30, r: lerp(13, 28, L), vy: lerp(2.6, 3.8, L) * fast });
+                ct.mineTimer = Math.round(lerp(110, 32, L));
+            }
+
+            // 掉落、接住
+            const basketY = CATCH_GROUND - 56;
+            for (const o of ct.objs) {
+                o.y += o.vy;
+                if (!o.gone && o.y + o.r > basketY && o.y - o.r < basketY + 20 && Math.abs(o.x - ct.x) < 44 + o.r * 0.6) {
+                    o.gone = true;
+                    if (o.type === "mine") catchMine();
+                    else if (head && o.type === head.kind) catchGood(head);
+                    if (game.paused) break;
+                }
+            }
+            ct.objs = ct.objs.filter(o => !o.gone && o.y < 600);
+        }
+
+        function catchMine() {
+            ct.mines++;
+            ct.cry = 60;                         // 哭一秒
+            game.crying = true;
+            changeMood(-1);
+            toast("碰！接到地雷了");
+            if (navigator.vibrate) navigator.vibrate(150);
+            // 接到地雷之後變簡單：蘋果變大變多、地雷變小
+            ct.level = Math.max(0, ct.level - 0.5);
+        }
+
+        function catchGood(head) {
+            // 畫面上的蘋果先清掉，避免連續接到
+            ct.objs = ct.objs.filter(o => o.type === "mine");
+            const after = () => {
+                ct.queue.shift();
+                if (ct.queue.length === 0) {
+                    ct.done = true;
+                    ct.cry = 0;
+                    game.crying = false;
+                    game.logs.push(`接蘋果：接到地雷 ${ct.mines} 次`);
+                    showModal({
+                        head: "過關", color: "green", title: "全部接到了！",
+                        text: `這一關接到地雷 ${ct.mines} 次。\n準備進入下一個房間。`,
+                        buttons: [{ text: "下一關", onPick: goThroughDoor }]
+                    });
+                }
+            };
+            if (head.kind === "apple") askQuestion(head.item, "蘋果題目", after);
+            else visitShop(after);
+        }
+
+        // 在畫面上按住左右拖也能移動
+        canvas.addEventListener("pointerdown", e => {
+            if (rooms[game.roomIndex].mode !== "catch" || game.paused) return;
+            ct.targetX = canvasPoint(e).x;
+            canvas.setPointerCapture(e.pointerId);
+        });
+        canvas.addEventListener("pointermove", e => {
+            if (rooms[game.roomIndex].mode !== "catch" || game.paused || ct.targetX === null) return;
+            ct.targetX = canvasPoint(e).x;
+        });
+        canvas.addEventListener("pointerup", () => {
+            if (rooms[game.roomIndex].mode === "catch") ct.targetX = null;
+        });
+
+        function drawApple(x, y, r) {
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath();
+            ctx.arc(x - r * 0.35, y, r * 0.75, 0, Math.PI * 2);
+            ctx.arc(x + r * 0.35, y, r * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#fca5a5";
+            ctx.beginPath(); ctx.ellipse(x - r * 0.4, y - r * 0.3, r * 0.18, r * 0.28, -0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#78350f"; ctx.lineWidth = Math.max(2, r * 0.12);
+            ctx.beginPath(); ctx.moveTo(x, y - r * 0.6); ctx.lineTo(x + r * 0.1, y - r); ctx.stroke();
+            ctx.fillStyle = "#16a34a";
+            ctx.beginPath(); ctx.ellipse(x + r * 0.35, y - r * 0.9, r * 0.3, r * 0.14, -0.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawMine(x, y, r, t) {
+            ctx.strokeStyle = "#1f2937"; ctx.lineWidth = Math.max(2, r * 0.18);
+            for (let k = 0; k < 8; k++) {
+                const a = k * Math.PI / 4;
+                ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3); ctx.stroke();
+            }
+            ctx.fillStyle = "#111827";
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = Math.floor(t / 10) % 2 ? "#ef4444" : "#7f1d1d";
+            ctx.beginPath(); ctx.arc(x, y - r * 0.2, r * 0.28, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawCoupon(x, y, r) {
+            ctx.fillStyle = "#ec4899";
+            roundRect(x - r * 1.1, y - r * 0.7, r * 2.2, r * 1.4, 5);
+            ctx.fill();
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+            roundRect(x - r * 0.95, y - r * 0.55, r * 1.9, r * 1.1, 4);
+            ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = "#fff";
+            ctx.font = `900 ${Math.round(r * 0.7)}px 'Microsoft JhengHei', sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText("美容", x, y + r * 0.25);
+        }
+
+        function drawCatch(room) {
+            const t = game.time;
+            const age = game.roomIndex / (rooms.length - 1);
+            // 果園背景
+            const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            g.addColorStop(0, "#bae6fd");
+            g.addColorStop(1, "#f0f9ff");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            // 樹冠
+            ctx.fillStyle = "#4ade80";
+            for (let x = -20; x < 1000; x += 90) { ctx.beginPath(); ctx.arc(x, 150, 70, 0, Math.PI * 2); ctx.fill(); }
+            ctx.fillStyle = "#22c55e";
+            for (let x = 25; x < 1000; x += 90) { ctx.beginPath(); ctx.arc(x, 128, 55, 0, Math.PI * 2); ctx.fill(); }
+            // 草地
+            ctx.fillStyle = "#86efac";
+            ctx.fillRect(0, CATCH_GROUND, canvas.width, canvas.height - CATCH_GROUND);
+            ctx.fillStyle = "#4ade80";
+            for (let x = 0; x < 960; x += 24) ctx.fillRect(x, CATCH_GROUND, 12, 6);
+
+            // 提示列
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            roundRect(12, 76, 936, 44, 10);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 17px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "left";
+            const want = ct.queue[0] ? (ct.queue[0].kind === "apple" ? "蘋果" : "美容券") : "";
+            ctx.fillText(`左右移動，用籃子接住「${want}」，躲開地雷！（還要接 ${ct.queue.length} 個）　難度 ${"★".repeat(1 + Math.round(ct.level * 4))}`, 24, 104);
+
+            // 掉下來的東西
+            ct.objs.forEach(o => {
+                if (o.type === "mine") drawMine(o.x, o.y, o.r, t);
+                else if (o.type === "apple") drawApple(o.x, o.y, o.r);
+                else drawCoupon(o.x, o.y, o.r);
+            });
+
+            // 寵物
+            ctx.save();
+            ctx.translate(ct.x, CATCH_GROUND - 20);
+            ctx.scale(player.facing || 1, 1);
+            drawPet(ctx, game.pet.type, {
+                walk: t * 0.3, moving: ct.cry === 0 && (keys.left || keys.right || ct.targetX !== null),
+                time: t, age, cry: game.crying
+            });
+            ctx.restore();
+            // 頭上的籃子
+            ctx.fillStyle = "#b45309";
+            ctx.beginPath();
+            ctx.moveTo(ct.x - 46, CATCH_GROUND - 60);
+            ctx.lineTo(ct.x + 46, CATCH_GROUND - 60);
+            ctx.lineTo(ct.x + 34, CATCH_GROUND - 40);
+            ctx.lineTo(ct.x - 34, CATCH_GROUND - 40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2;
+            for (let k = -30; k <= 30; k += 15) {
+                ctx.beginPath(); ctx.moveTo(ct.x + k, CATCH_GROUND - 60); ctx.lineTo(ct.x + k * 0.75, CATCH_GROUND - 40); ctx.stroke();
+            }
+        }
+
+        // ===================== 打地鼠（第 6 關） =====================
+        // 洞裡會冒出「?」地鼠（打到就出題）、普通地鼠（打了沒事）、寵物朋友（不能打）
+        // 題目：這一關的 O01 + 打地鼠題目 X07～X10（全部計分）
+        const WH_HOLES = [];
+        [250, 355, 460].forEach(y => [300, 480, 660].forEach(x => WH_HOLES.push({ x, y })));
+        const wh = { moles: [], timer: 0, cry: 0, fx: null, queue: [], done: false, friendHits: 0, total: 0 };
+        const FRIEND_TYPES = ["dog", "cat", "rabbit", "mouse"];
+
+        function setupWhack() {
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
+            // 計分題放第一題，後面接意見小問卷
+            wh.queue = game.items.map(it => ({ kind: "q", item: it }))
+                .concat(opinions.slice(6).filter(o => !(o.code in game.opinions)).map(o => ({ kind: "op", op: o })));
+            wh.total = wh.queue.length;
+            wh.moles = WH_HOLES.map(() => null);
+            wh.timer = 30;
+            wh.cry = 0;
+            wh.fx = null;
+            wh.done = false;
+            wh.friendHits = 0;
+        }
+
+        function whackTick() {
+            game.time++;
+            if (wh.done) return;
+            if (wh.cry > 0 && --wh.cry === 0) game.crying = false;
+            if (wh.fx) { wh.fx.t++; if (wh.fx.t > 12) wh.fx = null; }
+
+            // 每隻地鼠的生命：冒出來 → 停一下 → 縮回去
+            wh.moles.forEach((m, i) => {
+                if (!m) return;
+                m.t++;
+                if (m.t > m.life) wh.moles[i] = null;
+            });
+
+            // 產生新的
+            if (--wh.timer <= 0) {
+                wh.timer = 30 + Math.floor(Math.random() * 20);
+                const free = wh.moles.map((m, i) => m ? -1 : i).filter(i => i >= 0);
+                if (free.length) {
+                    const i = free[Math.floor(Math.random() * free.length)];
+                    const needQ = wh.queue.length > 0 && !wh.moles.some(m => m && m.type === "question");
+                    let type = "mole";
+                    const r = Math.random();
+                    if (needQ && r < 0.45) type = "question";
+                    else if (r > 0.7) type = "friend";
+                    wh.moles[i] = {
+                        type, t: 0,
+                        life: type === "question" ? 150 : 80,
+                        pet: FRIEND_TYPES.filter(p => p !== game.pet.type)[Math.floor(Math.random() * 3)],
+                        hit: false
+                    };
+                }
+            }
+        }
+
+        // 冒出來的高度 0～1
+        function moleRise(m) {
+            const up = 12, down = 12;
+            if (m.hit) return Math.max(0, 1 - m.hitT / 10);
+            if (m.t < up) return m.t / up;
+            if (m.t > m.life - down) return Math.max(0, (m.life - m.t) / down);
+            return 1;
+        }
+
+        function whackAt(i) {
+            if (rooms[game.roomIndex].mode !== "whack" || game.paused || wh.done) return;
+            const hole = WH_HOLES[i];
+            wh.fx = { x: hole.x, y: hole.y - 40, t: 0 };
+            const m = wh.moles[i];
+            if (!m || m.hit || moleRise(m) < 0.4) return;
+            m.hit = true;
+            m.hitT = 0;
+            m.life = m.t + 10;
+            if (m.type === "mole") {
+                toast("這隻沒有問號喔！");
+            } else if (m.type === "friend") {
+                wh.friendHits++;
+                wh.cry = 60;
+                game.crying = true;
+                changeMood(-1);
+                toast("哎呀！打到寵物朋友了");
+            } else {
+                const job = wh.queue.shift();
+                if (job.kind === "q") askQuestion(job.item, "地鼠題目", whackCheckDone);
+                else askOpinion(job.op, "地鼠", whackCheckDone);
+            }
+        }
+
+        function whackCheckDone() {
+            if (wh.done || wh.queue.length > 0) return;
+            wh.done = true;
+            game.crying = false;
+            game.logs.push(`打地鼠：打到寵物朋友 ${wh.friendHits} 次`);
+            showModal({
+                head: "過關", color: "green", title: "問號地鼠全部打到了！",
+                text: `回答了 ${wh.total} 題，不小心打到寵物朋友 ${wh.friendHits} 次。\n準備進入下一個房間。`,
+                buttons: [{ text: "下一關", onPick: goThroughDoor }]
+            });
+        }
+
+        canvas.addEventListener("pointerdown", e => {
+            if (rooms[game.roomIndex].mode !== "whack" || game.paused) return;
+            const pt = canvasPoint(e);
+            let best = -1, bd = 1e9;
+            WH_HOLES.forEach((h, i) => {
+                const d = Math.hypot(pt.x - h.x, pt.y - (h.y - 30));
+                if (d < bd) { bd = d; best = i; }
+            });
+            if (bd < 75) whackAt(best);
+        });
+        window.addEventListener("keydown", e => {
+            if (rooms[game.roomIndex].mode !== "whack") return;
+            const n = parseInt(e.key, 10);
+            if (n >= 1 && n <= 9) { whackAt(n - 1); e.preventDefault(); }
+        });
+
+        function drawMole(x, y, withSign) {
+            ctx.fillStyle = "#92400e";
+            ctx.beginPath(); ctx.ellipse(x, y, 26, 30, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fcd9b6";
+            ctx.beginPath(); ctx.ellipse(x, y + 8, 14, 12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#111";
+            ctx.beginPath(); ctx.arc(x - 9, y - 8, 3, 0, Math.PI * 2); ctx.arc(x + 9, y - 8, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f472b6";
+            ctx.beginPath(); ctx.arc(x, y + 3, 5, 0, Math.PI * 2); ctx.fill();
+            if (!withSign) return;
+            // 頭上的問號牌
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath(); ctx.arc(x, y - 44, 15, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#b45309"; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = "#b45309";
+            ctx.font = "900 18px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("?", x, y - 37);
+        }
+
+        function drawWhack(room) {
+            const t = game.time;
+            const age = game.roomIndex / (rooms.length - 1);
+            ctx.fillStyle = "#bbf7d0";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#86efac";
+            for (let i = 0; i < 40; i++) {
+                ctx.fillRect((i * 97) % 960, 140 + (i * 53) % 380, 4, 10);
+            }
+
+            // 提示列
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            roundRect(12, 76, 936, 44, 10);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 17px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText(`打頭上有「?」的地鼠就要答題（還剩 ${wh.queue.length} / ${wh.total} 題）。普通地鼠打了沒用，別打到寵物朋友！`, 24, 104);
+
+            WH_HOLES.forEach((h, i) => {
+                // 洞
+                ctx.fillStyle = "#78350f";
+                ctx.beginPath(); ctx.ellipse(h.x, h.y, 62, 20, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#3f1d0b";
+                ctx.beginPath(); ctx.ellipse(h.x, h.y - 2, 52, 14, 0, 0, Math.PI * 2); ctx.fill();
+                // 地鼠：用裁切讓牠看起來從洞裡冒出來
+                const m = wh.moles[i];
+                if (m) {
+                    if (m.hit) m.hitT = (m.hitT || 0) + 1;
+                    const rise = moleRise(m);
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(h.x - 70, h.y - 140, 140, 138);
+                    ctx.clip();
+                    const y = h.y + 30 - rise * 70;
+                    if (m.type === "mole") drawMole(h.x, y, false);
+                    else if (m.type === "question") drawMole(h.x, y, true);
+                    else {
+                        ctx.save();
+                        ctx.translate(h.x, y);
+                        ctx.scale(1.2, 1.2);
+                        drawPet(ctx, m.pet, { walk: 0, moving: false, time: t, cry: m.hit });
+                        ctx.restore();
+                    }
+                    ctx.restore();
+                }
+                // 洞的前緣（蓋住下半身）
+                ctx.fillStyle = "#a16207";
+                ctx.beginPath(); ctx.ellipse(h.x, h.y + 6, 62, 14, 0, 0, Math.PI); ctx.fill();
+                // 按鍵編號
+                ctx.fillStyle = "rgba(15,23,42,0.45)";
+                ctx.font = "bold 13px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(String(i + 1), h.x + 52, h.y + 30);
+            });
+
+            // 槌子特效
+            if (wh.fx) {
+                ctx.save();
+                ctx.translate(wh.fx.x + 30, wh.fx.y);
+                ctx.rotate(-0.9 + Math.min(1, wh.fx.t / 5) * 0.9);
+                ctx.fillStyle = "#a16207";
+                ctx.fillRect(-4, -10, 8, 60);
+                ctx.fillStyle = "#ef4444";
+                roundRect(-24, -28, 48, 26, 6);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 自己的寵物在旁邊加油
+            ctx.save();
+            ctx.translate(90, 470);
+            ctx.scale(1.3, 1.3);
+            drawPet(ctx, game.pet.type, { walk: t * 0.2, moving: false, time: t, age, cry: game.crying });
+            ctx.restore();
+        }
+
+        // ===================== 改良版泡泡龍（第 7 關） =====================
+        // 六角形排列的泡泡；同色 3 顆以上連在一起就消掉，沒連到天花板的會掉下來
+        // 「?」泡泡要答題、「+」泡泡是動物醫院：泡泡黏到它們旁邊、或它們掉下來，就會打開
+        const BR = 20;                         // 泡泡半徑
+        const BX = 190, BY = 132;              // 盤面左上角
+        const B_COLS = 14, B_ROWS_MAX = 9;     // 偶數列 14 顆、奇數列 13 顆；超過第 9 列就重排
+        const B_ROW_H = BR * Math.sqrt(3);
+        const B_W = B_COLS * BR * 2;
+        const B_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#eab308"];
+        const SHOOTER = { x: BX + B_W / 2, y: 500 };
+        const bb = { grid: {}, angle: -Math.PI / 2, shot: null, cur: 0, next: 1, queue: [], specials: [],
+                     done: false, aiming: false, pops: [], shots: 0, resets: 0 };
+
+        const bKey = (r, c) => r + "," + c;
+        function bCols(r) { return r % 2 ? B_COLS - 1 : B_COLS; }
+        function bPos(r, c) { return { x: BX + BR + c * BR * 2 + (r % 2 ? BR : 0), y: BY + BR + r * B_ROW_H }; }
+        function bNeighbors(r, c) {
+            const d = r % 2
+                ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]]
+                : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]];
+            return d.map(([dr, dc]) => [r + dr, c + dc]).filter(([rr, cc]) => rr >= 0 && cc >= 0 && cc < bCols(rr));
+        }
+
+        function setupBubble() {
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
+            bb.specials = game.items.map(it => ({ kind: "q", item: it }));
+            if (game.shop) bb.specials.push({ kind: "shop" });
+            bb.done = false;
+            bb.shots = 0;
+            bb.resets = 0;
+            buildBubbleBoard();
+        }
+
+        // 排出盤面：前 5 列放彩色泡泡，還沒打開的特殊泡泡放在下面幾列（比較好打）
+        function buildBubbleBoard() {
+            bb.grid = {};
+            bb.resetting = false;
+            for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < bCols(r); c++) bb.grid[bKey(r, c)] = { color: Math.floor(Math.random() * B_COLORS.length) };
+            }
+            const spots = shuffle(Object.keys(bb.grid).filter(k => +k.split(",")[0] >= 2));
+            bb.specials.filter(s => !s.opened).forEach((s, i) => { bb.grid[spots[i]] = { special: s }; });
+            bb.shot = null;
+            bb.pops = [];
+            bb.cur = pickBubbleColor();
+            bb.next = pickBubbleColor();
+        }
+
+        function pickBubbleColor() {
+            const present = [...new Set(Object.values(bb.grid).filter(b => b.color !== undefined).map(b => b.color))];
+            const pool = present.length ? present : [0, 1, 2, 3];
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function shootBubble() {
+            if (rooms[game.roomIndex].mode !== "bubble" || game.paused || bb.shot || bb.done || bb.resetting) return;
+            const speed = 9 + 3 * walkSpeedOf(game.roomIndex) / 4.4;
+            bb.shot = { x: SHOOTER.x, y: SHOOTER.y, vx: Math.cos(bb.angle) * speed, vy: Math.sin(bb.angle) * speed, color: bb.cur };
+            bb.cur = bb.next;
+            bb.next = pickBubbleColor();
+            bb.shots++;
+        }
+
+        function bubbleTick() {
+            game.time++;
+            if (bb.done) return;
+            // 鍵盤／按鈕瞄準
+            if (keys.left) bb.angle -= 0.025;
+            if (keys.right) bb.angle += 0.025;
+            bb.angle = Math.max(-Math.PI + 0.15, Math.min(-0.15, bb.angle));
+            if (keys.jump) { keys.jump = false; shootBubble(); }
+
+            // 消掉的泡泡動畫
+            bb.pops = bb.pops.filter(p => ++p.t < 30);
+
+            const s = bb.shot;
+            if (!s) return;
+            for (let step = 0; step < 4; step++) {
+                s.x += s.vx / 4;
+                s.y += s.vy / 4;
+                // 碰牆反彈
+                if (s.x < BX + BR) { s.x = BX + BR; s.vx = Math.abs(s.vx); }
+                if (s.x > BX + B_W - BR) { s.x = BX + B_W - BR; s.vx = -Math.abs(s.vx); }
+                // 碰到天花板或其他泡泡就黏住
+                let hit = s.y <= BY + BR;
+                if (!hit) {
+                    for (const k in bb.grid) {
+                        const [r, c] = k.split(",").map(Number);
+                        const p = bPos(r, c);
+                        if (Math.hypot(p.x - s.x, p.y - s.y) < BR * 2 - 4) { hit = true; break; }
+                    }
+                }
+                if (hit) { landBubble(s); return; }
+            }
+        }
+
+        function landBubble(s) {
+            bb.shot = null;
+            // 找最近的空格
+            let row = Math.max(0, Math.round((s.y - BY - BR) / B_ROW_H));
+            let best = null, bd = 1e9;
+            for (let r = Math.max(0, row - 1); r <= row + 1; r++) {
+                for (let c = 0; c < bCols(r); c++) {
+                    if (bb.grid[bKey(r, c)]) continue;
+                    // 要黏在天花板或其他泡泡旁邊
+                    if (r > 0 && !bNeighbors(r, c).some(([rr, cc]) => bb.grid[bKey(rr, cc)])) continue;
+                    const p = bPos(r, c);
+                    const d = Math.hypot(p.x - s.x, p.y - s.y);
+                    if (d < bd) { bd = d; best = [r, c]; }
+                }
+            }
+            if (!best) return;
+            const [r, c] = best;
+            bb.grid[bKey(r, c)] = { color: s.color };
+
+            const opened = [];
+            // 1. 黏到特殊泡泡旁邊 → 打開它
+            bNeighbors(r, c).forEach(([rr, cc]) => {
+                const b = bb.grid[bKey(rr, cc)];
+                if (b && b.special) { b.special.opened = true; opened.push(b.special); removeBubble(rr, cc); }
+            });
+            // 2. 同色 3 顆以上消掉
+            const same = [], seen = new Set([bKey(r, c)]), stack = [[r, c]];
+            while (stack.length) {
+                const [cr, cc] = stack.pop();
+                same.push([cr, cc]);
+                bNeighbors(cr, cc).forEach(([nr, nc]) => {
+                    const k = bKey(nr, nc), b = bb.grid[k];
+                    if (!seen.has(k) && b && b.color === s.color) { seen.add(k); stack.push([nr, nc]); }
+                });
+            }
+            if (same.length >= 3) same.forEach(([sr, sc]) => removeBubble(sr, sc));
+            // 3. 沒連到天花板的掉下來（特殊泡泡掉下來也算打開）
+            const linked = new Set(), st = [];
+            for (let c2 = 0; c2 < bCols(0); c2++) if (bb.grid[bKey(0, c2)]) { linked.add(bKey(0, c2)); st.push([0, c2]); }
+            while (st.length) {
+                const [cr, cc] = st.pop();
+                bNeighbors(cr, cc).forEach(([nr, nc]) => {
+                    const k = bKey(nr, nc);
+                    if (!linked.has(k) && bb.grid[k]) { linked.add(k); st.push([nr, nc]); }
+                });
+            }
+            Object.keys(bb.grid).forEach(k => {
+                if (linked.has(k)) return;
+                const [fr, fc] = k.split(",").map(Number);
+                const b = bb.grid[k];
+                if (b.special) { b.special.opened = true; opened.push(b.special); }
+                removeBubble(fr, fc);
+            });
+
+            // 太滿了：重新排（已打開的特殊泡泡不會再出現）
+            if (!bb.resetting && Object.keys(bb.grid).some(k => +k.split(",")[0] >= B_ROWS_MAX)) {
+                bb.resets++;
+                bb.resetting = true;
+                toast("泡泡太滿了，重新排一次！");
+                setTimeout(() => { if (!bb.done) buildBubbleBoard(); }, 600);
+            }
+            if (opened.length) openSpecials(opened);
+        }
+
+        function removeBubble(r, c) {
+            const b = bb.grid[bKey(r, c)];
+            if (!b) return;
+            const p = bPos(r, c);
+            bb.pops.push({ x: p.x, y: p.y, t: 0, color: b.color === undefined ? "#facc15" : B_COLORS[b.color] });
+            delete bb.grid[bKey(r, c)];
+        }
+
+        // 一個一個處理打開的特殊泡泡（出題／醫院）
+        function openSpecials(list) {
+            const s = list.shift();
+            if (!s) { bubbleCheckDone(); return; }
+            const next = () => openSpecials(list);
+            if (s.kind === "q") askQuestion(s.item, "泡泡題目", next);
+            else visitShop(next);
+        }
+
+        function bubbleCheckDone() {
+            if (bb.done || bb.specials.some(s => !s.opened)) return;
+            bb.done = true;
+            game.logs.push(`泡泡龍：發射 ${bb.shots} 次`);
+            showModal({
+                head: "過關", color: "green", title: "特殊泡泡全部打開了！",
+                text: `一共發射了 ${bb.shots} 顆泡泡。\n準備進入下一個房間。`,
+                buttons: [{ text: "下一關", onPick: goThroughDoor }]
+            });
+        }
+
+        // 滑鼠／手指：指到哪裡就瞄準哪裡，放開就發射
+        function aimAt(e) {
+            const pt = canvasPoint(e);
+            const a = Math.atan2(pt.y - SHOOTER.y, pt.x - SHOOTER.x);
+            bb.angle = Math.max(-Math.PI + 0.15, Math.min(-0.15, a > 0 ? (pt.x < SHOOTER.x ? -Math.PI + 0.15 : -0.15) : a));
+        }
+        canvas.addEventListener("pointerdown", e => {
+            if (rooms[game.roomIndex].mode !== "bubble" || game.paused) return;
+            bb.aiming = true;
+            aimAt(e);
+            canvas.setPointerCapture(e.pointerId);
+        });
+        canvas.addEventListener("pointermove", e => {
+            if (rooms[game.roomIndex].mode !== "bubble" || game.paused) return;
+            if (bb.aiming || e.pointerType === "mouse") aimAt(e);
+        });
+        canvas.addEventListener("pointerup", e => {
+            if (rooms[game.roomIndex].mode !== "bubble" || !bb.aiming) return;
+            bb.aiming = false;
+            shootBubble();
+        });
+
+        function drawBubble(x, y, b, t) {
+            if (b.special) {
+                const isQ = b.special.kind === "q";
+                ctx.fillStyle = isQ ? "#fde047" : "#ffffff";
+                ctx.beginPath(); ctx.arc(x, y, BR - 1, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = isQ ? "#b45309" : "#dc2626";
+                ctx.lineWidth = 3; ctx.stroke();
+                ctx.fillStyle = isQ ? "#b45309" : "#dc2626";
+                if (isQ) {
+                    ctx.font = "900 22px 'Microsoft JhengHei', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText("?", x, y + 8);
+                } else {
+                    ctx.fillRect(x - 3, y - 11, 6, 22);
+                    ctx.fillRect(x - 11, y - 3, 22, 6);
+                }
+                // 閃一下提醒
+                ctx.strokeStyle = `rgba(250, 204, 21, ${0.3 + 0.3 * Math.sin(t / 8)})`;
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(x, y, BR + 3, 0, Math.PI * 2); ctx.stroke();
+                return;
+            }
+            const col = B_COLORS[b.color];
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(x, y, BR - 1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.55)";
+            ctx.beginPath(); ctx.ellipse(x - 6, y - 7, 6, 4, -0.6, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(x, y, BR - 1, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        function drawBubbleGame(room) {
+            const t = game.time;
+            const age = game.roomIndex / (rooms.length - 1);
+            const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            g.addColorStop(0, "#1e3a8a");
+            g.addColorStop(1, "#312e81");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 提示列
+            ctx.fillStyle = "rgba(255,255,255,0.92)";
+            roundRect(12, 76, 936, 44, 10);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "left";
+            const left = bb.specials.filter(s => !s.opened).length;
+            ctx.fillText(`瞄準後放開（或按空白鍵）發射。同色 3 顆消掉；黏到「?」「+」泡泡旁邊就會打開（還剩 ${left} 顆）`, 24, 104);
+
+            // 盤面
+            ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+            ctx.fillRect(BX, BY, B_W, 540 - BY);
+            // 警戒線
+            const limitY = BY + BR + B_ROWS_MAX * B_ROW_H - BR;
+            ctx.strokeStyle = "rgba(248, 113, 113, 0.6)";
+            ctx.setLineDash([10, 8]); ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(BX, limitY); ctx.lineTo(BX + B_W, limitY); ctx.stroke();
+            ctx.setLineDash([]);
+
+            Object.keys(bb.grid).forEach(k => {
+                const [r, c] = k.split(",").map(Number);
+                const p = bPos(r, c);
+                drawBubble(p.x, p.y, bb.grid[k], t);
+            });
+            bb.pops.forEach(p => {
+                ctx.globalAlpha = 1 - p.t / 30;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y + p.t * 3, BR * (1 - p.t / 40), 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            // 瞄準輔助線（含碰牆反彈）
+            if (!bb.shot) {
+                ctx.strokeStyle = "rgba(255,255,255,0.7)";
+                ctx.setLineDash([6, 8]); ctx.lineWidth = 2;
+                let x = SHOOTER.x, y = SHOOTER.y, vx = Math.cos(bb.angle), vy = Math.sin(bb.angle);
+                ctx.beginPath(); ctx.moveTo(x, y);
+                for (let i = 0; i < 700 && y > BY + BR; i++) {
+                    x += vx * 2; y += vy * 2;
+                    if (x < BX + BR || x > BX + B_W - BR) { vx = -vx; ctx.lineTo(x, y); }
+                }
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            if (bb.shot) drawBubble(bb.shot.x, bb.shot.y, { color: bb.shot.color }, t);
+
+            // 發射台
+            ctx.save();
+            ctx.translate(SHOOTER.x, SHOOTER.y);
+            ctx.rotate(bb.angle + Math.PI / 2);
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(-8, -48, 16, 40);
+            ctx.restore();
+            ctx.fillStyle = "#475569";
+            ctx.beginPath(); ctx.arc(SHOOTER.x, SHOOTER.y + 10, 30, Math.PI, 0); ctx.fill();
+            if (!bb.shot) drawBubble(SHOOTER.x, SHOOTER.y, { color: bb.cur }, t);
+            // 下一顆
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "bold 13px 'Microsoft JhengHei', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("下一顆", SHOOTER.x + 80, SHOOTER.y - 26);
+            drawBubble(SHOOTER.x + 80, SHOOTER.y, { color: bb.next }, t);
+
+            // 自己的寵物在旁邊
+            ctx.save();
+            ctx.translate(SHOOTER.x - 90, SHOOTER.y + 8);
+            drawPet(ctx, game.pet.type, { walk: t * 0.2, moving: false, time: t, age, cry: game.crying });
+            ctx.restore();
+        }
+
+        // ===================== 第 8 關：神廟大逃亡（被照顧壓力大魔王追殺） =====================
+        // 寵物自動往前跑，魔王在後面追。
+        //   狗狗心情越差，魔王跑越快（越來越近）；心情好，魔王會被甩開。
+        //   平常魔王會吐火球：低的要跳過、高的不要跳。路上的愛心可以讓心情變好。
+        //   跑到題目點時，題目直接出現在畫面上，點選項（或按 1～3）作答，答題時魔王不吐火。
+        //   被追上：哭臉、被往回拖一段，但答過的題目不用重答。
+        let RUN_GOAL = 8400;          // 要跑的距離（依題數調整）
+        const RUN_SPEED = 6;          // 畫面捲動速度
+        const MON_X = 190;            // 魔王在畫面上的位置（中心）
+        const run = {
+            dist: 0, gap: 380, vy: 0, py: 0, onGround: true, fire: [], hearts: [], fireT: 120, heartT: 90,
+            charge: 0, chargeKind: "low", cry: 0, invuln: 0, caught: 0, hits: 0, catches: 0,
+            pits: [], pitT: 200, pitAnim: 0, pitGap: 0, monDash: 0, flying: false, pitFalls: 0, pitSafe: 0,
+            ostrichOn: false, ostrich: null, ostT: 0, ostrichHits: 0, fireScale: 1,
+            monScale: 1, rage: 0, askT: 0, scare: 0, ostQueue: 0,
+            queue: [], marks: [], qi: 0, asking: null, optRects: [], done: false, exiting: false, exitX: 0, scroll: 0
+        };
+
+        function setupBoss() {
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
+            // 「養不下去時（棄養）」排第一題：答完之後，心情好的話鴕鳥會來幫忙
+            game.items.sort((a, b) => (b.q.code === "S06") - (a.q.code === "S06"));
+            run.queue = game.items.slice();
+            const n = run.queue.length;
+            RUN_GOAL = 3000 + n * 1500;
+            run.marks = run.queue.map((_, i) => Math.round(RUN_GOAL * 0.95 * (i + 1) / (n + 1)));
+            run.qi = 0;
+            run.dist = 0;
+            run.gap = 380;
+            run.vy = 0;
+            run.py = FLOOR_Y - 40;
+            run.onGround = true;
+            run.fire = [];
+            run.hearts = [];
+            run.fireT = 150;
+            run.heartT = 90;
+            run.charge = 0;
+            run.cry = 0;
+            run.invuln = 0;
+            run.caught = 0;
+            run.hits = 0;
+            run.catches = 0;
+            run.asking = null;
+            run.optRects = [];
+            run.done = false;
+            run.exiting = false;
+            run.exitX = 0;
+            run.scroll = 0;
+            run.pits = [];
+            run.pitT = 200;
+            run.pitAnim = 0;
+            run.monDash = 0;
+            run.flying = false;
+            run.pitFalls = 0;
+            run.pitSafe = 0;
+            run.ostrichOn = false;
+            run.ostrich = null;
+            run.ostT = 0;
+            run.ostrichHits = 0;
+            run.fireScale = 1;
+            run.monScale = 1;
+            run.rage = 0;
+            run.askT = 0;
+            run.scare = 0;
+            run.ostQueue = 0;
+            game.crying = false;
+        }
+
+        // 掉進坑洞：魔王衝過來咬一口，寵物痛到飛上天，掉下來再繼續跑
+        function pitTick(i) {
+            run.pitAnim++;
+            const target = runPetX() - 70 - MON_X;
+            if (run.pitAnim <= 18) {
+                // 掉進坑裡、魔王衝過來
+                run.py = Math.min(FLOOR_Y - 10, run.py + 2);
+                run.monDash += (target - run.monDash) * 0.25;
+                return;
+            }
+            if (run.pitAnim === 19) {
+                // 咬！痛到飛上天
+                run.vy = -19;
+                run.onGround = false;
+                run.flying = true;
+                run.cry = 999;
+                game.crying = true;
+                changeMood(-2);
+                updateHud();
+                toast("被魔王咬了！痛到飛上天～");
+            }
+            // 飛在空中：魔王退回去，畫面繼續捲
+            run.scroll += RUN_SPEED;
+            run.pits.forEach(p => { p.x -= RUN_SPEED; });
+            run.monDash *= 0.88;
+            run.vy += GRAVITY * 0.8;
+            run.py += run.vy;
+            if (run.vy > 0 && run.py >= FLOOR_Y - 40) {
+                run.py = FLOOR_Y - 40;
+                run.vy = 0;
+                run.onGround = true;
+                run.flying = false;
+                run.pitAnim = 0;
+                run.monDash = 0;
+                run.gap = Math.max(140, run.pitGap - 90);
+                run.cry = 40;
+                run.invuln = 60;
+                run.pitSafe = 50;
+                // 落地的地方不要剛好又是坑
+                run.pits = run.pits.filter(p => p.x > runPetX() + 60 || p.x + p.w < runPetX() - 40);
+            }
+        }
+
+        // 鴕鳥：從後面衝出來偷襲魔王，魔王的火球會越變越小
+        // 鴕鳥：每答完一題，就從後面衝出來踢魔王一腳，魔王越踢越小
+        function ostrichTick() {
+            const o = run.ostrich;
+            if (!o) {
+                if (run.ostQueue > 0) {
+                    run.ostQueue--;
+                    run.ostrich = { x: -130, phase: "run", t: 0 };
+                }
+                return;
+            }
+            o.t++;
+            if (o.phase === "run") {
+                o.x += 10;
+                if (o.x >= MON_X + run.monDash - 60 - 50 * run.monScale) { o.phase = "kick"; o.t = 0; }
+            } else if (o.phase === "kick") {
+                if (o.t === 6) {
+                    run.ostrichHits++;
+                    run.monScale = Math.max(0.45, run.monScale * 0.85);
+                    run.fireScale = run.monScale;
+                    run.fire.forEach(f => { f.s = Math.min(f.s, run.fireScale); });
+                    run.gap = Math.min(490, run.gap + 60);
+                    run.monFlash = 14;
+                    toast(`鴕鳥踢魔王！魔王變小了（${Math.round(run.monScale * 100)}%）`);
+                }
+                if (o.t >= 22) { o.phase = "leave"; o.t = 0; }
+            } else {
+                o.x -= 12;
+                if (o.x < -160) run.ostrich = null;
+            }
+        }
+
+        // 寵物心情變差時，魔王伸手嚇牠
+        function bossScare() {
+            if (rooms[game.roomIndex].mode !== "boss" || run.done) return;
+            run.scare = 70;
+        }
+
+        function runPetX() {
+            return MON_X + run.gap;
+        }
+
+        // 心情 → 魔王追近的速度（每幀距離變化；負的代表越來越近）
+        function runGapRate() {
+            return (game.mood - 55) * 0.006 - 0.04 - run.rage * 0.06;   // 答題拖太久，魔王會變快
+        }
+
+        function bossTick() {
+            game.time++;
+            if (run.done) return;
+            const i = game.roomIndex;
+            run.scroll += RUN_SPEED;
+
+            // 跑到終點：神廟出口
+            if (run.exiting) {
+                run.exitX -= RUN_SPEED;
+                run.gap = Math.min(490, run.gap + 2);
+                if (runPetX() + 30 >= run.exitX + 40) {
+                    run.done = true;
+                    game.crying = false;
+                    game.logs.push(`神廟大逃亡：被火球打到 ${run.hits} 次、掉坑被咬 ${run.pitFalls} 次、被追上 ${run.catches} 次、鴕鳥幫忙 ${run.ostrichHits} 次`);
+                    showModal({
+                        head: "逃出神廟", color: "green", title: "成功甩掉照顧壓力大魔王！",
+                        text: `${game.pet.name}和你一起逃出了神廟（被火球打到 ${run.hits} 次、掉坑被咬 ${run.pitFalls} 次、被追上 ${run.catches} 次，鴕鳥幫忙 ${run.ostrichHits} 次）。\n來看看最後的結算報告吧！`,
+                        buttons: [{ text: "看結算報告", onPick: goThroughDoor }]
+                    });
+                }
+                runPhysics(i);
+                return;
+            }
+
+            // 被追上的動畫：被魔王咬住甩一甩，再被拖回去
+            if (run.caught > 0) {
+                run.caught--;
+                run.gap = Math.max(10, run.gap - 6);
+                if (run.caught === 0) {
+                    run.gap = 300;
+                    run.dist = Math.max(run.qi > 0 ? run.marks[run.qi - 1] : 0, run.dist - 700);
+                    run.cry = 40;
+                    run.invuln = 90;
+                }
+                return;
+            }
+
+            if (run.monFlash > 0) run.monFlash--;
+            if (run.scare > 0) run.scare--;
+            ostrichTick();
+
+            // 掉坑被咬的動畫
+            if (run.pitAnim > 0) {
+                pitTick(i);
+                return;
+            }
+
+            // 答題中：繼續跑，但魔王不追、不吐火
+            if (run.asking) {
+                // 答題超過 10 秒：魔王加速，衝過來
+                run.askT++;
+                if (run.askT === 600) {
+                    run.rage++;
+                    toast("想太久了！魔王加速！");
+                }
+                if (run.askT > 600) run.gap = Math.max(90, run.gap - 0.5);
+                runPhysics(i);
+                return;
+            }
+
+            run.dist += RUN_SPEED;
+            run.gap = Math.max(0, Math.min(490, run.gap + runGapRate()));
+
+            // 到題目點：出題
+            if (run.qi < run.queue.length && run.dist >= run.marks[run.qi]) {
+                run.asking = run.queue[run.qi];
+                run.askT = 0;
+                run.fire = [];
+                run.pits = [];
+                run.charge = 0;
+                keys.jump = false;
+                return;
+            }
+            // 題目都答完、跑到終點 → 出口出現
+            if (run.qi >= run.queue.length && run.dist >= RUN_GOAL) {
+                run.exiting = true;
+                run.exitX = 980;
+                run.fire = [];
+                run.pits = [];
+                return;
+            }
+
+            // 魔王吐火球：先張嘴蓄力（看得出來要吐了），再吐出去
+            if (run.charge > 0) {
+                if (--run.charge === 0) {
+                    const sp = 7 + (100 - game.mood) * 0.03 + run.rage * 0.8;
+                    const y = run.chargeKind === "low" ? FLOOR_Y - 18 : FLOOR_Y - 96;
+                    run.fire.push({ x: MON_X + 60, y, v: sp, kind: run.chargeKind, s: run.fireScale });
+                }
+            } else if (--run.fireT <= 0) {
+                run.fireT = Math.round(60 + game.mood * 0.6 + Math.random() * 30);
+                run.chargeKind = Math.random() < 0.6 ? "low" : "high";
+                run.charge = 36;
+            }
+            run.fire.forEach(f => { f.x += f.v; });
+            run.fire = run.fire.filter(f => f.x < 1000);
+
+            // 地上的坑洞：從前面過來，要跳過去
+            if (--run.pitT <= 0) {
+                const highFire = run.charge > 0 && run.chargeKind === "high" || run.fire.some(f => f.kind === "high");
+                if (highFire) run.pitT = 30;   // 高火球的時候不放坑，免得躲不掉
+                else {
+                    run.pitT = 150 + Math.round(Math.random() * 110);
+                    run.pits.push({ x: 980, w: 70 + Math.round(Math.random() * 30) });
+                }
+            }
+            run.pits.forEach(p => { p.x -= RUN_SPEED; });
+            run.pits = run.pits.filter(p => p.x + p.w > -20);
+
+            // 愛心：從前面飄過來，吃到心情 +2
+            if (--run.heartT <= 0) {
+                run.heartT = 110 + Math.round(Math.random() * 80);
+                run.hearts.push({ x: 990, y: Math.random() < 0.5 ? FLOOR_Y - 30 : FLOOR_Y - 105 });
+            }
+            run.hearts.forEach(h => { h.x -= RUN_SPEED; });
+            run.hearts = run.hearts.filter(h => h.x > -30);
+
+            runPhysics(i);
+
+            const px = runPetX() - 20, py = run.py, pw = 40, ph = 40;
+            // 吃愛心
+            run.hearts = run.hearts.filter(h => {
+                if (overlap(px, py, pw, ph, h.x - 14, h.y - 14, 28, 28)) {
+                    changeMood(2);
+                    run.gap = Math.min(490, run.gap + 25);
+                    toast("心情 +2");
+                    updateHud();
+                    return false;
+                }
+                return true;
+            });
+            // 被火球打到
+            if (run.invuln > 0) run.invuln--;
+            if (run.invuln === 0) {
+                const hit = run.fire.find(f => overlap(px + 4, py + 4, pw - 8, ph - 6, f.x - 14 * f.s, f.y - 12 * f.s, 28 * f.s, 24 * f.s));
+                if (hit) {
+                    run.fire = run.fire.filter(f => f !== hit);
+                    run.hits++;
+                    run.invuln = 70;
+                    run.cry = 50;
+                    run.gap = Math.max(0, run.gap - 70);
+                    changeMood(-2);
+                    toast("好燙！心情 -2");
+                    updateHud();
+                }
+            }
+            if (run.cry > 0) run.cry--;
+            game.crying = run.cry > 0;
+
+            // 踩到坑洞
+            if (run.pitSafe > 0) run.pitSafe--;
+            const mid = runPetX();
+            const pit = run.onGround && run.pitSafe === 0 && run.pits.find(p => mid > p.x + 12 && mid < p.x + p.w - 12);
+            if (pit) {
+                run.pitFalls++;
+                run.pitAnim = 1;
+                run.pitGap = run.gap;
+                run.fire = [];
+                run.charge = 0;
+                keys.jump = false;
+                return;
+            }
+
+            // 被追上了
+            if (run.gap <= 40) {
+                run.catches++;
+                run.caught = 50;
+                run.fire = [];
+                game.crying = true;
+                toast("被魔王追上了！");
+            }
+        }
+
+        function drawOstrich(o, t) {
+            const x = o.x, ground = FLOOR_Y;
+            const kick = o.phase === "kick" ? Math.min(1, o.t / 6) : 0;
+            const dir = o.phase === "leave" ? -1 : 1;
+            ctx.save();
+            ctx.translate(x, 0);
+            ctx.scale(dir, 1);
+            // 腳
+            ctx.strokeStyle = "#f9a8d4";
+            ctx.lineWidth = 6;
+            ctx.lineCap = "round";
+            const step = o.phase === "kick" ? 0 : Math.sin(t / 3) * 18;
+            ctx.beginPath();
+            ctx.moveTo(-8, ground - 70); ctx.lineTo(-8 + step, ground - 2);
+            // 踢的那隻腳往前伸
+            ctx.moveTo(8, ground - 70); ctx.lineTo(8 - step + kick * 55, ground - 2 - kick * 40);
+            ctx.stroke();
+            // 身體（黑白羽毛）
+            ctx.fillStyle = "#1f2937";
+            ctx.beginPath(); ctx.ellipse(0, ground - 88, 42, 28, -0.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f8fafc";
+            ctx.beginPath(); ctx.ellipse(-34, ground - 94, 16, 12, -0.4, 0, Math.PI * 2); ctx.fill();
+            // 脖子
+            ctx.strokeStyle = "#fbcfe8";
+            ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(26, ground - 100); ctx.quadraticCurveTo(40, ground - 130, 34, ground - 158); ctx.stroke();
+            // 頭、嘴、眼睛
+            ctx.fillStyle = "#fbcfe8";
+            ctx.beginPath(); ctx.arc(36, ground - 164, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#f59e0b";
+            ctx.beginPath(); ctx.moveTo(44, ground - 168); ctx.lineTo(62, ground - 163); ctx.lineTo(44, ground - 158); ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath(); ctx.arc(39, ground - 167, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            if (o.phase === "kick") {
+                ctx.fillStyle = "#fde047";
+                ctx.font = "900 18px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("鴕鳥踢！", x + 30, ground - 186);
+            }
+        }
+
+        function runPhysics(i) {
+            if (keys.jump && run.onGround && !run.asking) {
+                run.vy = -jumpSpeedOf(i) - 1;
+                run.onGround = false;
+            }
+            run.vy += GRAVITY;
+            run.py += run.vy;
+            if (run.py >= FLOOR_Y - 40) { run.py = FLOOR_Y - 40; run.vy = 0; run.onGround = true; }
+        }
+
+        // 答題（點選項或按 1～3）
+        function runAnswer(idx) {
+            const item = run.asking;
+            if (!item || idx < 0 || idx >= item.q.opts.length) return;
+            const opt = item.q.opts[idx];
+            applyAnswer(item, idx);
+            run.asking = null;
+            run.qi++;
+            run.ostQueue++;   // 答完一題 → 鴕鳥來踢魔王
+            run.fireT = 100;
+            run.invuln = 40;
+        }
+
+        canvas.addEventListener("pointerdown", e => {
+            if (rooms[game.roomIndex].mode !== "boss" || game.paused || run.done) return;
+            const pt = canvasPoint(e);
+            if (run.asking) {
+                const k = run.optRects.findIndex(r => pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h);
+                if (k >= 0) runAnswer(k);
+                e.preventDefault();
+                return;
+            }
+            // 點畫面任何地方 = 跳
+            keys.jump = true;
+            setTimeout(() => { keys.jump = false; }, 120);
+            e.preventDefault();
+        });
+        window.addEventListener("keydown", e => {
+            if (rooms[game.roomIndex].mode !== "boss" || game.paused || !run.asking) return;
+            const n = parseInt(e.key, 10);
+            if (n >= 1 && n <= 3) runAnswer(n - 1);
+        });
+
+        // 把字依寬度切行
+        function splitLines(text, maxW) {
+            const lines = [];
+            let cur = "";
+            for (const ch of text) {
+                if (ctx.measureText(cur + ch).width > maxW && cur && !"，。、？！）」：；".includes(ch)) { lines.push(cur); cur = ch; }
+                else cur += ch;
+            }
+            if (cur) lines.push(cur);
+            return lines;
+        }
+
+        function drawBoss(room) {
+            const t = game.time;
+            const age = game.roomIndex / (rooms.length - 1);
+            const W = canvas.width;
+
+            // 天空（叢林黃昏）
+            const g = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+            g.addColorStop(0, "#1e3a2f");
+            g.addColorStop(0.6, "#4d7c0f");
+            g.addColorStop(1, "#a16207");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, W, canvas.height);
+
+            // 遠方神廟（慢慢捲動）
+            const far = run.scroll * 0.2;
+            ctx.fillStyle = "rgba(20,40,30,0.55)";
+            for (let k = -1; k < 4; k++) {
+                const x = ((k * 380 - far) % 1520 + 1520) % 1520 - 260;
+                ctx.fillRect(x, 300, 160, 140);
+                ctx.fillRect(x + 20, 260, 120, 40);
+                ctx.fillRect(x + 45, 225, 70, 35);
+                ctx.fillRect(x + 70, 200, 20, 25);
+            }
+            // 樹叢（中景）
+            const mid = run.scroll * 0.5;
+            ctx.fillStyle = "#14532d";
+            for (let k = 0; k < 14; k++) {
+                const x = ((k * 90 - mid) % 1260 + 1260) % 1260 - 150;
+                ctx.beginPath();
+                ctx.arc(x, 420, 55 + (k % 3) * 12, Math.PI, 0);
+                ctx.fill();
+            }
+            // 石柱（近景，跟著地面跑）
+            for (let k = 0; k < 5; k++) {
+                const x = ((k * 260 - run.scroll) % 1300 + 1300) % 1300 - 100;
+                ctx.fillStyle = "#78716c";
+                ctx.fillRect(x, 330, 34, FLOOR_Y - 330);
+                ctx.fillStyle = "#57534e";
+                ctx.fillRect(x - 6, 322, 46, 12);
+                ctx.fillStyle = "#22c55e";
+                ctx.fillRect(x + 6, 334, 5, 70);
+                ctx.fillRect(x + 22, 334, 4, 46);
+            }
+            // 石板路
+            ctx.fillStyle = "#a8a29e";
+            ctx.fillRect(0, FLOOR_Y, W, canvas.height - FLOOR_Y);
+            ctx.fillStyle = "#78716c";
+            for (let k = 0; k < 14; k++) {
+                const x = ((k * 80 - run.scroll) % 1120 + 1120) % 1120 - 80;
+                ctx.fillRect(x, FLOOR_Y, 4, canvas.height - FLOOR_Y);
+            }
+            ctx.fillRect(0, FLOOR_Y, W, 5);
+
+            // 坑洞
+            run.pits.forEach(p => {
+                ctx.fillStyle = "#1c1917";
+                ctx.fillRect(p.x, FLOOR_Y - 1, p.w, canvas.height - FLOOR_Y + 1);
+                const g2 = ctx.createLinearGradient(0, FLOOR_Y, 0, canvas.height);
+                g2.addColorStop(0, "#44403c");
+                g2.addColorStop(1, "#0c0a09");
+                ctx.fillStyle = g2;
+                ctx.fillRect(p.x + 5, FLOOR_Y + 4, p.w - 10, canvas.height - FLOOR_Y);
+                // 坑邊的碎石
+                ctx.fillStyle = "#57534e";
+                ctx.fillRect(p.x - 4, FLOOR_Y - 3, 8, 6);
+                ctx.fillRect(p.x + p.w - 4, FLOOR_Y - 3, 8, 6);
+                if (p.x > runPetX() && p.x < runPetX() + 260 && Math.floor(t / 12) % 2) {
+                    ctx.fillStyle = "#fef08a";
+                    ctx.font = "900 15px 'Microsoft JhengHei', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText("坑！", p.x + p.w / 2, FLOOR_Y + 30);
+                }
+            });
+
+            // 終點：神廟出口
+            if (run.exiting) {
+                const x = run.exitX;
+                ctx.fillStyle = "#57534e";
+                ctx.fillRect(x - 20, 300, 140, FLOOR_Y - 300);
+                ctx.fillStyle = "#fef08a";
+                ctx.fillRect(x + 10, 340, 80, FLOOR_Y - 340);
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "900 20px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("出口", x + 50, 330);
+            }
+
+            // 上方：進度條（題目點、終點）＋魔王距離
+            if (!run.asking) {
+                ctx.fillStyle = "rgba(255,255,255,0.92)";
+                roundRect(12, 96, 936, 44, 10);
+                ctx.fill();
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "left";
+                ctx.fillText("逃跑進度", 24, 124);
+                ctx.fillStyle = "#e5e7eb";
+                roundRect(105, 109, 430, 18, 8);
+                ctx.fill();
+                ctx.fillStyle = "#22c55e";
+                roundRect(105, 109, Math.max(8, 430 * Math.min(1, run.dist / RUN_GOAL)), 18, 8);
+                ctx.fill();
+                run.marks.forEach((m, k) => {
+                    const x = 105 + 430 * m / RUN_GOAL;
+                    ctx.fillStyle = k < run.qi ? "#94a3b8" : "#f59e0b";
+                    ctx.beginPath(); ctx.arc(x, 118, 11, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "900 14px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(k < run.qi ? "✓" : "?", x, 123);
+                });
+                const rate = runGapRate();
+                ctx.textAlign = "left";
+                ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+                ctx.fillStyle = rate < -0.1 ? "#dc2626" : rate < 0 ? "#c2410c" : "#15803d";
+                const msg = rate < -0.1 ? "心情太差，魔王越追越快！" : rate < 0 ? "魔王慢慢追上來了" : "心情不錯，正在甩開魔王";
+                ctx.fillText(msg, 552, 124);
+                ctx.fillStyle = "#475569";
+                ctx.font = "bold 14px 'Microsoft JhengHei', sans-serif";
+                const tip = run.rage > 0 ? `魔王加速 ×${run.rage}｜大小 ${Math.round(run.monScale * 100)}%` : `魔王大小 ${Math.round(run.monScale * 100)}%`;
+                ctx.fillText(tip, 760, 124);
+            }
+
+            // 愛心
+            run.hearts.forEach(h => {
+                const y = h.y + Math.sin((t + h.x) / 8) * 3;
+                ctx.fillStyle = "#fb7185";
+                ctx.beginPath();
+                ctx.arc(h.x - 6, y - 3, 8, 0, Math.PI * 2);
+                ctx.arc(h.x + 6, y - 3, 8, 0, Math.PI * 2);
+                ctx.moveTo(h.x - 14, y); ctx.lineTo(h.x, y + 14); ctx.lineTo(h.x + 14, y);
+                ctx.fill();
+            });
+
+            // 鴕鳥（在魔王後面）
+            if (run.ostrich) drawOstrich(run.ostrich, t);
+
+            // 魔王（在後面追）
+            const fast = Math.max(0, -runGapRate());
+            const bx = MON_X + run.monDash, by = FLOOR_Y - 75 + Math.abs(Math.sin(t / (6 - Math.min(3, fast * 15)))) * -10;
+            const open = run.charge > 0 || run.caught > 0 || (run.pitAnim > 0 && run.pitAnim < 24);
+            ctx.save();
+            ctx.translate(bx, FLOOR_Y);
+            ctx.scale(run.monScale, run.monScale);
+            ctx.translate(-bx, -FLOOR_Y);
+            if (run.monFlash > 0 && Math.floor(t / 3) % 2) ctx.globalAlpha = 0.5;
+            // 跑步的腳
+            ctx.strokeStyle = "#4c1d95"; ctx.lineWidth = 14; ctx.lineCap = "round";
+            const leg = Math.sin(t / 4) * 16;
+            ctx.beginPath();
+            ctx.moveTo(bx - 25, by + 50); ctx.lineTo(bx - 25 + leg, FLOOR_Y - 4);
+            ctx.moveTo(bx + 25, by + 50); ctx.lineTo(bx + 25 - leg, FLOOR_Y - 4);
+            ctx.stroke();
+            // 角
+            ctx.fillStyle = "#fde047";
+            ctx.beginPath(); ctx.moveTo(bx - 40, by - 45); ctx.lineTo(bx - 58, by - 92); ctx.lineTo(bx - 18, by - 55); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(bx + 40, by - 45); ctx.lineTo(bx + 58, by - 92); ctx.lineTo(bx + 18, by - 55); ctx.fill();
+            // 身體
+            ctx.fillStyle = "#7c3aed";
+            ctx.beginPath(); ctx.ellipse(bx, by, 70, 62, 0, 0, Math.PI * 2); ctx.fill();
+            // 眼睛（看著寵物）
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.ellipse(bx + 10, by - 18, 16, 13, 0, 0, Math.PI * 2); ctx.ellipse(bx + 44, by - 18, 14, 12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath(); ctx.arc(bx + 16, by - 16, 7, 0, Math.PI * 2); ctx.arc(bx + 49, by - 16, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#1e1b4b"; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(bx - 8, by - 40); ctx.lineTo(bx + 24, by - 30); ctx.moveTo(bx + 60, by - 40); ctx.lineTo(bx + 34, by - 30); ctx.stroke();
+            // 嘴巴：蓄力時張大、冒火光
+            ctx.fillStyle = "#1e1b4b";
+            ctx.beginPath(); ctx.ellipse(bx + 34, by + 22, open ? 26 : 22, open ? 20 : 8, 0, 0, Math.PI * 2); ctx.fill();
+            if (run.charge > 0) {
+                const glow = 1 - run.charge / 36;
+                ctx.fillStyle = `rgba(251,146,60,${0.4 + glow * 0.6})`;
+                ctx.beginPath(); ctx.arc(bx + 40, by + 22, 8 + glow * 12, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#fff";
+                ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText(run.chargeKind === "low" ? "低火球！要跳" : "高火球！別跳", bx + 20, by - 105);
+            }
+            ctx.fillStyle = "#fff";
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(bx + 34 + k * 10 - 4, by + 14); ctx.lineTo(bx + 34 + k * 10 + 4, by + 14); ctx.lineTo(bx + 34 + k * 10, by + 22); ctx.fill();
+            }
+            ctx.restore();
+
+            // 被鴕鳥踢中：魔王頭上冒星星
+            if (run.monFlash > 0) {
+                ctx.fillStyle = "#fde047";
+                ctx.font = "900 22px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("嗷！", bx + 70 * run.monScale, FLOOR_Y - 150 * run.monScale);
+            }
+
+
+            // 火球（鴕鳥踢越多次越小）
+            run.fire.forEach(f => {
+                for (let k = 3; k >= 1; k--) {
+                    ctx.fillStyle = k === 3 ? "rgba(251,146,60,0.35)" : k === 2 ? "#f97316" : "#fde047";
+                    ctx.beginPath();
+                    ctx.ellipse(f.x - (3 - k) * 2 * f.s, f.y, (6 + k * 6) * f.s, (4 + k * 4) * f.s, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // 被咬時的字
+            if (run.pitAnim > 0 && run.pitAnim < 40) {
+                ctx.fillStyle = "#fff";
+                ctx.strokeStyle = "#7f1d1d";
+                ctx.lineWidth = 5;
+                ctx.font = "900 30px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "center";
+                ctx.strokeText("咬！", runPetX(), FLOOR_Y - 120);
+                ctx.fillText("咬！", runPetX(), FLOOR_Y - 120);
+            }
+
+            // 心情變差：魔王伸出長長的手嚇寵物
+            if (run.scare > 0 && run.pitAnim === 0 && run.caught === 0) {
+                const k = Math.min(1, (70 - run.scare) / 14) * Math.min(1, run.scare / 14);   // 伸出去 → 縮回來
+                const sx = bx + 50 * run.monScale, sy = FLOOR_Y - 70 * run.monScale;
+                const ex = sx + (runPetX() - 40 - sx) * k, ey = sy + (run.py - 10 - sy) * k;
+                ctx.strokeStyle = "#6d28d9";
+                ctx.lineWidth = 12;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.quadraticCurveTo((sx + ex) / 2, Math.min(sy, ey) - 50, ex, ey);
+                ctx.stroke();
+                // 爪子
+                ctx.strokeStyle = "#4c1d95";
+                ctx.lineWidth = 5;
+                for (let f = -1; f <= 1; f++) {
+                    ctx.beginPath();
+                    ctx.moveTo(ex, ey);
+                    ctx.lineTo(ex + 16, ey + f * 10 - 4);
+                    ctx.stroke();
+                }
+                if (k > 0.8) {
+                    ctx.fillStyle = "#fff";
+                    ctx.strokeStyle = "#4c1d95";
+                    ctx.lineWidth = 5;
+                    ctx.font = "900 26px 'Microsoft JhengHei', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.strokeText("嚇！", runPetX(), run.py - 30);
+                    ctx.fillText("嚇！", runPetX(), run.py - 30);
+                }
+            }
+
+            // 寵物（被打到時閃爍；被咬住時在魔王嘴邊抖；被嚇到時發抖）
+            if (!(run.invuln > 0 && Math.floor(t / 5) % 2) || run.caught > 0) {
+                ctx.save();
+                const scared = run.scare > 0;
+                const shake = run.caught > 0 || (run.pitAnim > 0 && run.pitAnim < 19) || scared ? Math.sin(t * 1.3) * (scared ? 3 : 5) : 0;
+                ctx.translate(runPetX() + shake, run.py + 20 - (run.caught > 0 ? 20 : 0));
+                if (run.flying) ctx.rotate(Math.sin(t / 4) * 0.5);
+                drawPet(ctx, game.pet.type, { walk: t * 0.45, moving: true, time: t, age, cry: game.crying || run.caught > 0 || scared });
+                ctx.restore();
+                if (scared) {
+                    // 冒冷汗
+                    ctx.fillStyle = "#38bdf8";
+                    const sy = run.py + Math.sin(t / 5) * 3;
+                    ctx.beginPath(); ctx.ellipse(runPetX() + 28, sy, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(runPetX() + 18, sy - 12, 3, 5, 0, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            // 題目直接出在畫面上
+            run.optRects = [];
+            if (run.asking) {
+                const q = run.asking.q;
+                ctx.font = "900 22px 'Microsoft JhengHei', sans-serif";
+                const nLines = Math.min(2, splitLines(P(q.q), 830).length);
+                const boxH = 60 + nLines * 30 + q.opts.length * 54 + 4;
+                ctx.fillStyle = "rgba(15,23,42,0.45)";
+                ctx.fillRect(0, 92, W, boxH + 16);
+                ctx.fillStyle = "#fff";
+                roundRect(40, 100, 880, boxH, 14);
+                ctx.fill();
+                ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 4;
+                roundRect(40, 100, 880, boxH, 14);
+                ctx.stroke();
+                ctx.fillStyle = "#7c3aed";
+                ctx.font = "900 16px 'Microsoft JhengHei', sans-serif";
+                ctx.textAlign = "left";
+                ctx.fillText(`魔王發問（第 ${run.qi + 1} / ${run.queue.length} 題）｜${P(q.label)}　點選項或按 1～${q.opts.length}`, 62, 128);
+                const left = Math.ceil((600 - run.askT) / 60);
+                ctx.textAlign = "right";
+                ctx.fillStyle = left > 0 ? (left <= 3 ? "#dc2626" : "#64748b") : "#dc2626";
+                ctx.fillText(left > 0 ? `${left} 秒內答完，魔王才不會加速` : "想太久了，魔王加速中！", 898, 128);
+                ctx.textAlign = "left";
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "900 22px 'Microsoft JhengHei', sans-serif";
+                const lines = splitLines(P(q.q), 830);
+                lines.slice(0, 2).forEach((ln, k) => ctx.fillText(ln, 62, 160 + k * 30));
+                const top = 160 + Math.min(2, lines.length) * 30 - 4;
+                q.opts.forEach((opt, k) => {
+                    const r = { x: 62, y: top + k * 54, w: 836, h: 46 };
+                    run.optRects.push(r);
+                    ctx.fillStyle = "#10b981";
+                    roundRect(r.x, r.y, r.w, r.h, 10);
+                    ctx.fill();
+                    ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+                    roundRect(r.x, r.y, r.w, r.h, 10);
+                    ctx.stroke();
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "900 19px 'Microsoft JhengHei', sans-serif";
+                    ctx.textAlign = "left";
+                    ctx.fillText(`${k + 1}. ${P(opt.text)}`, r.x + 16, r.y + 30);
+                });
+            }
+        }
+
+        // ===================== 主迴圈 =====================
+        function loop() {
+            if (!game.paused && !game.finished) {
+                const mode = rooms[game.roomIndex].mode;
+                if (game.anim) animTick();
+                else if (mode === "wire") wireTick();
+                else if (mode === "snake") snakeTick();
+                else if (mode === "catch") catchTick();
+                else if (mode === "whack") whackTick();
+                else if (mode === "bubble") bubbleTick();
+                else if (mode === "boss") bossTick();
+                else update();
+            }
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // ===================== 操作 =====================
+        const keyMap = {
+            ArrowLeft: "left", a: "left", A: "left",
+            ArrowRight: "right", d: "right", D: "right",
+            ArrowUp: "jump", w: "jump", W: "jump", " ": "jump"
+        };
+        window.addEventListener("keydown", e => {
+            const k = keyMap[e.key];
+            if (k && !game.paused) {
+                keys[k] = true;
+                e.preventDefault();
+            }
+        });
+        window.addEventListener("keyup", e => {
+            const k = keyMap[e.key];
+            if (k) keys[k] = false;
+        });
+
+        function bindTouch(id, k) {
+            const el = document.getElementById(id);
+            const on = e => {
+                e.preventDefault();
+                if (game.paused) return;
+                // 貪吃蛇關卡：按鈕直接轉方向
+                if (rooms[game.roomIndex].mode === "snake") {
+                    const d = { left: [-1, 0], right: [1, 0], jump: [0, -1], down: [0, 1] }[k];
+                    snakeSetDir(d[0], d[1]);
+                    return;
+                }
+                keys[k] = true;
+            };
+            const off = e => { e.preventDefault(); keys[k] = false; };
+            el.addEventListener("touchstart", on, { passive: false });
+            el.addEventListener("touchend", off);
+            el.addEventListener("touchcancel", off);
+            el.addEventListener("mousedown", on);
+            el.addEventListener("mouseup", off);
+            el.addEventListener("mouseleave", off);
+        }
+        bindTouch("btn-left", "left");
+        bindTouch("btn-right", "right");
+        bindTouch("btn-jump", "jump");
+        bindTouch("btn-down", "down");
+        bindTouch("btn-right2", "right");
+
+        // ===================== 畫面縮放 =====================
+        // 手機直拿時，把整個遊戲轉 90 度，讓畫面維持橫的
+        function applyOrientation() {
+            const wrap = document.getElementById("wrap");
+            const isTouch = window.matchMedia("(hover: none)").matches;
+            // 用 html 元素的大小，不會被縮放影響
+            const vw = document.documentElement.clientWidth;
+            const vh = document.documentElement.clientHeight;
+            const rotate = isTouch && vh > vw;
+            document.body.classList.toggle("rotated", rotate);
+            wrap.style.width = rotate ? vh + "px" : "";
+            wrap.style.height = rotate ? vw + "px" : "";
+        }
+
+        function fitCanvas() {
+            applyOrientation();
+            const box = document.getElementById("canvas-box");
+            const scale = Math.min(box.clientWidth / canvas.width, box.clientHeight / canvas.height);
+            const w = Math.floor(canvas.width * scale), h = Math.floor(canvas.height * scale);
+            canvas.style.width = w + "px";
+            canvas.style.height = h + "px";
+            const screen = document.getElementById("screen");
+            screen.style.width = w + "px";
+            screen.style.height = h + "px";
+            screen.style.setProperty("--u", scale.toFixed(3));
+        }
+        window.addEventListener("resize", fitCanvas);
+        window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 200));
+        document.addEventListener("fullscreenchange", () => setTimeout(fitCanvas, 60));
+
+        // ===================== 全螢幕 =====================
+        // 在 App 的預覽視窗、或 iPhone Safari 裡，瀏覽器不允許網頁全螢幕，這時跳出說明
+        const fullBtn = document.getElementById("btn-full");
+        function fullscreenBlocked() {
+            showModal({
+                head: "沒辦法全螢幕", color: "dark", title: "這裡不能切換全螢幕",
+                text: "你現在可能是在 App 的預覽視窗，或 iPhone 的 Safari 裡開啟，這些地方不允許網頁全螢幕。\n\n請改用手機或電腦的 Chrome 直接打開遊戲網址，就可以全螢幕。\n手機建議橫放來玩。",
+                buttons: [{ text: "知道了", onPick: () => {} }]
+            });
+        }
+        fullBtn.onclick = () => {
+            fullBtn.blur();
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+                return;
+            }
+            const el = document.documentElement;
+            if (!el.requestFullscreen || !document.fullscreenEnabled) {
+                fullscreenBlocked();
+                return;
+            }
+            let answered = false;
+            el.requestFullscreen()
+                .then(() => {
+                    answered = true;
+                    // 手機上順便鎖定橫向（不支援就算了）
+                    if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+                })
+                .catch(() => { answered = true; fullscreenBlocked(); });
+            // 有些 App 的預覽視窗不會回應，也不會報錯；0.8 秒後還沒變成全螢幕就跳出說明
+            setTimeout(() => {
+                if (!answered && !document.fullscreenElement) fullscreenBlocked();
+            }, 800);
+        };
+        document.addEventListener("fullscreenchange", () => {
+            fullBtn.textContent = document.fullscreenElement ? "離開全螢幕" : "全螢幕";
+        });
+
+        // ===================== 分享 =====================
+        // 要分享的網址：有設定 SHARE_URL 就用它；否則用目前網頁的首頁網址
+        function shareLink() {
+            if (SHARE_URL) return SHARE_URL;
+            if (!/^https?:$/.test(location.protocol)) return "";
+            if (/claude|anthropic/.test(location.hostname)) return "";
+            return new URL("index.html", location.href).href;
+        }
+
+        // 圖示都是簡單的圖形（不是各家官方圖示）
+        const ICON = {
+            copy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+            text: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 6h14M5 11h14M5 16h9"/></svg>',
+            more: '<svg width="26" height="8" viewBox="0 0 26 8" fill="#fff"><circle cx="4" cy="4" r="3"/><circle cx="13" cy="4" r="3"/><circle cx="22" cy="4" r="3"/></svg>',
+            mail: '<svg width="30" height="24" viewBox="0 0 30 24"><rect x="1" y="2" width="28" height="20" rx="3" fill="#fff" stroke="#ea4335" stroke-width="2"/><path d="M2 4l13 10L28 4" fill="none" stroke="#ea4335" stroke-width="2.5"/></svg>',
+            sms: '<svg width="30" height="28" viewBox="0 0 30 28"><path d="M4 3h22a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H12l-7 6v-6H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#fff"/></svg>'
+        };
+
+        function openShareSheet(text) {
+            const url = shareLink();
+            const full = url ? `${text}\n${url}` : text;
+            const enc = encodeURIComponent;
+            const wasPaused = game.paused;
+            game.paused = true;
+            keys.left = keys.right = keys.jump = false;
+
+            const apps = [];
+            if (url) {
+                apps.push(`<a class="sheet-app" target="_blank" rel="noopener" href="https://social-plugins.line.me/lineit/share?url=${enc(url)}&text=${enc(text)}"><div class="ic" style="background:#06c755;font-size:15px">LINE</div>LINE</a>`);
+                apps.push(`<a class="sheet-app" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}"><div class="ic" style="background:#1877f2;font-size:30px;font-family:Georgia,serif">f</div>Facebook</a>`);
+                apps.push(`<a class="sheet-app" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}"><div class="ic" style="background:#000;border:1px solid #555;font-size:24px">X</div>X</a>`);
+            }
+            apps.push(`<a class="sheet-app" href="mailto:?subject=${enc("一起來玩養寵人生闖關")}&body=${enc(full)}"><div class="ic" style="background:#fff">${ICON.mail}</div>Email</a>`);
+            apps.push(`<a class="sheet-app" href="sms:?&body=${enc(full)}"><div class="ic" style="background:#3b82f6">${ICON.sms}</div>簡訊</a>`);
+            apps.push(`<button class="sheet-app" id="sheet-more"><div class="ic" style="background:#4b4b4b">${ICON.more}</div>其他項目</button>`);
+
+            const back = document.createElement("div");
+            back.className = "sheet-back";
+            back.innerHTML = `
+                <div class="sheet">
+                    <div class="sheet-handle"></div>
+                    <div class="sheet-title">分享</div>
+                    <div class="sheet-apps">${apps.join("")}</div>
+                    ${url ? `<button class="sheet-row" id="sheet-copy-link"><span class="ic">${ICON.copy}</span><span>複製連結</span></button>` : ""}
+                    <button class="sheet-row" id="sheet-copy-text"><span class="ic">${ICON.text}</span><span>複製分享文字</span></button>
+                    <div class="sheet-note">${url ? "Instagram、Messenger 等其他 App，請按「其他項目」。" : "目前沒有遊戲網址，只能分享文字。"}</div>
+                </div>`;
+            document.getElementById("wrap").appendChild(back);
+
+            const close = () => {
+                back.remove();
+                if (!wasPaused) game.paused = false;
+            };
+            back.addEventListener("click", e => { if (e.target === back) close(); });
+            back.querySelectorAll("a.sheet-app").forEach(a => a.addEventListener("click", () => setTimeout(close, 300)));
+
+            const copyRow = (id, value, label) => {
+                const row = back.querySelector("#" + id);
+                if (!row) return;
+                row.onclick = () => {
+                    const span = row.querySelector("span:last-child");
+                    copyText(value, { set textContent(t) { span.textContent = t === "複製結果" ? label : t; } });
+                };
+            };
+            copyRow("sheet-copy-link", url, "複製連結");
+            copyRow("sheet-copy-text", full, "複製分享文字");
+
+            back.querySelector("#sheet-more").onclick = () => {
+                if (navigator.share) {
+                    navigator.share(url ? { title: "養寵人生闖關", text, url } : { title: "養寵人生闖關", text })
+                        .then(close).catch(() => { });
+                } else {
+                    toast("這裡沒有系統分享，請用複製連結");
+                }
+            };
+        }
+
+        document.getElementById("btn-share").onclick = e => {
+            e.currentTarget.blur();
+            if (game.paused && !game.finished) return;
+            openShareSheet(`我在玩「養寵人生闖關」，帶著${game.pet.name}闖 8 個房間，看看養寵物的預算撐不撐得住！`);
+        };
+
+        function showHelp(onClose) {
+            showModal({
+                head: "怎麼玩", color: "dark", title: "養寵人生闖關",
+                text: "← → 或 A、D 移動，空白鍵、↑ 或 W 跳。\n" +
+                      "一共 8 個房間，每個房間是一個題目分類。\n" +
+                      `碰到發光的禮物盒就會出題，答題會花錢、影響${game.pet.name}心情。\n` +
+                      "有店家的房間要進去光顧一次。\n" +
+                      "房間任務全部完成，右邊的門才會打開。\n" +
+                      "發亮的「機會」「命運」燈泡，點一下或碰到就會出題。\n" +
+                      "小心水窪和野狗！",
+                buttons: [{ text: onClose ? "開始" : "繼續", onPick: onClose || (() => {}) }]
+            });
+        }
+        document.getElementById("btn-help").onclick = e => {
+            e.currentTarget.blur();
+            if (!game.paused) showHelp();
+        };
+
+        // ===================== 開始 =====================
+        (function init() {
+            try {
+                const raw = sessionStorage.getItem("petMonopolyProfile");
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    game.profile = p;
+                    const b = Math.max(0, parseInt(p.petBudget, 10) || 0);
+                    if (b > 0) game.budget = game.initialBudget = game.salary = b;
+                }
+            } catch (e) {
+                console.error("讀取飼主資料失敗", e);
+            }
+            enterRoom(0);
+            fitCanvas();
+            showHelp(() => {
+                showModal({
+                    head: `房間 1 / ${rooms.length}`, color: "blue", title: rooms[0].name,
+                    text: roomIntro(0),
+                    buttons: [{ text: "開始", onPick: () => {} }]
+                });
+            });
+            loop();
+        })();
+    </script>
+</body>
+</html>

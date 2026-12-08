@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>選擇寵物｜養寵人生闖關</title>
+    <meta name="claude:search" content="養寵物主題的橫向跳躍闖關網頁遊戲。玩家先填飼主問卷設定每月寵物預算，再操作狗狗跳過 8 個房間、回答 21 題養狗情境題，選擇會影響預算和狗狗心情，最後產生養育風險評估報告。">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px 12px 40px;
+            background: #eef5f2;
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+        }
+
+        .paper {
+            width: 100%;
+            max-width: 760px;
+            background: #fff;
+            border-top: 8px solid #10b981;
+            border-radius: 14px;
+            padding: 26px 24px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .step-badge {
+            display: inline-block;
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 4px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0 0 6px;
+        }
+
+        .desc {
+            font-size: 0.92rem;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        .pets {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .pet {
+            background: #f8fafc;
+            border: 3px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 10px 8px 12px;
+            text-align: center;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: #0f172a;
+            transition: border-color 0.15s, background 0.15s, transform 0.15s;
+        }
+
+        .pet:hover {
+            border-color: #10b981;
+        }
+
+        .pet.selected {
+            border-color: #10b981;
+            background: #ecfdf5;
+            transform: translateY(-3px);
+        }
+
+        .pet canvas {
+            width: 100%;
+            max-width: 150px;
+            height: auto;
+            display: block;
+            margin: 0 auto 6px;
+        }
+
+        .other-box {
+            margin-top: 16px;
+            padding: 14px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+        }
+
+        .other-box label {
+            font-weight: 800;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .other-box input {
+            width: 100%;
+            max-width: 280px;
+            font-size: 1rem;
+            padding: 10px 12px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-back {
+            flex: 1;
+            padding: 14px;
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn-next {
+            flex: 2;
+            padding: 14px;
+            background: #10b981;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 900;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn-next:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="paper">
+        <div class="step-badge">STEP 3 / 3　選擇寵物</div>
+        <h1>你想養什麼寵物？</h1>
+        <div class="desc">選好之後，遊戲裡的主角就是牠。牠會隨著關卡慢慢長大、變老，動作也會越來越慢。</div>
+
+        <div class="pets" id="pets"></div>
+
+
+        <div class="actions">
+            <button class="btn-back" onclick="location.href='profile.html'">← 返回</button>
+            <button class="btn-next" id="btn-next" disabled onclick="confirmPet()">開始遊戲 →</button>
+        </div>
+    </div>
+
+    <script src="pets.js"></script>
+    <script>
+        {
+            const order = ["dog", "cat", "rabbit", "mouse", "other"];
+            let chosen = null;
+            const box = document.getElementById("pets");
+            const canvases = [];
+
+            order.forEach(type => {
+                const btn = document.createElement("button");
+                btn.className = "pet";
+                btn.type = "button";
+                const cv = document.createElement("canvas");
+                cv.width = 150;
+                cv.height = 100;
+                btn.appendChild(cv);
+                btn.appendChild(document.createTextNode(PETS[type].label));
+                btn.onclick = () => choose(type, btn);
+                box.appendChild(btn);
+                canvases.push({ type, cv, btn });
+            });
+
+            function choose(type, btn) {
+                chosen = type;
+                canvases.forEach(c => c.btn.classList.toggle("selected", c.btn === btn));
+                document.getElementById("btn-next").disabled = false;
+            }
+
+            // 預覽動畫：選到的那隻會走路
+            let time = 0;
+            function animate() {
+                time++;
+                canvases.forEach(({ type, cv }) => {
+                    const ctx = cv.getContext("2d");
+                    ctx.clearRect(0, 0, cv.width, cv.height);
+                    ctx.fillStyle = "#d9f0e3";
+                    ctx.fillRect(0, 82, cv.width, 18);
+                    ctx.save();
+                    ctx.translate(75, 60);
+                    ctx.scale(1.4, 1.4);
+                    const moving = type === chosen;
+                    drawPet(ctx, type, { walk: time * 0.3, moving, time });
+                    ctx.restore();
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+
+            window.confirmPet = function () {
+                if (!chosen) return;
+                let profile = {};
+                try { profile = JSON.parse(sessionStorage.getItem("petMonopolyProfile") || "{}"); } catch (e) { }
+                profile.petType = chosen;
+                profile.petCustomName = "";
+                try { sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profile)); } catch (e) { }
+                location.href = "jump.html";
+            };
+        }
+    </script>
+</body>
+</html>

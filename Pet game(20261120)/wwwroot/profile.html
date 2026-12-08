@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>飼主調查勾選表單｜養寵人生大富翁</title>
+    <title>飼主調查勾選表單｜養寵人生闖關</title>
+    <meta name="claude:search" content="養寵物主題的橫向跳躍闖關網頁遊戲。玩家先填飼主問卷設定每月寵物預算，再操作狗狗跳過 8 個房間、回答 21 題養狗情境題，選擇會影響預算和狗狗心情，最後產生養育風險評估報告。">
     <style>
         * {
             box-sizing: border-box;
@@ -188,7 +189,7 @@
     <div class="survey-paper">
         <div class="step-badge">STEP 2 / 3　基本資料</div>
         <h1 class="survey-title">飼主基本資料</h1>
-        <div class="survey-desc">請選擇最符合您目前狀況的選項。每月寵物預算會成為遊戲裡的起始預算，每走 4 格也會再補一次。</div>
+        <div class="survey-desc">請選擇最符合您目前狀況的選項。每月寵物預算會成為遊戲裡的起始預算，每過一個房間也會再補一次。</div>
 
         <!-- 1. 性別 -->
         <div class="q-block">
@@ -359,8 +360,8 @@
         </div>
 
         <div class="action-bar">
-            <button type="button" class="btn-back" onclick="location.href='index.html'">⬅ 返回</button>
-            <button type="button" class="btn-next" onclick="submitSurveyForm()">開始遊戲 ➡</button>
+            <button type="button" class="btn-back" onclick="location.href='index.html'">← 返回</button>
+            <button type="button" class="btn-next" onclick="submitSurveyForm()">下一步：選寵物 →</button>
         </div>
     </div>
 
@@ -403,8 +404,12 @@
                         exp: getCheckedRadio("exp")
                     };
 
-                    sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profileData));
-                    location.href = "gamee.html";
+                    try {
+                        sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profileData));
+                    } catch (e) {
+                        console.error("無法儲存飼主資料", e);
+                    }
+                    location.href = "pet.html";
                 }
 
                 recalcBudgetFromSalary();

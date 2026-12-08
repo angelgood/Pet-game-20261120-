@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 原創狗狗頭像：可自由替換成自己的圖 -->
+  <!-- 耳朵 -->
+  <path d="M38 62 C14 70 10 120 30 138 C44 150 58 132 60 110 Z" fill="#8a5a3b"/>
+  <path d="M162 62 C186 70 190 120 170 138 C156 150 142 132 140 110 Z" fill="#8a5a3b"/>
+  <!-- 臉 -->
+  <ellipse cx="100" cy="106" rx="62" ry="64" fill="#f2c48d"/>
+  <!-- 額頭斑點 -->
+  <path d="M100 42 C82 42 70 58 74 74 C86 70 92 60 100 60 C108 60 114 70 126 74 C130 58 118 42 100 42 Z" fill="#e0a465"/>
+  <!-- 嘴巴區 -->
+  <ellipse cx="100" cy="136" rx="34" ry="26" fill="#fbe3c4"/>
+  <!-- 眼睛 -->
+  <ellipse cx="76" cy="100" rx="9" ry="11" fill="#2b1d14"/>
+  <ellipse cx="124" cy="100" rx="9" ry="11" fill="#2b1d14"/>
+  <circle cx="79" cy="96" r="3.2" fill="#fff"/>
+  <circle cx="127" cy="96" r="3.2" fill="#fff"/>
+  <!-- 腮紅 -->
+  <ellipse cx="60" cy="124" rx="9" ry="5" fill="#f4a3a3" opacity="0.7"/>
+  <ellipse cx="140" cy="124" rx="9" ry="5" fill="#f4a3a3" opacity="0.7"/>
+  <!-- 鼻子 -->
+  <ellipse cx="100" cy="124" rx="12" ry="8.5" fill="#2b1d14"/>
+  <ellipse cx="96" cy="121" rx="3.5" ry="2" fill="#5a4436"/>
+  <!-- 嘴 -->
+  <path d="M100 132 L100 140 M100 140 C94 148 86 146 84 140 M100 140 C106 148 114 146 116 140" stroke="#2b1d14" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <!-- 舌頭 -->
+  <path d="M93 146 C93 160 107 160 107 146 Z" fill="#e8687a"/>
+</svg>
