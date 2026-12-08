@@ -186,9 +186,9 @@
 <body>
 
     <div class="survey-paper">
-        <div class="step-badge">STEP 2 / 3｜基本資料勾選調查</div>
-        <h1 class="survey-title">飼主背景與寵物預算勾選表單</h1>
-        <div class="survey-desc">請勾選最符合您現況的選項，系統將依您的勾選結果設定大富翁初始預算與專屬題庫。</div>
+        <div class="step-badge">STEP 2 / 3　基本資料</div>
+        <h1 class="survey-title">飼主基本資料</h1>
+        <div class="survey-desc">請選擇最符合您目前狀況的選項。每月寵物預算會成為遊戲裡的起始預算，每走 4 格也會再補一次。</div>
 
         <!-- 1. 性別 -->
         <div class="q-block">
@@ -289,7 +289,7 @@
 
         <!-- 3. 居住地區 -->
         <div class="q-block">
-            <span class="q-label">3. 您目前居住於臺灣哪裡？ [O02]</span>
+            <span class="q-label">3. 您目前住在臺灣哪個地區？</span>
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="region" value="北部" checked> 北部</label>
                 <label class="check-card"><input type="radio" name="region" value="中部"> 中部</label>
@@ -313,38 +313,21 @@
 
         <!-- 5. 每月估計給寵物的花費預算 -->
         <div class="q-block">
-            <span class="q-label">5. 每月估計給寵物的花費預算（依月收入中位數 × 比例計算，大富翁飼料費將從此預算扣除）</span>
+            <span class="q-label">5. 每月大約願意花多少比例的收入在寵物身上？</span>
             <div class="check-grid" style="margin-bottom: 12px;">
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0.055" onchange="recalcBudgetFromSalary()"> 薪水的 1–10%</label>
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0.155" checked onchange="recalcBudgetFromSalary()"> 薪水的 11–20%</label>
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0.255" onchange="recalcBudgetFromSalary()"> 薪水的 21–30%</label>
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0.35" onchange="recalcBudgetFromSalary()"> 薪水的 31% 以上</label>
             </div>
-            <div style="font-size:0.82rem; color:#475569; margin-bottom:6px;">每月寵物預算（元）：</div>
+            <div style="font-size:0.82rem; color:#475569; margin-bottom:6px;">換算後的每月寵物預算（元）：</div>
             <input type="number" id="budget-num" class="num-box" readonly style="max-width: 220px; background: #f1f5f9;">
         </div>
 
-        <script>
-function recalcBudgetFromSalary() {
-                            const incomeEl = document.querySelector('input[name="income"]:checked');
-                            const ratioEl = document.querySelector('input[name="budgetRatio"]:checked');
-                            const budgetInput = document.getElementById("budget-num");
-                            if (!budgetInput) return;
-
-                            const selectedSalary = incomeEl ? parseFloat(incomeEl.dataset.salary) : 15000;
-                            const selectedRatio = ratioEl ? parseFloat(ratioEl.value) : 0.155;
-
-                            // 每個人選到的月薪(中位數) × 給寵物花費比例
-                            budgetInput.value = Math.round(selectedSalary * selectedRatio);
-}
-
-document.addEventListener("DOMContentLoaded", recalcBudgetFromSalary);
-recalcBudgetFromSalary();
-        </script>
 
         <!-- 6. 居住環境 -->
         <div class="q-block">
-            <span class="q-label">6. 目前居住環境 [B01]</span>
+            <span class="q-label">6. 目前居住環境</span>
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="housing" value="自有住宅（透天/大樓）" checked> 自有住宅（透天/大樓）</label>
                 <label class="check-card"><input type="radio" name="housing" value="與家人同住"> 與家人同住</label>
@@ -355,7 +338,7 @@ recalcBudgetFromSalary();
 
         <!-- 7. 關注的照護面向（複選 Checkbox） -->
         <div class="q-block">
-            <span class="q-label">7. 您最在意或最擔心的養寵面向（可複選勾選）</span>
+            <span class="q-label">7. 養寵物最讓您擔心的是哪些？（可複選）</span>
             <div class="check-grid">
                 <label class="check-card"><input type="checkbox" name="concerns" value="日常飼料與醫療開銷" checked> 日常飼料與醫療開銷</label>
                 <label class="check-card"><input type="checkbox" name="concerns" value="租屋空間與鄰居限制"> 租屋空間與鄰居限制</label>
@@ -366,7 +349,7 @@ recalcBudgetFromSalary();
 
         <!-- 8. 飼養情況分流 -->
         <div class="q-block">
-            <span class="q-label">8. 下列哪一項最符合您目前的飼養情況？ [O03]（決定遊戲問卷路線）</span>
+            <span class="q-label">8. 下列哪一項最符合您目前的飼養情況？</span>
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="exp" value="目前有飼養犬/貓" checked> 目前有飼養犬/貓</label>
                 <label class="check-card"><input type="radio" name="exp" value="曾有飼養經驗、目前沒有"> 曾有飼養經驗、目前沒有</label>
@@ -376,23 +359,12 @@ recalcBudgetFromSalary();
         </div>
 
         <div class="action-bar">
-            <button type="button" class="btn-back" onclick="location.href='index.html'">⬅ 返回 START</button>
-            <button type="button" class="btn-next" onclick="submitSurveyForm()">確認勾選，進入 40 格大富翁 ➡</button>
+            <button type="button" class="btn-back" onclick="location.href='index.html'">⬅ 返回</button>
+            <button type="button" class="btn-next" onclick="submitSurveyForm()">開始遊戲 ➡</button>
         </div>
     </div>
 
                 <script>
-                function adjustNum(id, delta, minVal, maxVal) {
-                    const el = document.getElementById(id);
-                    let val = parseInt(el.value || 0, 10) + delta;
-                    val = Math.max(minVal, Math.min(maxVal, val));
-                    el.value = val;
-                }
-
-                function setBudget(val) {
-                    document.getElementById("budget-num").value = val;
-                }
-
                 function getCheckedRadio(name) {
                     const checked = document.querySelector(`input[name="${name}"]:checked`);
                     return checked ? checked.value : "";
@@ -435,7 +407,6 @@ recalcBudgetFromSalary();
                     location.href = "gamee.html";
                 }
 
-                document.addEventListener("DOMContentLoaded", recalcBudgetFromSalary);
                 recalcBudgetFromSalary();
     </script>
 </body>
