@@ -505,16 +505,17 @@
 
     <script src="pets.js"></script>
     <script>
-        // 分享出去的遊戲網址。目前是 Claude 上的試玩網頁（要先在 claude.ai 把它設成公開，朋友才打得開）。
-        // 之後放上 GitHub Pages，就改成那個網址，例如 "https://你的帳號.github.io/Pet-game-20261120-/"
-        // 改成 "" 的話，會自動用目前網頁的網址
-        const SHARE_URL = "https://claude.ai/artifact/SDXYivX8F6TR3eybjKho7Q";
+        // 分享出去的遊戲網址（GitHub Pages）。改成 "" 的話，會自動用目前網頁的網址
+        const SHARE_URL = "https://angelgood.github.io/Pet-game-20261120-/";
 
-        // 遊戲結束時把結果送到這個網址（Google Apps Script 或你自己的 API）。
-        // 留空 "" 就不送，只在畫面上顯示結果。
+        // 遊戲結束時把結果送到我們自己的 Python API（PythonAnywhere）。
+        // 例如 "https://你的帳號.pythonanywhere.com/api/results"；留空 "" 就不送
+        const API_URL = "https://fatfroghuihui.pythonanywhere.com/api/results";
+
+        // （可以不填）同時也送一份到 Google 試算表：Google Apps Script 部署後的 /exec 網址
         const RESULT_API_URL = "";
 
-        // ===================== 題目（21 題） =====================
+        // ===================== 題目 =====================
         const questions = [
             {
                 code: "M01", cat: "主人情況", label: "身體情況",
@@ -1468,10 +1469,9 @@
             else fallback();
         }
 
-        // 結果送出：欄位對應 Google Apps Script 的試算表欄位
+        // 結果送出：送到我們的 Python API（和 Google 試算表，有填網址的才送）
         function submitResult() {
-            const statusEl = document.getElementById("submit-status");
-            if (!RESULT_API_URL || game.submitted) return;
+            if ((!API_URL && !RESULT_API_URL) || game.submitted) return;
             game.submitted = true;
             const answers = {};
             game.records.forEach(r => { answers[r.code] = r.choice; });
@@ -1502,14 +1502,28 @@
                 if (el) el.textContent = t;
             };
             setStatus("結果傳送中…");
-            fetch(RESULT_API_URL, {
-                method: "POST",
-                mode: "no-cors",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(payload)
-            })
-                .then(() => setStatus("結果已送出，謝謝你的參與！"))
-                .catch(() => setStatus("結果沒有送出去（可能沒有網路），請按「複製結果」自行保存。"));
+            const body = JSON.stringify(payload);
+            // Google 試算表（選填）：Apps Script 不回傳 CORS，只能送出、看不到結果
+            if (RESULT_API_URL) {
+                fetch(RESULT_API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body })
+                    .catch(() => {});
+            }
+            if (!API_URL) {
+                setStatus("結果已送出，謝謝你的參與！");
+                return;
+            }
+            // 我們的 API：用 text/plain 送 JSON（不會觸發預檢請求），可以讀到回傳的編號
+            const send = (tries) => fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body })
+                .then(r => r.ok ? r.json() : Promise.reject(r.status))
+                .then(d => setStatus(`結果已送出（你是第 ${d.id} 位參與者），謝謝你的參與！`))
+                .catch(() => {
+                    if (tries > 0) setTimeout(() => send(tries - 1), 2000);   // 網路不穩就再試
+                    else {
+                        game.submitted = false;
+                        setStatus("結果沒有送出去（可能沒有網路），請按「複製結果」自行保存。");
+                    }
+                });
+            send(2);
         }
 
         // ===================== 物理與碰撞 =====================
