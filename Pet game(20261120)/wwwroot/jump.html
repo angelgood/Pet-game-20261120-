@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>養寵人生闖關</title>
-    <meta name="claude:search" content="養寵物主題的橫向跳躍闖關網頁遊戲。玩家先填飼主問卷設定每月寵物預算，再操作狗狗跳過 8 個房間、回答 21 題養狗情境題，選擇會影響預算和狗狗心情，最後產生養育風險評估報告。">
+    <meta name="claude:search" content="養寵物主題的闖關網頁遊戲：6 個房間、6 種小遊戲，回答 38 題養寵情境題，最後看到四項照顧安排的結果。">
     <style>
         * {
             box-sizing: border-box;
@@ -104,6 +104,17 @@
         body.boss-mode #btn-left,
         body.boss-mode #btn-right {
             visibility: hidden;
+        }
+
+        /* 大富翁地圖：只留「擲骰子」 */
+        body.board-mode #btn-left,
+        body.board-mode #btn-right {
+            visibility: hidden;
+        }
+
+        body.board-mode #btn-jump {
+            font-size: 1.05rem;
+            line-height: 1.1;
         }
 
         body.whack-mode .ctrl {
@@ -516,23 +527,24 @@
         const RESULT_API_URL = "";
 
         // ===================== 題目 =====================
+        // 題目來源：pet-api/questions_data.py（2026-12-15 問卷調整稿，38 題、6 關）。改題目請改那個檔案，再重新產生。
         const questions = [
             {
                 code: "M01", cat: "主人情況", label: "身體情況",
-                q: "晚上九點才下班回家，狗狗在門口等著要散步，但你今天腰很痠。你會？",
+                q: "假設你養狗。晚上九點才下班，你腰痠，牠已上過廁所，還想出門走走。今晚你會？",
                 opts: [
-                    { text: "還是帶牠出去慢慢走", cost: 150, mood: 7 },
-                    { text: "在客廳丟球陪牠玩一下", cost: 120, mood: 4 },
-                    { text: "今天先休息，不陪了", cost: 100, mood: -6 }
+                    { text: "慢慢走一小圈", cost: 150, mood: 7 },
+                    { text: "在家坐著陪牠玩", cost: 120, mood: 4 },
+                    { text: "今晚先休息，明天再走", cost: 100, mood: -6 }
                 ]
             },
             {
                 code: "M02", cat: "主人情況", label: "金錢情況",
-                q: "月底錢快用完了，剛好看到狗狗愛吃的罐頭在特價。你會？",
+                q: "月底預算吃緊，主食還夠。牠愛吃的點心罐頭剛好特價，你會？",
                 opts: [
-                    { text: "趁特價多買一些", cost: 500, mood: 8 },
+                    { text: "多買幾罐，分幾週吃", cost: 500, mood: 8 },
                     { text: "買兩罐就好", cost: 250, mood: 4 },
-                    { text: "先不買，等下個月", cost: 100, mood: -4 }
+                    { text: "這次先不買", cost: 100, mood: -4 }
                 ]
             },
             {
@@ -546,16 +558,16 @@
             },
             {
                 code: "M04", cat: "主人情況", label: "家庭情況",
-                q: "週末想跟朋友出去玩兩天，家人先說好不會幫你顧狗。你會？",
+                q: "週末想跟朋友出門兩天，家人沒空顧。對你最可行的安排是？",
                 opts: [
-                    { text: "送去寵物旅館", cost: 700, mood: 6 },
-                    { text: "拜託熟的朋友幫忙顧", cost: 250, mood: 3 },
-                    { text: "改成當天來回，或乾脆不去", cost: 150, mood: -2 }
+                    { text: "訂寵物旅館", cost: 700, mood: 6 },
+                    { text: "請熟悉牠的朋友，確認對方能接手", cost: 250, mood: 3 },
+                    { text: "改成當天來回或取消，自己照顧", cost: 150, mood: -2 }
                 ]
             },
             {
                 code: "M05", cat: "主人情況", label: "假日陪伴",
-                q: "難得放假想睡晚一點，狗狗一直叼玩具來吵你。你會？",
+                q: "難得放假想睡晚一點，牠一直叼玩具來吵你。你會？",
                 opts: [
                     { text: "先起來陪牠玩半小時", cost: 250, mood: 8 },
                     { text: "邊看劇邊摸摸牠", cost: 150, mood: 4 },
@@ -563,26 +575,100 @@
                 ]
             },
             {
-                code: "F01", cat: "日常開銷", label: "飼料習慣",
-                q: "幫狗狗買飼料時，你通常怎麼買？",
+                code: "H03", cat: "主人情況", label: "生活變動",
+                q: "假設下個月換工作，連續兩週都趕不上原本的餵食時間。你能怎麼安排？",
                 opts: [
-                    { text: "一次買好幾包，比較划算", cost: 600, mood: 8 },
-                    { text: "買一包，吃完再買", cost: 300, mood: 3 },
-                    { text: "常常快吃完才想到要買", cost: 200, mood: -5 }
+                    { text: "已確認能調整作息或有人接手，每天都接得上", cost: 300, mood: 4 },
+                    { text: "有備案，還有幾天需要確認", cost: 500, mood: -2 },
+                    { text: "目前想不到能涵蓋這兩週的做法", cost: 800, mood: -8 }
                 ]
             },
             {
-                code: "S02", cat: "日常開銷", label: "試吃與折價券",
-                q: "逛寵物展拿到很多試吃包和折價券，你會怎麼處理？",
+                code: "T01", cat: "取得與陪伴", label: "帶回家的原因",
+                q: "回想或想像你決定帶牠回家的時候，你的想法比較接近哪一個？",
                 opts: [
-                    { text: "順便加買玩具，湊滿額贈品", cost: 450, mood: 8 },
-                    { text: "看清楚效期，留著買主食時用", cost: 200, mood: 4 },
-                    { text: "丟進櫃子，之後就忘了", cost: 100, mood: -3 }
+                    { text: "想清楚了，要照顧牠十幾年", cost: 400, mood: 7 },
+                    { text: "有點期待也有點緊張，邊養邊學", cost: 250, mood: 3 },
+                    { text: "一時覺得可愛就帶回家，後來才開始煩惱", cost: 150, mood: -4 }
                 ]
             },
             {
-                code: "E01", cat: "寵物娛樂/美容", label: "美容排隊",
-                q: "狗狗的毛已經很長了，但常去的美容師要三週後才有空。你會？",
+                code: "S01", cat: "取得與陪伴", label: "第一晚",
+                q: "牠剛接回家的第一晚，因為環境陌生一直哭叫。你會？",
+                opts: [
+                    { text: "買安撫玩具或新的窩，陪牠到睡著", cost: 200, mood: 6 },
+                    { text: "開小燈坐在旁邊安撫", cost: 120, mood: 3 },
+                    { text: "戴耳塞自己先睡", cost: 100, mood: -6 }
+                ]
+            },
+            {
+                code: "C01", cat: "取得與陪伴", label: "每日陪伴",
+                q: "以一般上班或上課日來算，你本人每天能花多久專心陪玩、互動或帶牠活動？單純待在同一房間不算。",
+                opts: [
+                    { text: "不到 1 小時", cost: 350, mood: 9 },
+                    { text: "1 小時至未滿 3 小時", cost: 200, mood: 4 },
+                    { text: "3 小時以上", cost: 150, mood: -7 }
+                ]
+            },
+            {
+                code: "X04", cat: "取得與陪伴", label: "怎麼選寵物",
+                q: "如果只能養一種寵物，你會怎麼決定？",
+                opts: [
+                    { text: "先查清楚壽命、花費和照顧方式", cost: 0, mood: 0 },
+                    { text: "選自己最喜歡的，邊養邊學", cost: 0, mood: 0 },
+                    { text: "看到哪隻可愛就養哪隻", cost: 0, mood: 0 }
+                ]
+            },
+            {
+                code: "X05", cat: "取得與陪伴", label: "寵物保險",
+                q: "你目前對投保寵物保險的想法是？",
+                opts: [
+                    { text: "願意投保或已投保", cost: 0, mood: 0 },
+                    { text: "了解內容後再決定", cost: 0, mood: 0 },
+                    { text: "還不清楚寵物保險的內容", cost: 0, mood: 0 },
+                    { text: "目前不打算投保", cost: 0, mood: 0 }
+                ]
+            },
+            {
+                code: "X06", cat: "取得與陪伴", label: "晶片登記",
+                q: "你覺得寵物植入晶片、做寵物登記重要嗎？",
+                opts: [
+                    { text: "非常重要，一定要做", cost: 0, mood: 0 },
+                    { text: "有空再去做", cost: 0, mood: 0 },
+                    { text: "不清楚這件事", cost: 0, mood: 0 },
+                    { text: "不太需要", cost: 0, mood: 0 }
+                ]
+            },
+            {
+                code: "F01", cat: "開銷與照顧", label: "飼料習慣",
+                q: "主食還夠一週，以下方式都來得及補貨。考慮空間和預算，你通常會怎麼買？",
+                opts: [
+                    { text: "買一包，付 300 元", cost: 600, mood: 8 },
+                    { text: "買三包優惠組，付 810 元", cost: 300, mood: 3 },
+                    { text: "和朋友合買優惠組，自己拿一包、付 270 元", cost: 200, mood: -5 }
+                ]
+            },
+            {
+                code: "S02", cat: "開銷與照顧", label: "試吃與折價券",
+                q: "寵物展拿到一張月底到期的折價券，滿 500 元折 100 元。主食還夠，你會？",
+                opts: [
+                    { text: "購買原本想買的 500 元用品，付 400 元", cost: 450, mood: 8 },
+                    { text: "留下次補貨時再看能不能用", cost: 200, mood: 4 },
+                    { text: "送給最近要補貨的朋友", cost: 100, mood: -3 }
+                ]
+            },
+            {
+                code: "A04", cat: "開銷與照顧", label: "突發醫療費",
+                q: "牠已到院，今天需要手術，費用 2 萬元。這個月還有 6,000 元可用，剩下的 14,000 元你最可能怎麼安排？",
+                opts: [
+                    { text: "已有確定可用的方式補足，例如備用金、已確認的借款或院方同意的分期", cost: 1500, mood: 8 },
+                    { text: "想到可以詢問的親友或付款方式，但能否補足還待確認", cost: 800, mood: 2 },
+                    { text: "目前找不到可行的付款安排", cost: 200, mood: -10 }
+                ]
+            },
+            {
+                code: "E01", cat: "開銷與照顧", label: "美容排隊",
+                q: "假設你養狗。狗狗的毛已經很長了，但常去的美容師要三週後才有空。你會？",
                 opts: [
                     { text: "先買護毛噴霧，每天幫牠梳毛", cost: 400, mood: 6 },
                     { text: "自己修一下眼睛周圍的毛、清耳朵", cost: 200, mood: 2 },
@@ -590,8 +676,8 @@
                 ]
             },
             {
-                code: "E02", cat: "寵物娛樂/美容", label: "狗狗聚會",
-                q: "朋友約去草地辦狗狗聚會，但你家狗狗看到大狗會躲在你腳邊發抖。你會？",
+                code: "E02", cat: "開銷與照顧", label: "狗狗聚會",
+                q: "假設你養狗。朋友約去草地辦狗狗聚會，但你家狗狗看到大狗會躲在你腳邊發抖。你會？",
                 opts: [
                     { text: "帶零食去，在旁邊陪牠慢慢適應", cost: 250, mood: 5 },
                     { text: "先去看看，不行就先離開", cost: 150, mood: 1 },
@@ -599,8 +685,26 @@
                 ]
             },
             {
-                code: "P01", cat: "寵物情況", label: "結紮",
-                q: "獸醫說可以安排結紮了，但術後要戴頭套、限制活動，也要一筆費用。你會？",
+                code: "D03", cat: "開銷與照顧", label: "行為問題",
+                q: "牠開始常常亂叫、亂尿尿或咬壞家具，你會怎麼處理？",
+                opts: [
+                    { text: "找獸醫或行為訓練師一起改善", cost: 800, mood: 5 },
+                    { text: "自己上網查方法，慢慢試", cost: 100, mood: 0 },
+                    { text: "不知道怎麼辦，只好罵牠或把牠關起來", cost: 0, mood: -8 }
+                ]
+            },
+            {
+                code: "O01", cat: "外在環境", label: "傳染病流行",
+                q: "假設你養狗。新聞說最近有寵物傳染病在流行，公園的狗友也在討論。你會？",
+                opts: [
+                    { text: "先避開人多的地方，疫苗補齊", cost: 500, mood: 6 },
+                    { text: "出門回家都幫牠擦腳消毒", cost: 250, mood: 3 },
+                    { text: "照常出門，應該不會那麼剛好", cost: 100, mood: -6 }
+                ]
+            },
+            {
+                code: "P01", cat: "寵物健康", label: "結紮",
+                q: "假設你養狗。獸醫說可以安排結紮了，但術後要戴頭套、限制活動，也要一筆費用。你會？",
                 opts: [
                     { text: "找自己放假的時間排手術", cost: 800, mood: 6 },
                     { text: "先買好頭套和營養品，再找時間", cost: 350, mood: 2 },
@@ -608,8 +712,8 @@
                 ]
             },
             {
-                code: "P02", cat: "寵物情況", label: "心絲蟲藥",
-                q: "每個月的心絲蟲藥，狗狗每次都吐出來不吃。你會？",
+                code: "P02", cat: "寵物健康", label: "心絲蟲藥",
+                q: "假設你養狗。每個月的心絲蟲藥，狗狗每次都吐出來不吃。你會？",
                 opts: [
                     { text: "包在肉泥裡，或請診所幫忙餵", cost: 350, mood: 6 },
                     { text: "換個時間再餵一次", cost: 200, mood: 3 },
@@ -617,26 +721,26 @@
                 ]
             },
             {
-                code: "P03", cat: "寵物情況", label: "眼睛異常",
-                q: "晚上發現狗狗眼睛紅紅的、有點霧霧的，到隔天早上都還沒好。你會？",
+                code: "P03", cat: "寵物健康", label: "眼睛異常",
+                q: "假設你養狗。昨晚發現牠的眼睛異常，今天早上還沒好。你最可能怎麼安排？",
                 opts: [
-                    { text: "請假帶去看獸醫", cost: 750, mood: 8 },
-                    { text: "先拍照問診所，再約時間看診", cost: 400, mood: 4 },
-                    { text: "再觀察看看，可能只是睡覺壓到", cost: 150, mood: -8 }
+                    { text: "自己請假，今天帶牠看診", cost: 750, mood: 8 },
+                    { text: "先聯絡診所，依回覆安排就診", cost: 400, mood: 4 },
+                    { text: "目前無法安排就診，也還沒聯絡診所", cost: 150, mood: -8 }
                 ]
             },
             {
-                code: "P04", cat: "寵物情況", label: "行動不便",
-                q: "如果有一天狗狗後腳沒力，需要人幫忙復健、上廁所，你會？",
+                code: "P04", cat: "寵物健康", label: "行動不便",
+                q: "接下來四週，牠每天下午需要有人幫忙上廁所，剛好遇到你上班或上課。現在能排到什麼程度？",
                 opts: [
-                    { text: "買輔具，自己學著幫牠復健", cost: 850, mood: 9 },
-                    { text: "跟家人輪流照顧", cost: 300, mood: 3 },
-                    { text: "不知道該怎麼辦，可能顧不來", cost: 150, mood: -7 }
+                    { text: "每天都已有人能照顧，包括自己調整作息", cost: 850, mood: 9 },
+                    { text: "有些天能排到，還有空缺", cost: 300, mood: 3 },
+                    { text: "目前沒有可行的人手或排班方式", cost: 150, mood: -7 }
                 ]
             },
             {
-                code: "P05", cat: "寵物情況", label: "年紀漸長",
-                q: "狗狗以前一下就跳上沙發，現在跳之前會猶豫很久。你會？",
+                code: "P05", cat: "寵物健康", label: "年紀漸長",
+                q: "牠以前一下就跳上沙發，現在跳之前會猶豫很久。你會？",
                 opts: [
                     { text: "放寵物樓梯，再補充關節保健品", cost: 600, mood: 8 },
                     { text: "牠要上下時就抱牠", cost: 200, mood: 4 },
@@ -644,7 +748,7 @@
                 ]
             },
             {
-                code: "S03", cat: "寵物情況", label: "健檢報告",
+                code: "S03", cat: "寵物健康", label: "健檢報告",
                 q: "健檢報告出來，獸醫建議調整飲食，半年後再回診追蹤。你會？",
                 opts: [
                     { text: "換處方飼料，按時回診", cost: 650, mood: 8 },
@@ -653,170 +757,98 @@
                 ]
             },
             {
-                code: "W01", cat: "想養過寵物", label: "體型選擇",
-                q: "回頭看當初選的毛孩（小型犬、大型犬或貓），牠的食量和活動量跟你的生活合得來嗎？",
+                code: "S06", cat: "回顧與支持", label: "難以續養時的安排",
+                q: "如果有一天你覺得自己可能無法繼續飼養，最可能先怎麼做？",
+                opts: [
+                    { text: "找親友或其他支援，設法繼續照顧", cost: 300, mood: 6 },
+                    { text: "透過可信任的管道安排合適的新飼主", cost: 200, mood: -2 },
+                    { text: "聯絡收容或動保單位，詢問安置協助", cost: 100, mood: -10 },
+                    { text: "目前不知道可以找誰", cost: 0, mood: 0 }
+                ]
+            },
+            {
+                code: "W01", cat: "回顧與支持", label: "體型選擇",
+                q: "想一想你養過或想養的寵物。牠的食量、活動量和你的生活合得來嗎？",
                 opts: [
                     { text: "很合得來", cost: 350, mood: 7 },
-                    { text: "有些地方跟想像不一樣，還在調整", cost: 200, mood: 2 },
-                    { text: "當初只看外表，現在覺得很吃力", cost: 150, mood: -5 }
+                    { text: "有些落差，但想得到調整方法", cost: 200, mood: 2 },
+                    { text: "至少一項很吃力，目前想不到做法", cost: 150, mood: -5 }
                 ]
             },
             {
-                code: "S04", cat: "想養過寵物", label: "養狗心得",
-                q: "如果朋友問你養狗的真實感受，你會怎麼說？",
+                code: "S04", cat: "回顧與支持", label: "飼養心得",
+                q: "若回顧或想像自己照顧牠一段時間，你覺得哪一項最接近自己的感受？",
                 opts: [
                     { text: "花錢又花時間，但很值得", cost: 400, mood: 10 },
-                    { text: "比想像中累，但慢慢習慣了", cost: 250, mood: 4 },
-                    { text: "壓力比想像中大，重來會再多考慮", cost: 150, mood: -5 }
+                    { text: "有開心也有累，還在調整", cost: 250, mood: 4 },
+                    { text: "目前感覺負擔重，希望有人分擔", cost: 150, mood: -5 }
                 ]
             },
             {
-                code: "S05", cat: "想養過寵物", label: "支持系統（靠山）",
-                q: "如果你臨時生病住院、或要出差一個禮拜，有沒有人可以當你的靠山，幫你照顧狗狗？",
+                code: "S05", cat: "回顧與支持", label: "支持系統（靠山）",
+                q: "如果明天要住院一週，這七天的照顧能安排到什麼程度？家人、朋友和付費代照都算。",
                 opts: [
-                    { text: "有，家人或朋友隨時可以接手", cost: 200, mood: 8 },
-                    { text: "有人能幫幾天，但不能太久，剩下要花錢請保母", cost: 600, mood: 2 },
-                    { text: "沒有，只能靠自己硬撐或送住宿", cost: 1000, mood: -6 }
+                    { text: "七天都能確認有人接手", cost: 200, mood: 8 },
+                    { text: "能確認部分天數，其餘仍在找人", cost: 600, mood: 2 },
+                    { text: "目前沒有能確認的代照安排", cost: 1000, mood: -6 }
                 ]
             },
             {
-                code: "S06", cat: "想養過寵物", label: "棄養念頭",
-                q: "如果有一天真的覺得養不下去了，你會怎麼做？",
+                code: "J01", cat: "回顧與支持", label: "花費落差",
+                q: "照顧牠的花費跟原先預期相比如何？曾養過的人回想最近一次經驗。",
                 opts: [
-                    { text: "先找家人朋友一起想辦法，盡量自己養下去", cost: 300, mood: 6 },
-                    { text: "透過可靠的送養平台，幫牠找一個好的新家", cost: 200, mood: -2 },
-                    { text: "送去收容所，或乾脆放牠走", cost: 100, mood: -10 }
+                    { text: "和預期差不多，或更少", cost: 200, mood: 4 },
+                    { text: "比預期多，仍能負擔", cost: 400, mood: 0 },
+                    { text: "比預期多，經常超出預算", cost: 600, mood: -6 },
+                    { text: "從未飼養，無實際經驗", cost: 0, mood: 0 }
                 ]
             },
             {
-                code: "T01", cat: "取得寵物的途徑", label: "帶回家的原因",
-                q: "當初決定把狗狗帶回家時，你的想法比較接近哪一個？",
+                code: "YI01", cat: "回顧與支持", label: "轉養念頭", ownersOnly: true,
+                q: "過去半年，你有沒有認真想過把目前飼養的寵物永久交給別人照顧？飼養未滿半年請回想自接手至今。",
                 opts: [
-                    { text: "想清楚了，要照顧牠十幾年", cost: 400, mood: 7 },
-                    { text: "有點期待也有點緊張，邊養邊學", cost: 250, mood: 3 },
-                    { text: "一時覺得可愛就帶回家，後來才開始煩惱", cost: 150, mood: -4 }
-                ]
-            },
-            {
-                code: "S01", cat: "取得寵物的途徑", label: "第一晚",
-                q: "狗狗剛接回家的第一晚，因為環境陌生一直哭叫。你會？",
-                opts: [
-                    { text: "買安撫玩具或新的窩，陪牠到睡著", cost: 200, mood: 6 },
-                    { text: "開小燈坐在旁邊安撫", cost: 120, mood: 3 },
-                    { text: "戴耳塞自己先睡", cost: 100, mood: -6 }
-                ]
-            },
-            {
-                code: "C01", cat: "陪伴寵物的時間", label: "每日陪伴",
-                q: "算一算你每天真正能陪狗狗的時間，牠平常大多在做什麼？",
-                opts: [
-                    { text: "有人陪玩、有出門，吃飽睡好", cost: 350, mood: 9 },
-                    { text: "陪的時間不多，但陪的時候很專心", cost: 200, mood: 4 },
-                    { text: "常常自己在家，偶爾會亂咬東西", cost: 150, mood: -7 }
-                ]
-            },
-            {
-                code: "O01", cat: "外在環境", label: "傳染病流行",
-                q: "新聞說最近有寵物傳染病在流行，公園的狗友也在討論。你會？",
-                opts: [
-                    { text: "先避開人多的地方，疫苗補齊", cost: 500, mood: 6 },
-                    { text: "出門回家都幫牠擦腳消毒", cost: 250, mood: 3 },
-                    { text: "照常出門，應該不會那麼剛好", cost: 100, mood: -6 }
-                ]
-            },
-            // ===== 以下依「寵物轉養與照顧中斷風險研究問卷」補上的核心題目（代碼沿用問卷） =====
-            {
-                code: "H03", cat: "主人情況", label: "生活變動",
-                q: "如果這半年遇到換工作、搬家、分手、家人生病或生小孩這類大變動，你照顧狗狗的安排會怎麼樣？",
-                opts: [
-                    { text: "早就有備案，照顧幾乎不受影響", cost: 300, mood: 4 },
-                    { text: "會亂一陣子，調整後還撐得住", cost: 500, mood: -2 },
-                    { text: "照顧會整個亂掉，可能顧不來", cost: 800, mood: -8 }
-                ]
-            },
-            {
-                code: "A04", cat: "日常開銷", label: "突發醫療費",
-                q: "狗狗突然要開刀，醫療費要 2 萬元，你最可能怎麼負擔？",
-                opts: [
-                    { text: "用存款或寵物保險付清", cost: 1500, mood: 8 },
-                    { text: "跟家人朋友借，或刷卡分期", cost: 800, mood: 2 },
-                    { text: "暫時付不出來，只能先拖著", cost: 200, mood: -10 }
-                ]
-            },
-            {
-                code: "D03", cat: "寵物娛樂/美容", label: "行為問題",
-                q: "狗狗開始常常亂叫、亂尿尿或咬壞家具，你會怎麼處理？",
-                opts: [
-                    { text: "找獸醫或行為訓練師一起改善", cost: 800, mood: 5 },
-                    { text: "自己上網查方法，慢慢試", cost: 100, mood: 0 },
-                    { text: "不知道怎麼辦，只好罵牠或把牠關起來", cost: 0, mood: -8 }
-                ]
-            },
-            {
-                code: "J01", cat: "想養過寵物", label: "花費落差",
-                q: "實際養狗狗花的錢，跟你一開始想的比起來？",
-                opts: [
-                    { text: "差不多，或比想像中少", cost: 200, mood: 4 },
-                    { text: "多一些，但還能負擔", cost: 400, mood: 0 },
-                    { text: "多很多，常常超出預算", cost: 600, mood: -6 }
-                ]
-            },
-            {
-                code: "YI01", cat: "想養過寵物", label: "轉養念頭",
-                q: "過去半年，你有沒有認真想過把狗狗永久交給別人照顧？",
-                opts: [
-                    { text: "從來沒有", cost: 0, mood: 4 },
-                    { text: "想過一、兩次，但很快就打消了", cost: 0, mood: -2 },
-                    { text: "想過好幾次，甚至開始打聽", cost: 0, mood: -8 }
+                    { text: "從未想過", cost: 0, mood: 4 },
+                    { text: "想過，尚未詢問轉養管道", cost: 0, mood: -2 },
+                    { text: "已詢問管道或開始安排", cost: 0, mood: -8 },
+                    { text: "不想回答", cost: 0, mood: 0 }
                 ]
             }
         ];
 
         // ===================== 消費店家 =====================
+        // 兩間店都不計分，只記實付金額（送到 API 的 extra.shops）
         const shops = {
             feed: {
                 name: "飼料店", color: "#ea580c",
-                prompt: "家裡的飼料快吃完了，要怎麼買？",
+                prompt: "主食還夠兩天，今天是否先補貨？",
                 options: [
-                    { label: "買 1 包", cost: 300, mood: 3, freeGain: 0 },
-                    { label: "買 4 包優惠組", cost: 1000, mood: 9, freeGain: 0 },
-                    { label: "先不買，用零食撐一下", cost: 100, mood: -14, freeGain: 0 }
-                ]
-            },
-            grooming: {
-                name: "美容院", color: "#a21caf",
-                prompt: "狗狗該洗澡剪毛了，要選哪一種？",
-                options: [
-                    { label: "美容 1 次", cost: 700, mood: 6, freeGain: 0 },
-                    { label: "美容 3 次套票", cost: 1800, mood: 15, freeGain: 0 },
-                    { label: "自己在家擦一擦", cost: 150, mood: -8, freeGain: 0 }
+                    { label: "買一包（300 元）", cost: 300, mood: 3, freeGain: 0 },
+                    { label: "買四包優惠組（1,000 元）", cost: 1000, mood: 6, freeGain: 0 },
+                    { label: "今天先不買，明天再安排（0 元）", cost: 0, mood: 0, freeGain: 0 }
                 ]
             },
             checkup: {
                 name: "動物醫院", color: "#0369a1",
-                prompt: "一年一次的健康檢查時間到了（完整健檢 2000 元），要怎麼安排？",
+                prompt: "一年一次的健檢時間到了，你會怎麼安排？",
                 options: [
-                    { label: "做完整健檢", cost: 2000, mood: 12, freeGain: 0 },
-                    { label: "只做基本檢查", cost: 600, mood: 2, freeGain: 0 },
-                    { label: "今年先不做", cost: 100, mood: -10, freeGain: 0 }
+                    { label: "預約完整健檢（2,000 元）", cost: 2000, mood: 8, freeGain: 0 },
+                    { label: "預約基本檢查（600 元）", cost: 600, mood: 3, freeGain: 0 },
+                    { label: "這次先不預約（0 元）", cost: 0, mood: 0, freeGain: 0 }
                 ]
             }
         };
 
         // ===================== 機會／命運、打地鼠的題目（也計分） =====================
-        // X01～X06：第 1、2 關的機會／命運燈泡；X07～X10：第 6 關打地鼠的「?」地鼠
         // 選項由上到下：照顧中斷風險由低到高（第一個 0 分、最後一個 2 分，中間平均分配）
+        // pool: "block" = 第 1 關的發亮燈泡（X01～X03）；"whack" = 第 4 關打地鼠（X07～X10）
         const opinions = [
-            { code: "X01", label: "貓咪顏色", q: "收容所裡的黑貓比較少人領養。如果你要養貓，你會怎麼選？", opts: ["不挑毛色，個性合得來最重要", "黑貓也可以，看緣分", "只想養自己喜歡的毛色"] },
-            { code: "X02", label: "領養或購買", q: "你對「以領養代替購買」的看法是？", opts: ["一定會選擇領養", "會先考慮領養", "兩種都可以", "購買比較安心"] },
-            { code: "X03", label: "取得管道", q: "如果要養寵物，你最可能從哪裡帶牠回家？", opts: ["收容所或送養團體", "朋友或認識的人送養", "寵物店或繁殖場", "網路社團看到就去帶"] },
-            { code: "X04", label: "怎麼選寵物", q: "如果只能養一種寵物，你會怎麼決定？", opts: ["先查清楚壽命、花費和照顧方式", "選自己最喜歡的，邊養邊學", "看到哪隻可愛就養哪隻"] },
-            { code: "X05", label: "寵物保險", q: "你願意幫寵物保寵物保險嗎？", opts: ["願意", "會考慮", "不知道有寵物保險", "不願意"] },
-            { code: "X06", label: "晶片登記", q: "你覺得寵物植入晶片、做寵物登記重要嗎？", opts: ["非常重要，一定要做", "有空再去做", "不清楚這件事", "不太需要"] },
-            { code: "X07", label: "養寵心態", q: "對你來說，寵物比較像是什麼？", opts: ["家人，會陪牠到最後", "生活的好夥伴", "療癒心情的寵物", "一時興起的嘗試"] },
-            { code: "X08", label: "寵物友善", q: "你會帶寵物去寵物友善餐廳或景點嗎？", opts: ["常常", "偶爾", "很少", "不會"] },
-            { code: "X09", label: "棄養看法", q: "你怎麼看待「養了之後因為麻煩而棄養」這件事？", opts: ["完全不能接受", "可以理解但不認同", "要看情況", "沒有特別想法"] },
-            { code: "X10", label: "養寵準備", q: "養寵物之前要準備好錢、時間、住處和家人同意，你準備好幾項？", opts: ["四項都準備好了", "準備好兩、三項", "只準備好一項", "都還沒想過"] }
+            { code: "X01", pool: "block", label: "貓咪顏色", q: "如果你要領養一隻貓，毛色對你的選擇有多大影響？", opts: ["沒有影響", "有喜好，但也會考慮其他毛色", "只考慮特定毛色"] },
+            { code: "X02", pool: "block", label: "領養或購買", q: "你對「以領養代替購買」的看法是？", opts: ["一定會選擇領養", "會先考慮領養", "兩種都可以", "購買比較安心"] },
+            { code: "X03", pool: "block", label: "取得管道", q: "如果要養寵物，你最可能從哪裡帶牠回家？", opts: ["收容所或送養團體", "朋友或認識的人送養", "寵物店或繁殖場", "網路社團看到就去帶"] },
+            { code: "X07", pool: "whack", label: "養寵心態", q: "對你來說，寵物比較像是什麼？", opts: ["家人，會陪牠到最後", "生活的好夥伴", "療癒心情的寵物", "一時興起的嘗試"] },
+            { code: "X08", pool: "whack", label: "寵物友善", q: "如果場地允許、也適合你養的動物，你會帶牠去寵物友善餐廳或景點嗎？", opts: ["常常", "偶爾", "很少", "不會"] },
+            { code: "X09", pool: "whack", label: "棄養看法", q: "你怎麼看待「養了之後因為麻煩而棄養」這件事？", opts: ["完全不能接受", "可以理解但不認同", "要看情況", "沒有特別想法"] },
+            { code: "X10", pool: "whack", label: "養寵準備", q: "養寵物之前要準備好錢、時間、住處和家人同意，你準備好幾項？", opts: ["四項都準備好了", "準備好兩、三項", "只準備好一項", "都還沒想過"] }
         ];
 
         // ===================== 房間設計 =====================
@@ -831,80 +863,60 @@
         // 關卡順序：主人情況 → 跟寵物有關的日常 → 娛樂 → 外在環境 → 醫療 → 回顧
         // 越後面：寵物越老、跳得越低走得越慢，平台也跟著變低，但野狗、水窪變多
         // blocks 的 on 是「站在哪裡跳」：floor 或平台編號，高度會依那一關的跳躍力自動算
+        // 2026-12-15 起由 8 關縮成 6 關（題目依問卷調整稿，共 38 題）
         const rooms = [
             {
                 name: "主人情況", sky: "#fef3c7", wall: "#fde68a", accent: "#b45309",
                 platforms: [{ x: 190, y: 390, w: 150 }, { x: 390, y: 300, w: 150 }, { x: 600, y: 380, w: 130 }],
                 spots: [{ x: 110, y: FLOOR_Y }, { x: 265, y: 390 }, { x: 465, y: 300 }, { x: 665, y: 380 }, { x: 790, y: FLOOR_Y },
                         { x: 380, y: FLOOR_Y }, { x: 620, y: FLOOR_Y }],
-                blocks: [{ kind: "fate", x: 330, on: 0 }, { kind: "chance", x: 560, on: 1 }, { kind: "fate", x: 715, on: 2 }],
+                // 3 顆發亮燈泡：X01～X03
+                blocks: [{ kind: "fate", x: 330, on: 0 }, { kind: "chance", x: 545, on: "floor" }, { kind: "chance", x: 715, on: 2 }],
                 hazards: [{ type: "puddle", x: 480, w: 90 }]
             },
             {
-                name: "取得寵物的途徑", sky: "#fce7f3", wall: "#fbcfe8", accent: "#be185d",
-                platforms: [{ x: 170, y: 390, w: 140 }, { x: 360, y: 310, w: 150 }, { x: 590, y: 380, w: 140 }],
-                spots: [{ x: 240, y: 390 }, { x: 660, y: 380 }, { x: 405, y: 310 }],
-                blocks: [{ kind: "fate", x: 290, on: 0 }, { kind: "chance", x: 435, on: 1 }, { kind: "fate", x: 715, on: 2 }],
-                // 3 隻野狗，比較難
-                hazards: [{ type: "puddle", x: 480, w: 80 }, { type: "dog", x1: 150, x2: 330, speed: 1.4 },
-                          { type: "dog", x1: 380, x2: 560, speed: 1.9 }, { type: "dog", x1: 600, x2: 800, speed: 1.6 }]
-            },
-            {
-                name: "陪伴寵物的時間", sky: "#dcfce7", wall: "#bbf7d0", accent: "#15803d",
-                mode: "wire",   // 這一關是電流急急棒（下面的平台設定不會用到）
-                platforms: [{ x: 180, y: 400, w: 120 }, { x: 340, y: 330, w: 120 }, { x: 500, y: 265, w: 140 }, { x: 700, y: 370, w: 110 }],
+                name: "取得與陪伴", sky: "#dcfce7", wall: "#bbf7d0", accent: "#15803d",
+                mode: "wire",   // 電流急急棒
+                platforms: [{ x: 180, y: 400, w: 120 }],
                 spots: [{ x: 570, y: 265 }],
-                blocks: [{ kind: "chance", x: 240, on: 0 }, { kind: "fate", x: 755, on: 3 }],
-                hazards: [{ type: "spring", x: 100 }, { type: "dog", x1: 420, x2: 690, speed: 1.8 }]
+                hazards: []
             },
             {
-                name: "日常開銷", sky: "#ffedd5", wall: "#fed7aa", accent: "#c2410c",
-                mode: "snake",  // 這一關是貪吃蛇（下面的平台設定不會用到）
-                platforms: [{ x: 160, y: 395, w: 140 }, { x: 370, y: 320, w: 140 }],
-                spots: [{ x: 230, y: 395 }, { x: 440, y: 320 }],
+                name: "開銷與照顧", sky: "#ffedd5", wall: "#fed7aa", accent: "#c2410c",
+                mode: "snake",  // 貪吃蛇（含飼料店）
+                platforms: [{ x: 160, y: 395, w: 140 }],
+                spots: [{ x: 230, y: 395 }],
                 shop: { type: "feed", x: 610 },
-                blocks: [{ kind: "chance", x: 440, on: 1 }],
-                hazards: [{ type: "puddle", x: 300, w: 70 }, { type: "dog", x1: 480, x2: 800, speed: 1.8 }]
-            },
-            {
-                name: "寵物娛樂/美容", sky: "#f3e8ff", wall: "#e9d5ff", accent: "#7e22ce",
-                mode: "catch",  // 這一關是接蘋果（下面的平台設定不會用到）
-                platforms: [{ x: 140, y: 400, w: 130 }, { x: 330, y: 330, w: 130 }, { x: 530, y: 400, w: 120 }],
-                spots: [{ x: 205, y: 400 }, { x: 590, y: 400 }],
-                blocks: [{ kind: "fate", x: 395, on: 1 }],
-                hazards: [{ type: "dog", x1: 250, x2: 650, speed: 2 }, { type: "puddle", x: 455, w: 60 }]
+                hazards: []
             },
             {
                 name: "外在環境", sky: "#ecfccb", wall: "#d9f99d", accent: "#4d7c0f",
-                mode: "whack",  // 這一關是打地鼠（打病菌）
-                platforms: [{ x: 220, y: 410, w: 120 }, { x: 420, y: 345, w: 120 }, { x: 620, y: 410, w: 120 }],
+                mode: "whack",  // 打地鼠（打病菌），地鼠題 X07～X10
+                platforms: [{ x: 420, y: 345, w: 120 }],
                 spots: [{ x: 480, y: 345 }],
-                blocks: [{ kind: "chance", x: 280, on: 0 }, { kind: "fate", x: 680, on: 2 }],
-                hazards: [{ type: "dog", x1: 110, x2: 400, speed: 2.2 }, { type: "dog", x1: 520, x2: 800, speed: 2.6 }, { type: "puddle", x: 360, w: 50 }]
+                hazards: []
             },
             {
-                name: "寵物情況", sky: "#dbeafe", wall: "#bfdbfe", accent: "#1d4ed8",
-                mode: "bubble", // 這一關是改良版泡泡龍
-                platforms: [{ x: 110, y: 420, w: 110 }, { x: 250, y: 360, w: 110 }, { x: 390, y: 300, w: 130 }, { x: 560, y: 360, w: 110 }],
-                spots: [{ x: 165, y: 420 }, { x: 305, y: 360 }, { x: 455, y: 300 }, { x: 615, y: 360 }, { x: 330, y: FLOOR_Y }, { x: 520, y: FLOOR_Y }],
+                name: "寵物健康", sky: "#dbeafe", wall: "#bfdbfe", accent: "#1d4ed8",
+                mode: "bubble", // 泡泡龍（含動物醫院）
+                platforms: [{ x: 390, y: 300, w: 130 }],
+                spots: [{ x: 455, y: 300 }],
                 shop: { type: "checkup", x: 690 },
-                blocks: [{ kind: "chance", x: 505, on: 2 }],
-                hazards: [{ type: "dog", x1: 380, x2: 640, speed: 2.4 }, { type: "puddle", x: 600, w: 60 }]
+                hazards: []
             },
             {
-                name: "想養過寵物", sky: "#cffafe", wall: "#a5f3fc", accent: "#0e7490",
-                mode: "boss",   // 最後一關：魔王關
-                platforms: [{ x: 200, y: 425, w: 140 }, { x: 420, y: 370, w: 140 }, { x: 640, y: 425, w: 140 }],
+                name: "回顧與支持", sky: "#cffafe", wall: "#a5f3fc", accent: "#0e7490",
+                mode: "boss",   // 魔王關：神廟大逃亡（S06 固定第一題）
+                platforms: [{ x: 420, y: 370, w: 140 }],
                 spots: [{ x: 270, y: 425 }, { x: 710, y: 425 }],
-                blocks: [{ kind: "fate", x: 490, on: 1 }, { kind: "chance", x: 110, on: "floor" }],
-                hazards: [{ type: "spring", x: 575 }, { type: "dog", x1: 300, x2: 560, speed: 2.6 }, { type: "dog", x1: 650, x2: 820, speed: 2.2 }, { type: "puddle", x: 150, w: 40 }]
+                hazards: []
             }
         ];
 
         // 寵物每過一關就老一點：年紀階段、走路速度、跳躍力
-        const AGES = ["幼年", "少年", "青年", "壯年", "中年", "熟齡", "老年", "高齡"];
-        function jumpSpeedOf(i) { return 13 - 0.55 * i; }        // 第 1 關 13，第 8 關 9.15
-        function walkSpeedOf(i) { return 4.4 - 0.3 * i; }         // 第 1 關 4.4，第 8 關 2.3
+        const AGES = ["幼年", "少年", "青年", "壯年", "熟齡", "老年"];
+        function jumpSpeedOf(i) { return 13 - 0.75 * i; }        // 第 1 關 13，第 6 關 9.25
+        function walkSpeedOf(i) { return 4.4 - 0.4 * i; }         // 第 1 關 4.4，第 6 關 2.4
         function agilityOf(i) {                                    // 靈敏度（%）
             return Math.round(((jumpSpeedOf(i) / 13) + (walkSpeedOf(i) / 4.4)) / 2 * 100);
         }
@@ -923,6 +935,7 @@
         const game = {
             roomIndex: 0,
             items: [], blocks: [], hazards: [], shop: null,
+            view: "room",     // "board" = 大富翁地圖，"room" = 關卡裡
             paused: false,
             finished: false,
             time: 0,
@@ -937,7 +950,9 @@
             springSeen: false,
             submitted: false,
             pet: getChosenPet(),
-            opinions: {},     // 機會／命運、打地鼠題目的答案（也計分）
+            opinions: {},     // 燈泡、打地鼠題目的答案
+            shopSpend: {},    // 兩間店的實付金額（不計分）
+            session: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(36).slice(2),
             opinionChoice: {},
             anim: null,       // 野狗叼人的動畫
             crying: false     // 寵物是不是在哭
@@ -996,6 +1011,12 @@
         }
 
         // ===================== 房間 =====================
+        function isOwner() {
+            const exp = (game.profile && game.profile.exp) || "";
+            return exp.startsWith("目前有飼養");
+        }
+        function skipForPlayer(q) { return q.ownersOnly && !isOwner(); }
+
         function enterRoom(index) {
             document.body.classList.toggle("wire-mode", rooms[index].mode === "wire");
             document.body.classList.toggle("snake-mode", rooms[index].mode === "snake");
@@ -1007,7 +1028,10 @@
                 rooms[index].mode === "snake" ? "↑" : rooms[index].mode === "bubble" ? "發射" : "跳";
             game.roomIndex = index;
             const room = rooms[index];
-            const qs = shuffle(questions.filter(q => q.cat === room.name));
+            const qs = shuffle(questions.filter(q => q.cat === room.name && !skipForPlayer(q)));
+            // 只問目前有養寵物的人（YI01）：其他人自動記成「不適用」
+            questions.filter(q => q.cat === room.name && skipForPlayer(q) && !game.records.some(r => r.code === q.code))
+                .forEach(q => game.records.push({ code: q.code, cat: q.cat, q: P(q.q), choice: "N", ans: "不適用（目前沒有飼養寵物）", note: "", mood: 0, skipped: true }));
             game.items = qs.map((q, i) => { const sp = room.spots[i] || room.spots[0]; return { q, x: sp.x, y: sp.y, done: false }; });
             // 燈泡高度：寵物跳得到，也可以直接用手點
             const h = jumpHeightOf(index);
@@ -1039,9 +1063,9 @@
             return game.items.every(it => it.done) && (!game.shop || game.shop.done) && game.blocks.every(b => b.used);
         }
 
-        // 意見小問卷：pool 是 block（X01～X06）或 whack（X07～X10），依序問還沒問過的
+        // 燈泡題、地鼠題：pool 是 block（第 1、2 關燈泡）或 whack（第 6 關地鼠），依序問還沒問過的
         function nextOpinion(pool) {
-            const list = pool === "block" ? opinions.slice(0, 6) : opinions.slice(6);
+            const list = opinions.filter(o => o.pool === pool);
             return list.find(o => !(o.code in game.opinions));
         }
 
@@ -1062,7 +1086,7 @@
                         // 這些題目也計分：第一個選項 0 分、最後一個 2 分
                         game.opinions[o.code] = P(text);
                         game.opinionChoice[o.code] = "ABCD"[idx];
-                        game.riskScore += (idx / (o.opts.length - 1)) * 2;
+                        saveProgress();
                         onDone();
                     }
                 }))
@@ -1139,9 +1163,9 @@
             item.done = true;
             const note = charge(opt.cost, opt.text);
             changeMood(opt.mood);
-            game.records.push({ code: q.code, cat: q.cat, q: P(q.q), choice: "ABC"[idx], ans: P(opt.text), note, mood: opt.mood });
-            game.riskScore += (idx / (q.opts.length - 1)) * 2;
+            game.records.push({ code: q.code, cat: q.cat, q: P(q.q), choice: "ABCD"[idx], ans: P(opt.text), note, mood: opt.mood });
             updateHud();
+            saveProgress();
         }
 
         // 每完成一件事都檢查：房間任務做完就提示門開了
@@ -1211,7 +1235,9 @@
                             game.free += opt.freeGain;
                         }
                         changeMood(opt.mood);
-                        game.logs.push(`${s.name}：${opt.label}（${note}，心情 ${signed(opt.mood)}）`);
+                        game.shopSpend[game.shop.type] = { choice: opt.label, paid: opt.cost };
+                        game.logs.push(`${s.name}：${opt.label}`);
+                        saveProgress();
                         updateHud();
                         (onDone || afterTask)();
                     }
@@ -1317,6 +1343,11 @@
 
         // ===================== 換房間、結束 =====================
         function goThroughDoor() {
+            // 大富翁版：小遊戲過關後回到地圖（最後一關才結算）
+            if (PLAY_MODE === "board" && game.roomIndex < rooms.length - 1) {
+                backToBoard();
+                return;
+            }
             const next = game.roomIndex + 1;
             if (next >= rooms.length) {
                 finishGame();
@@ -1336,22 +1367,20 @@
         // 這一關總共要回答幾題（關卡題 + 燈泡題 + 打地鼠的題目）
         function roomTotal(i) {
             const room = rooms[i];
-            let n = questions.filter(q => q.cat === room.name).length;
+            let n = questions.filter(q => q.cat === room.name && !skipForPlayer(q)).length;
             if (!room.mode || room.mode === "jump") n += (room.blocks || []).length;
-            if (room.mode === "whack") n += opinions.slice(6).length;
+            if (room.mode === "whack") n += opinions.filter(o => o.pool === "whack").length;
             return n;
         }
 
         // 每一關開頭的說明：這一關的題目在問什麼 → 怎麼玩 → 總共幾題
         const ROOM_ABOUT = [
-            "這一關想了解「你自己」的狀況：身體、金錢、住處、家人和假日時間，以及遇到生活大變動時照顧會不會受影響。燈泡題會問你挑選毛色、領養或購買、從哪裡帶寵物回家的想法。",
-            "這一關想了解你當初怎麼決定把{pet}帶回家、剛接回家時怎麼照顧。燈泡題會問你怎麼選寵物，以及對寵物保險、晶片登記的看法。",
-            "這一關想了解你每天實際能陪{pet}多少時間，以及牠平常過得怎麼樣。",
-            "這一關想了解養{pet}的花費：飼料怎麼買、試吃包和折價券怎麼用，以及突然要付一大筆醫療費時你怎麼負擔。",
-            "這一關想了解你怎麼安排{pet}的美容和社交活動，以及牠出現亂叫、亂尿尿這些行為問題時你怎麼處理。",
-            "這一關想了解遇到傳染病流行這類外在狀況時你會怎麼應對，也會問你養寵的心態、對棄養的看法，以及養寵前的準備。",
-            "這一關想了解{pet}的健康照顧：結紮、預防用藥、生病看診、行動不便、變老和健康檢查時，你會怎麼做。",
-            "最後一關請你回頭看看：當初選的{pet}適不適合你的生活、實際花的錢跟預期差多少、養了之後真實的感受、有沒有人當你的靠山，以及有沒有想過把牠交給別人、養不下去時會怎麼做。"
+            "這一關想了解「你自己」的狀況：身體、預算、住處、出門時有沒有人顧、假日怎麼陪伴，以及生活大變動時能不能安排好。燈泡題會問你對毛色、領養和從哪裡帶寵物回家的想法。",
+            "這一關想了解你當初怎麼決定把{pet}帶回家、剛接回家的第一晚怎麼陪伴、每天能專心陪牠多久，以及怎麼選寵物、寵物保險和晶片登記的看法。",
+            "這一關想了解養{pet}的花費和日常照顧：飼料怎麼買、折價券怎麼用、突然要付手術費時怎麼安排，還有美容、社交和行為問題怎麼處理。中間會經過飼料店（不計分）。",
+            "這一關想了解遇到傳染病流行時你會怎麼應對。打地鼠的題目會問你養寵的心態、對棄養的看法，以及養寵前的準備。",
+            "這一關想了解{pet}的健康照顧：結紮、預防用藥、眼睛異常、連續幾週需要人手、年紀大了以後，以及健檢報告出來時你會怎麼做。中間會經過動物醫院（不計分）。",
+            "最後一關請你想一想：如果養不下去會先怎麼做、寵物和你的生活合不合得來、照顧的感受、住院時有沒有人代照，以及實際花費和預期的差別。"
         ];
 
         function roomHowTo(i) {
@@ -1383,75 +1412,90 @@
                    `\n\n這一關總共有 ${roomTotal(i)} 題要回答。`;
         }
 
-        function riskLevel(r) {
-            return r <= 33 ? "風險較低" : r <= 66 ? "中等" : "偏高";
+        // ===================== 結算：四項照顧安排（2026-12-15 問卷調整稿） =====================
+        // 不再顯示總分和風險百分比；結算只看玩家的回覆，不受商店花費或關卡成績影響。
+        const KEY_ARRANGEMENTS = [
+            { code: "H03", name: "生活變動時的餵食", good: "生活變動已有安排", mid: "生活變動還有幾天需要確認", bad: "生活變動時還想不到做法" },
+            { code: "A04", name: "急診醫療費", good: "醫療費已有安排", mid: "醫療費還待確認能否補足", bad: "醫療費目前沒有可行安排" },
+            { code: "P04", name: "連續四週的人手", good: "四週人手已有安排", mid: "四週人手還有空缺", bad: "四週人手目前沒有可行安排" },
+            { code: "S05", name: "臨時住院一週的代照", good: "代照已有安排", mid: "代照還有幾天待安排", bad: "代照目前沒有能確認的安排" }
+        ];
+        const ARRANGEMENT_LEVELS = ["已有安排", "部分待確認", "尚無可行安排"];
+
+        function choiceOf(code) {
+            const r = game.records.find(x => x.code === code);
+            return r ? r.choice : (game.opinionChoice[code] || null);
         }
 
-        function calcRisk() {
-            return Math.round((game.riskScore / ((questions.length + opinions.length) * 2)) * 100);
+        function arrangementLines() {
+            return KEY_ARRANGEMENTS.map(k => {
+                const c = choiceOf(k.code), i = "ABC".indexOf(c);
+                return { ...k, level: i >= 0 ? ARRANGEMENT_LEVELS[i] : "沒有作答", text: i === 0 ? k.good : i === 1 ? k.mid : i === 2 ? k.bad : "這一題沒有作答", i };
+            });
+        }
+
+        function answeredCount() {
+            return game.records.filter(r => !r.skipped).length + Object.keys(game.opinionChoice).length;
+        }
+        function totalCount() {
+            return questions.filter(q => !skipForPlayer(q)).length + opinions.length;
         }
 
         function finishGame() {
             game.finished = true;
             const p = game.profile || {};
-            const cats = [...new Set(questions.map(q => q.cat))];
+            const arr = arrangementLines();
+            const all = [...questions.map(q => ({ code: q.code, cat: q.cat, q: q.q })),
+                         ...opinions.map(o => ({ code: o.code, cat: rooms[o.pool === "block" ? 0 : 3].name, q: o.q }))];
+            const answerOf = code => {
+                const r = game.records.find(x => x.code === code);
+                if (r) return `${r.choice === "N" ? "" : r.choice + "．"}${r.ans}`;
+                return code in game.opinions ? `${game.opinionChoice[code]}．${game.opinions[code]}` : "（沒有作答）";
+            };
             const lines = [
-                "結果：8 個房間全部過關",
+                `${rooms.length} 個房間全部過關！`,
                 `寵物：${game.pet.label}`,
-                ...(p.gender ? [`飼主：${p.gender}・${p.age}・${p.region}・每月寵物預算 ${p.petBudget} 元`] : []),
-                ...(p.income ? ["月收入：" + p.income] : []),
-                ...(p.housing ? ["居住環境：" + p.housing] : []),
-                ...(p.exp ? ["飼養情況：" + p.exp] : []),
-                `作答：${game.records.length + Object.keys(game.opinions).length} / ${questions.length + opinions.length} 題`,
-                `狗狗心情：${game.mood} / 100（${moodText(game.mood)}）`,
-                `照顧中斷風險：${calcRisk()}%（${riskLevel(calcRisk())}）`,
-                (game.budget >= 0 ? `預算：起始 ${game.initialBudget} 元，剩餘 ${game.budget} 元` : `預算：起始 ${game.initialBudget} 元，超支 ${-game.budget} 元`),
-                `收入：薪水 ${game.salaryIncome} 元`,
-                `沒放進寵物預算的錢：${game.keptForSelf} 元（${game.keptForSelfCount} 次）`,
-                `總支出：${game.totalSpent} 元`,
+                ...(p.gender ? [`飼主：${p.gender}・${p.age}・${p.region || ""}`] : []),
+                `作答：${answeredCount()} / ${totalCount()} 題`,
                 "",
-                "── 評分說明 ──",
-                `・全部 ${questions.length + opinions.length} 題都計分。每題的選項依「照顧中斷風險」由低到高排列：`,
-                "　第一個選項 0 分、最後一個選項 2 分，中間的選項平均分配（3 個選項：0／1／2 分）。",
-                `・照顧中斷風險 = 總分 ÷ 滿分（${(questions.length + opinions.length) * 2} 分）× 100%。`,
-                "・0～33% 風險較低、34～66% 中等、67～100% 偏高。",
-                "・寵物預算：每個選擇都有對應的花費，最後看預算夠不夠用。",
-                "・寵物心情：選擇會讓寵物開心或難過，心情也會影響遊戲裡的難度（例如最後一關魔王的速度）。",
-                "・這是遊戲化的參考結果，不是診斷，也不代表你照顧得好不好。",
+                "── 四項照顧安排 ──",
+                ...arr.map(a => `・${a.name}（${a.code}）：${a.level}｜${a.text}`),
                 "",
-                "── 各分類作答 ──",
-                ...cats.map(c => `  ${c}：${game.records.filter(r => r.cat === c).length} / ${questions.filter(q => q.cat === c).length}`),
+                "── 怎麼看這個結果 ──",
+                "・這四項是突發狀況時最容易讓照顧中斷的地方：生活變動、急診費用、連續四週的人手、臨時住院一週的代照。",
+                "・每一項依你的回答分成「已有安排／部分待確認／尚無可行安排」，分別對應這四題的 A／B／C。",
+                "・結算只看你的回答，不受商店花費或關卡成績影響；也不是診斷，只是幫你看看哪裡可以先準備。",
                 "",
-                "── 消費與事件 ──",
-                ...(game.logs.length ? game.logs : ["（沒有）"]),
+                "── 各關作答 ──",
+                ...rooms.flatMap(r => [`【${r.name}】`, ...all.filter(x => x.cat === r.name).map(x => `  [${x.code}] ${P(x.q)}\n     → ${answerOf(x.code)}`)]),
                 "",
-                "── 機會／命運與其他題目 ──",
-                ...opinions.filter(o => o.code in game.opinions).map(o => `[${o.code}] ${P(o.q)} → 選 ${game.opinionChoice[o.code]}：${game.opinions[o.code]}`),
-                "",
-                "── 作答明細 ──",
-                ...game.records.map((r, i) => `${i + 1}. [${r.code}・${r.cat}] 選 ${r.choice}：${r.ans}（${r.note}，心情 ${signed(r.mood)}）`)
+                "── 商店（不計分，只記實付金額） ──",
+                ...(Object.keys(game.shopSpend).length ? Object.entries(game.shopSpend).map(([k, v]) => `・${shops[k].name}：${v.choice}`) : ["（沒有）"])
             ];
             const report = P(lines.join("\n"));
-
             const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-            // 報告可以重新打開（例如從分享選單回來）
+            const COLORS = ["#16a34a", "#d97706", "#dc2626", "#64748b"];
+            const cards = arr.map(a => `<div style="display:flex;gap:10px;align-items:center;margin:6px 0;padding:10px 12px;border-radius:12px;background:#f8fafc;border-left:6px solid ${COLORS[a.i >= 0 ? a.i : 3]}">` +
+                `<div style="flex:1"><div style="font-size:.82rem;color:#64748b">${esc(a.name)}</div><div style="font-weight:900">${esc(a.text)}</div></div>` +
+                `<div style="font-weight:900;color:${COLORS[a.i >= 0 ? a.i : 3]};white-space:nowrap">${esc(a.level)}</div></div>`).join("");
             game.reopenReport = () => {
-            showModal({
-                head: "結算報告", color: "green",
-                title: "全部過關！",
-                extraHtml: `<div class="card-report" id="report">${esc(report)}</div><div id="submit-status" style="font-size:0.95rem;color:#475569;margin-bottom:10px;"></div>`,
-                buttons: [
-                    { text: "分享我的結果", keepOpen: true, onPick: () => openShareSheet(
-                        `我在「養寵人生闖關」帶著${game.pet.name}闖過 8 個房間，照顧中斷風險 ${calcRisk()}%。你也來試試看！`) },
-                    { text: "複製結果", keepOpen: true, onPick: btn => copyText(report, btn) },
-                    { text: "再玩一次", gray: true, onPick: () => { location.href = "profile.html"; } }
-                ]
-            });
-            const st = document.getElementById("submit-status");
-            if (st && game.submitText) st.textContent = game.submitText;
+                showModal({
+                    head: "結算報告", color: "green",
+                    title: "全部過關！你的四項照顧安排",
+                    extraHtml: cards + `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">看完整作答與說明</summary>` +
+                        `<div class="card-report" id="report">${esc(report)}</div></details>` +
+                        `<div id="submit-status" style="font-size:0.95rem;color:#475569;margin-bottom:10px;"></div>`,
+                    buttons: [
+                        { text: "分享我的結果", keepOpen: true, onPick: () => openShareSheet(
+                            `我在「養寵人生闖關」帶著${game.pet.name}闖過 ${rooms.length} 個房間，四項照顧安排有 ${arr.filter(a => a.i === 0).length} 項已經準備好。你也來試試看！`) },
+                        { text: "複製結果", keepOpen: true, onPick: btn => copyText(report, btn) },
+                        { text: "再玩一次", gray: true, onPick: () => { location.href = "profile.html"; } }
+                    ]
+                });
+                const st = document.getElementById("submit-status");
+                if (st && game.submitText) st.textContent = game.submitText;
             };
             game.reopenReport();
-
             submitResult();
         }
 
@@ -1469,33 +1513,66 @@
             else fallback();
         }
 
-        // 結果送出：送到我們的 Python API（和 Google 試算表，有填網址的才送）
-        function submitResult() {
-            if ((!API_URL && !RESULT_API_URL) || game.submitted) return;
-            game.submitted = true;
+        // ===================== 結果送出（玩到一半也會存） =====================
+        // 每答一題就把「目前為止的作答」送到 API（同一局用 session 認，只會有一筆，後送的會更新前一筆）；
+        // 關掉網頁時再用 sendBeacon 補送一次。玩完整局時送 partial: false。
+        function buildPayload(partial) {
             const answers = {};
             game.records.forEach(r => { answers[r.code] = r.choice; });
-            const payload = {
-                game: "闖關版",
+            return {
+                game: "闖關版6關",
+                session: game.session,
+                partial,
                 petType: game.pet.type,
                 pet: game.pet.label,
                 playedAt: new Date().toISOString(),
                 profile: game.profile || {},
-                result: "完成",
-                bankruptReason: "",
-                steps: game.roomIndex + 1,
+                room: game.roomIndex + 1,
                 mood: game.mood,
-                riskPercent: calcRisk(),
                 initialBudget: game.initialBudget,
                 finalBudget: game.budget,
-                salaryIncome: game.salaryIncome,
-                otherIncome: game.otherIncome,
                 keptForSelf: game.keptForSelf,
                 totalSpent: game.totalSpent,
                 opinions: game.opinions,
                 opinionChoice: game.opinionChoice,
-                answers
+                answers,
+                extra: { shops: game.shopSpend, room: game.roomIndex + 1 }
             };
+        }
+
+        let saveTimer = null, saving = false, saveAgain = false;
+        function saveProgress() {
+            if (!API_URL || game.finished) return;
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(flushProgress, 800);   // 連續答題時合併成一次
+        }
+        function flushProgress() {
+            if (!API_URL || game.finished) return;
+            if (saving) { saveAgain = true; return; }
+            if (!game.records.length && !Object.keys(game.opinionChoice).length) return;
+            saving = true;
+            fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(buildPayload(true)), keepalive: true })
+                .catch(() => { })
+                .finally(() => { saving = false; if (saveAgain) { saveAgain = false; flushProgress(); } });
+        }
+        // 關掉網頁、切到別的 App：馬上補送一次
+        function beaconProgress() {
+            if (!API_URL || game.finished) return;
+            if (!game.records.length && !Object.keys(game.opinionChoice).length) return;
+            const body = JSON.stringify(buildPayload(true));
+            try {
+                if (navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body], { type: "text/plain;charset=utf-8" }))) return;
+            } catch (e) { }
+            fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, keepalive: true }).catch(() => { });
+        }
+        window.addEventListener("pagehide", beaconProgress);
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") beaconProgress(); });
+
+        function submitResult() {
+            if ((!API_URL && !RESULT_API_URL) || game.submitted) return;
+            game.submitted = true;
+            clearTimeout(saveTimer);
+            const payload = buildPayload(false);
             const setStatus = t => {
                 game.submitText = t;
                 const el = document.getElementById("submit-status");
@@ -1512,7 +1589,6 @@
                 setStatus("結果已送出，謝謝你的參與！");
                 return;
             }
-            // 我們的 API：用 text/plain 送 JSON（不會觸發預檢請求），可以讀到回傳的編號
             const send = (tries) => fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body })
                 .then(r => r.ok ? r.json() : Promise.reject(r.status))
                 .then(d => setStatus(`結果已送出（你是第 ${d.id} 位參與者），謝謝你的參與！`))
@@ -1646,6 +1722,11 @@
         function draw() {
             const room = rooms[game.roomIndex];
             const t = game.time;
+            if (game.view === "board") {
+                drawBoard();
+                drawHud(room);
+                return;
+            }
             if (room.mode === "wire") {
                 drawWire(room);
                 drawHud(room);
@@ -1736,7 +1817,9 @@
         // 畫面上方的狀態欄（半透明，疊在背景上）
         function drawHud(room) {
             const stats = [
-                { label: `房間 ${game.roomIndex + 1} / ${rooms.length}`, value: room.name, w: 160 },
+                game.view === "board"
+                    ? { label: "大富翁地圖", value: `關卡 ${board.done.size} / 6`, w: 160 }
+                    : { label: `房間 ${game.roomIndex + 1} / ${rooms.length}`, value: room.name, w: 160 },
                 { label: "寵物預算", value: String(game.budget), w: 92 },
                 { label: `${game.pet.name}心情`, value: String(game.mood), w: 84 },
                 { label: "靈敏度", value: agilityOf(game.roomIndex) + "%", w: 70 },
@@ -2029,7 +2112,7 @@
         }
 
         function setupWire() {
-            const qs = questions.filter(q => q.cat === rooms[game.roomIndex].name);
+            const qs = questions.filter(q => q.cat === rooms[game.roomIndex].name && !skipForPlayer(q));
             game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
             wire.item = game.items[0];
             wire.x = WIRE_START.x;
@@ -2348,7 +2431,7 @@
                         queue: [], target: null, bites: 0, done: false };
 
         function setupSnake() {
-            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name && !skipForPlayer(q)));
             game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
             // 要吃的東西：金幣（出題）→ 飼料袋（飼料店）→ 金幣……
             snake.queue = [];
@@ -2578,7 +2661,7 @@
         function lerp(a, b, k) { return a + (b - a) * k; }
 
         function setupCatch() {
-            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name && !skipForPlayer(q)));
             game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
             // 要接的東西：蘋果（出題）→ 美容券（美容院）→ 蘋果……
             ct.queue = [];
@@ -2797,18 +2880,18 @@
 
         // ===================== 打地鼠（第 6 關） =====================
         // 洞裡會冒出「?」地鼠（打到就出題）、普通地鼠（打了沒事）、寵物朋友（不能打）
-        // 題目：這一關的 O01 + 打地鼠題目 X07～X10（全部計分）
+        // 題目：這一關的 O01 + 打地鼠題目 X07、X08、X10（全部計分）
         const WH_HOLES = [];
         [250, 355, 460].forEach(y => [300, 480, 660].forEach(x => WH_HOLES.push({ x, y })));
         const wh = { moles: [], timer: 0, cry: 0, fx: null, queue: [], done: false, friendHits: 0, total: 0 };
         const FRIEND_TYPES = ["dog", "cat", "rabbit", "mouse"];
 
         function setupWhack() {
-            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name && !skipForPlayer(q)));
             game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
             // 計分題放第一題，後面接意見小問卷
             wh.queue = game.items.map(it => ({ kind: "q", item: it }))
-                .concat(opinions.slice(6).filter(o => !(o.code in game.opinions)).map(o => ({ kind: "op", op: o })));
+                .concat(opinions.filter(o => o.pool === "whack" && !(o.code in game.opinions)).map(o => ({ kind: "op", op: o })));
             wh.total = wh.queue.length;
             wh.moles = WH_HOLES.map(() => null);
             wh.timer = 30;
@@ -3034,7 +3117,7 @@
         }
 
         function setupBubble() {
-            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name && !skipForPlayer(q)));
             game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
             bb.specials = game.items.map(it => ({ kind: "q", item: it }));
             if (game.shop) bb.specials.push({ kind: "shop" });
@@ -3352,7 +3435,7 @@
         };
 
         function setupBoss() {
-            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name));
+            const qs = shuffle(questions.filter(q => q.cat === rooms[game.roomIndex].name && !skipForPlayer(q)));
             game.items = qs.map(q => ({ q, x: 0, y: 0, done: false }));
             // 「養不下去時（棄養）」排第一題：答完之後，心情好的話鴕鳥會來幫忙
             game.items.sort((a, b) => (b.q.code === "S06") - (a.q.code === "S06"));
@@ -4073,9 +4156,365 @@
             }
         }
 
+        // ===================== 大富翁地圖（混合版） =====================
+        // 擲骰子繞地圖一圈：每擲一次就答一題（第 1、2 關的題目和機會／命運燈泡題都在地圖上問），
+        // 走到「關卡格」一定要停下來，進去玩那一關的小遊戲（第 3～8 關），玩完回到地圖繼續擲。
+        // 網址加 ?play=rooms 可以改回原本一關一關的闖關版。
+        const PLAY_MODE = "rooms";   // 2026-12-15 起只用房間版（6 關）
+
+        // 地圖 30 格，繞外圈一圈（0 = 起點，29 = 魔王關）
+        //   q：問題格　chance：機會（亮燈泡）　fate：命運（亮燈泡）　rest：休息站　station：關卡
+        const BOARD_COLS = 11, BOARD_ROWS = 6;
+        const BOARD = [
+            { type: "start" },
+            { type: "q" }, { type: "chance" }, { type: "q" }, { type: "fate" },
+            { type: "station", room: 2 },
+            { type: "q" }, { type: "rest" }, { type: "chance" }, { type: "q" },
+            { type: "station", room: 3 },
+            { type: "fate" }, { type: "q" }, { type: "chance" },
+            { type: "station", room: 4 },
+            { type: "q" }, { type: "fate" }, { type: "rest" }, { type: "q" },
+            { type: "station", room: 5 },
+            { type: "chance" }, { type: "q" }, { type: "fate" }, { type: "q" },
+            { type: "station", room: 6 },
+            { type: "q" }, { type: "chance" }, { type: "rest" }, { type: "fate" },
+            { type: "station", room: 7 }
+        ];
+        const STATION_GAME = { 2: "電流急急棒", 3: "貪吃蛇", 4: "接蘋果", 5: "打地鼠", 6: "泡泡龍", 7: "神廟大逃亡" };
+        // 機會：好事；命運：意外。答完題目後才發生
+        const CHANCE_EVENTS = [
+            { text: "順風！再前進 2 格", move: 2 },
+            { text: "朋友送零食，心情 +3", mood: 3 },
+            { text: "抄到捷徑，前進 1 格", move: 1 },
+            { text: "陽光正好，心情 +2", mood: 2 }
+        ];
+        const FATE_EVENTS = [
+            { text: "天雨路滑，後退 2 格", move: -2 },
+            { text: "被野狗追，後退 3 格", move: -3 },
+            { text: "忘了帶牽繩，後退 1 格", move: -1 },
+            { text: "淋到雨，心情 -2", mood: -2 }
+        ];
+
+        const board = {
+            pos: 0, minPos: 0, dice: 1, rollT: 0, hop: null, steps: 0, dir: 1, busy: false,
+            done: new Set(), items: [], msg: "點骰子開始！", msgT: 0, rolls: 0, jumpHeld: false
+        };
+
+        // 格子在畫面上的位置：從左下角起點往右，沿右邊往上，沿上面往左，沿左邊往下
+        function boardCell(i) {
+            const x0 = 18, y0 = 78, w = (960 - 36) / BOARD_COLS, h = (540 - 84) / BOARD_ROWS;
+            let c, r;
+            if (i <= 10) { c = i; r = BOARD_ROWS - 1; }
+            else if (i <= 14) { c = BOARD_COLS - 1; r = BOARD_ROWS - 1 - (i - 10); }
+            else if (i <= 25) { c = BOARD_COLS - 1 - (i - 15); r = 0; }
+            else { c = 0; r = i - 25; }
+            return { x: x0 + c * w, y: y0 + r * h, w, h, cx: x0 + c * w + w / 2, cy: y0 + r * h + h / 2 };
+        }
+
+        function setupBoard() {
+            game.view = "board";
+            board.items = shuffle(questions.filter(q => q.cat === rooms[0].name || q.cat === rooms[1].name))
+                .map(q => ({ q, done: false }));
+            board.pos = 0;
+            board.minPos = 0;
+            showBoardControls();
+        }
+
+        function showBoardControls() {
+            ["wire-mode", "snake-mode", "catch-mode", "whack-mode", "bubble-mode", "boss-mode"]
+                .forEach(c => document.body.classList.remove(c));
+            document.body.classList.add("board-mode");
+            document.getElementById("btn-jump").textContent = "擲骰子";
+        }
+
+        function boardLeft() {
+            return board.items.filter(it => !it.done).length + opinions.filter(o => o.pool === "block" && !(o.code in game.opinions)).length;
+        }
+
+        // 問地圖上的一題：機會／命運格優先問燈泡題，其他格優先問情境題
+        function askBoardQuestion(preferBulb, head, onDone) {
+            const scored = board.items.find(it => !it.done);
+            const bulb = nextOpinion("block");
+            if (preferBulb && bulb) return askOpinion(bulb, head, onDone);
+            if (scored) return askQuestion(scored, head, onDone);
+            if (bulb) return askOpinion(bulb, head, onDone);
+            onDone();
+        }
+
+        function rollDice() {
+            if (game.view !== "board" || game.paused || board.busy || game.finished) return;
+            board.busy = true;
+            board.rollT = 40;
+            board.rolls++;
+        }
+
+        function boardTick() {
+            game.time++;
+            if (board.msgT > 0) board.msgT--;
+            // 空白鍵、↑ 或「擲骰子」按鈕
+            if (keys.jump && !board.jumpHeld) rollDice();
+            board.jumpHeld = keys.jump;
+
+            if (board.rollT > 0) {
+                board.rollT--;
+                if (board.rollT % 4 === 0) board.dice = 1 + Math.floor(Math.random() * 6);
+                if (board.rollT === 0) {
+                    board.steps = board.dice;
+                    board.dir = 1;
+                    board.msg = `擲出 ${board.dice} 點！`;
+                    board.msgT = 90;
+                }
+                return;
+            }
+            if (board.hop) {
+                board.hop.t++;
+                if (board.hop.t >= 14) {
+                    board.pos = board.hop.to;
+                    board.hop = null;
+                    board.steps--;
+                    // 關卡格一定要停：還沒玩過的關卡，走到就停下來
+                    const sq = BOARD[board.pos];
+                    if (board.dir > 0 && sq.type === "station" && !board.done.has(sq.room) && board.steps > 0) {
+                        board.steps = 0;
+                        toast("關卡到了，停下來！");
+                    }
+                    if (board.steps === 0) landOn(board.pos);
+                }
+                return;
+            }
+            if (board.steps > 0) {
+                const to = board.pos + board.dir;
+                if (to < board.minPos || to >= BOARD.length) { board.steps = 0; landOn(board.pos); return; }
+                board.hop = { from: board.pos, to, t: 0 };
+            }
+        }
+
+        function landOn(i) {
+            const sq = BOARD[i];
+            if (board.moveByEvent) {   // 機會／命運讓你多走的那幾步：只有走到關卡才會觸發
+                board.moveByEvent = false;
+                if (sq.type === "station" && !board.done.has(sq.room)) return arriveStation(sq.room);
+                board.busy = false;
+                return;
+            }
+            if (sq.type === "station" && !board.done.has(sq.room)) return arriveStation(sq.room);
+            const label = sq.type === "chance" ? "機會" : sq.type === "fate" ? "命運" : sq.type === "rest" ? "休息站" : "問題格";
+            if (boardLeft() === 0) {
+                applyBoardEvent(sq);
+                return;
+            }
+            askBoardQuestion(sq.type === "chance" || sq.type === "fate", label, () => applyBoardEvent(sq));
+        }
+
+        function applyBoardEvent(sq) {
+            const list = sq.type === "chance" ? CHANCE_EVENTS : sq.type === "fate" ? FATE_EVENTS : null;
+            if (!list) { board.busy = false; return; }
+            const ev = list[Math.floor(Math.random() * list.length)];
+            board.msg = (sq.type === "chance" ? "機會：" : "命運：") + ev.text;
+            board.msgT = 150;
+            toast(board.msg);
+            if (ev.mood) { changeMood(ev.mood); updateHud(); }
+            if (ev.move) {
+                board.steps = Math.abs(ev.move);
+                board.dir = Math.sign(ev.move);
+                board.moveByEvent = true;
+                if (ev.move < 0) game.crying = true, setTimeout(() => { game.crying = false; }, 900);
+                return;
+            }
+            board.busy = false;
+        }
+
+        // 到了關卡：地圖題還沒答完的話先答一題，再進入小遊戲
+        function arriveStation(roomIdx) {
+            const go = () => {
+                // 最後一關前，地圖上的題目一定要全部答完
+                if (roomIdx === rooms.length - 1 && boardLeft() > 0) {
+                    return askBoardQuestion(false, "魔王關前的準備", go);
+                }
+                enterRoom(roomIdx);
+                document.body.classList.remove("board-mode");
+                game.view = "room";
+                showModal({
+                    head: `第 ${roomIdx + 1} 關｜${STATION_GAME[roomIdx]}`, color: "blue", title: rooms[roomIdx].name,
+                    text: roomIntro(roomIdx),
+                    buttons: [{ text: "開始", onPick: () => {} }]
+                });
+            };
+            if (boardLeft() > 0) askBoardQuestion(false, "關卡門口", go);
+            else go();
+        }
+
+        // 小遊戲過關 → 發薪日 → 回到地圖
+        function backToBoard() {
+            const roomIdx = game.roomIndex;
+            board.done.add(roomIdx);
+            board.minPos = board.pos;
+            offerMoney("發薪日", "dark", `「${rooms[roomIdx].name}」過關！`, `過關獎勵：領到 ${game.salary} 元。`, game.salary, 3, "salary", () => {
+                game.view = "board";
+                game.crying = false;
+                showBoardControls();
+                board.busy = false;
+                board.msg = "回到地圖，繼續擲骰子！";
+                board.msgT = 120;
+            });
+        }
+
+        function drawBoard() {
+            const t = game.time;
+            // 桌面
+            const g = ctx.createLinearGradient(0, 0, 0, 540);
+            g.addColorStop(0, "#14532d");
+            g.addColorStop(1, "#166534");
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 960, 540);
+            // 中間的板子（外圈格子圍起來的區域）
+            const tl = boardCell(26), br = boardCell(11);
+            ctx.fillStyle = "#fef9c3";
+            roundRect(tl.x + tl.w + 4, tl.y + 4, br.x - (tl.x + tl.w) - 8, boardCell(0).y - tl.y - 8, 16);
+            ctx.fill();
+
+            // 格子
+            BOARD.forEach((sq, i) => {
+                const c = boardCell(i);
+                const pad = 3;
+                let fill = "#ffffff", stroke = "#0f172a";
+                if (sq.type === "start") fill = "#bbf7d0";
+                if (sq.type === "q") fill = "#dbeafe";
+                if (sq.type === "chance" || sq.type === "fate") fill = "#fef3c7";
+                if (sq.type === "rest") fill = "#f1f5f9";
+                if (sq.type === "station") fill = board.done.has(sq.room) ? "#cbd5e1" : (sq.room === 7 ? "#fecaca" : "#fbcfe8");
+                ctx.fillStyle = fill;
+                roundRect(c.x + pad, c.y + pad, c.w - pad * 2, c.h - pad * 2, 10);
+                ctx.fill();
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = sq.type === "station" ? 3 : 1.5;
+                roundRect(c.x + pad, c.y + pad, c.w - pad * 2, c.h - pad * 2, 10);
+                ctx.stroke();
+                ctx.textAlign = "center";
+                ctx.fillStyle = "#0f172a";
+                if (sq.type === "start") {
+                    ctx.font = "900 14px 'Microsoft JhengHei', sans-serif";
+                    ctx.fillText("起點 →", c.cx, c.y + 20);
+                } else if (sq.type === "q") {
+                    ctx.font = "900 30px sans-serif";
+                    ctx.fillStyle = "#2563eb";
+                    ctx.fillText("?", c.cx, c.cy + 11);
+                } else if (sq.type === "chance" || sq.type === "fate") {
+                    drawMiniBulb(c.cx, c.cy - 4, t);
+                    ctx.font = "900 13px 'Microsoft JhengHei', sans-serif";
+                    ctx.fillStyle = "#b45309";
+                    ctx.fillText(sq.type === "chance" ? "機會" : "命運", c.cx, c.y + c.h - 9);
+                } else if (sq.type === "rest") {
+                    ctx.font = "900 14px 'Microsoft JhengHei', sans-serif";
+                    ctx.fillStyle = "#64748b";
+                    ctx.fillText("休息站", c.cx, c.cy + 5);
+                } else if (sq.type === "station") {
+                    const done = board.done.has(sq.room);
+                    ctx.font = "900 14px 'Microsoft JhengHei', sans-serif";
+                    ctx.fillStyle = done ? "#64748b" : "#9d174d";
+                    ctx.fillText(sq.room === 7 ? "魔王關" : `第 ${sq.room + 1} 關`, c.cx, c.cy - 6);
+                    ctx.font = "bold 12px 'Microsoft JhengHei', sans-serif";
+                    ctx.fillText(done ? "✓ 過關" : STATION_GAME[sq.room], c.cx, c.cy + 13);
+                }
+            });
+
+            // 中間：標題、骰子、訊息
+            const midX = 480;
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#166534";
+            ctx.font = "900 30px 'Microsoft JhengHei', sans-serif";
+            ctx.fillText("養寵人生大富翁", midX, 196);
+            ctx.fillStyle = "#475569";
+            ctx.font = "bold 15px 'Microsoft JhengHei', sans-serif";
+            const left = boardLeft();
+            ctx.fillText(`關卡 ${board.done.size} / 6　｜　地圖題目還剩 ${left} 題`, midX, 222);
+            drawDie(midX - 45, 240, 90, board.dice, board.rollT > 0 ? Math.sin(t / 2) * 0.25 : 0);
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "900 19px 'Microsoft JhengHei', sans-serif";
+            const msg = board.busy || board.msgT > 0 ? board.msg : "點骰子（或按空白鍵）擲骰子！";
+            ctx.fillText(msg, midX, 368);
+            if (!board.busy && !game.paused && Math.floor(t / 30) % 2) {
+                ctx.fillStyle = "#16a34a";
+                ctx.font = "900 15px 'Microsoft JhengHei', sans-serif";
+                ctx.fillText("▲ 點骰子", midX, 394);
+            }
+
+            // 寵物棋子
+            let px, py;
+            if (board.hop) {
+                const a = boardCell(board.hop.from), b = boardCell(board.hop.to);
+                const k = board.hop.t / 14;
+                px = a.cx + (b.cx - a.cx) * k;
+                py = a.cy + (b.cy - a.cy) * k - Math.sin(Math.PI * k) * 34;
+            } else {
+                const c = boardCell(board.pos);
+                px = c.cx;
+                py = c.cy - Math.abs(Math.sin(t / 12)) * 3;
+            }
+            ctx.save();
+            ctx.translate(px, py + 12);
+            ctx.scale(0.75, 0.75);
+            drawPet(ctx, game.pet.type, { walk: board.hop ? t * 0.5 : 0, moving: !!board.hop, time: t, age: 0, cry: game.crying });
+            ctx.restore();
+        }
+
+        function drawMiniBulb(x, y, t) {
+            const r = 20 + Math.sin(t / 8) * 3;
+            const g = ctx.createRadialGradient(x, y, 3, x, y, r);
+            g.addColorStop(0, "rgba(250,204,21,0.9)");
+            g.addColorStop(1, "rgba(250,204,21,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fde047";
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(x, y - 3, 9, Math.PI * 0.8, Math.PI * 2.2); ctx.lineTo(x + 4, y + 7); ctx.lineTo(x - 4, y + 7); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(x - 4, y + 7, 8, 5);
+        }
+
+        function drawDie(x, y, s, n, tilt) {
+            ctx.save();
+            ctx.translate(x + s / 2, y + s / 2);
+            ctx.rotate(tilt);
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#0f172a";
+            ctx.lineWidth = 4;
+            roundRect(-s / 2, -s / 2, s, s, 16);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = n === 1 ? "#dc2626" : "#0f172a";
+            const d = s * 0.26, r = n === 1 ? s * 0.12 : s * 0.085;
+            const pips = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]],
+                           4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+                           6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n];
+            pips.forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a * d, b * d, r, 0, Math.PI * 2); ctx.fill(); });
+            ctx.restore();
+        }
+
+        // 手機的「擲骰子」按鈕：按下去直接擲（點太快的話，畫面可能來不及讀到）
+        document.getElementById("btn-jump").addEventListener("pointerdown", () => {
+            if (game.view === "board") rollDice();
+        });
+
+        // 地圖畫面：點骰子擲骰子；並且擋住其他小遊戲的點擊（避免在地圖上誤觸）
+        ["pointerdown", "pointermove", "pointerup"].forEach(type => {
+            window.addEventListener(type, e => {
+                if (game.view !== "board" || e.target !== canvas) return;
+                e.stopPropagation();
+                if (type !== "pointerdown") return;
+                const pt = canvasPoint(e);
+                if (Math.abs(pt.x - 480) < 90 && pt.y > 230 && pt.y < 345) rollDice();
+                e.preventDefault();
+            }, true);
+        });
+
         // ===================== 主迴圈 =====================
         function loop() {
-            if (!game.paused && !game.finished) {
+            if (!game.paused && !game.finished && game.view === "board") {
+                boardTick();
+            } else if (!game.paused && !game.finished) {
                 const mode = rooms[game.roomIndex].mode;
                 if (game.anim) animTick();
                 else if (mode === "wire") wireTick();
@@ -4283,14 +4722,26 @@
         document.getElementById("btn-share").onclick = e => {
             e.currentTarget.blur();
             if (game.paused && !game.finished) return;
-            openShareSheet(`我在玩「養寵人生闖關」，帶著${game.pet.name}闖 8 個房間，看看養寵物的預算撐不撐得住！`);
+            openShareSheet(`我在玩「養寵人生闖關」，帶著${game.pet.name}闖 ${rooms.length} 個房間，看看養寵物的日子怎麼安排！`);
         };
 
         function showHelp(onClose) {
+            if (PLAY_MODE === "board") {
+                showModal({
+                    head: "怎麼玩", color: "dark", title: "養寵人生大富翁",
+                    text: "點畫面中間的骰子（手機也可以按右下角「擲骰子」，電腦可以按空白鍵），" + game.pet.name + "就會往前走。\n" +
+                          "每擲一次骰子就答一題。走到「機會」「命運」會有好事或意外，可能前進或後退。\n" +
+                          "地圖上有 6 個關卡格，走到一定會停下來，進去玩小遊戲：\n" +
+                          "電流急急棒、貪吃蛇、接蘋果、打地鼠、泡泡龍，最後是魔王關「神廟大逃亡」。\n" +
+                          `繞完一圈、打敗魔王，就能看結算報告！（全部 ${questions.length + opinions.length} 題）`,
+                    buttons: [{ text: "開始擲骰子！", onPick: onClose || (() => {}) }]
+                });
+                return;
+            }
             showModal({
                 head: "怎麼玩", color: "dark", title: "養寵人生闖關",
                 text: "← → 或 A、D 移動，空白鍵、↑ 或 W 跳。\n" +
-                      "一共 8 個房間，每個房間是一個題目分類。\n" +
+                      `一共 ${rooms.length} 個房間，每個房間是一個題目分類。\n` +
                       `碰到發光的禮物盒就會出題，答題會花錢、影響${game.pet.name}心情。\n` +
                       "有店家的房間要進去光顧一次。\n" +
                       "房間任務全部完成，右邊的門才會打開。\n" +
@@ -4319,13 +4770,18 @@
             }
             enterRoom(0);
             fitCanvas();
-            showHelp(() => {
-                showModal({
-                    head: `房間 1 / ${rooms.length}`, color: "blue", title: rooms[0].name,
-                    text: roomIntro(0),
-                    buttons: [{ text: "開始", onPick: () => {} }]
+            if (PLAY_MODE === "board") {
+                setupBoard();
+                showHelp();
+            } else {
+                showHelp(() => {
+                    showModal({
+                        head: `房間 1 / ${rooms.length}`, color: "blue", title: rooms[0].name,
+                        text: roomIntro(0),
+                        buttons: [{ text: "開始", onPick: () => {} }]
+                    });
                 });
-            });
+            }
             loop();
         })();
     </script>

@@ -27,12 +27,15 @@ function getChosenPet() {
 // （野狗、大狗、哈士奇是路上遇到的別的狗，不換）
 function petText(text, pet) {
     if (!text || pet.type === "dog") return text;
+    // 問卷調整稿：明寫「假設你養狗」的題目，所有玩家讀到一樣的養狗情境，不換成選的寵物
+    if (text.includes("假設你養狗")) return text;
+    // 先換「狗狗」，再換單一個「狗」的說法，避免「照顧狗狗」變成「照顧貓狗」
     return text
         .replace(/狗狗聚會/g, "寵物聚會")
         .replace(/狗友/g, "寵物同好")
+        .replace(/狗狗/g, pet.name)
         .replace(/養狗/g, "養" + pet.short)
-        .replace(/顧狗/g, "顧" + pet.short)
-        .replace(/狗狗/g, pet.name);
+        .replace(/顧狗/g, "顧" + pet.short);
 }
 
 function _rr(ctx, x, y, w, h, r) {

@@ -6,6 +6,9 @@
     <title>飼主調查勾選表單｜養寵人生闖關</title>
     <meta name="claude:search" content="養寵物主題的橫向跳躍闖關網頁遊戲。玩家先填飼主問卷設定每月寵物預算，再操作狗狗跳過 8 個房間、回答 21 題養狗情境題，選擇會影響預算和狗狗心情，最後產生養育風險評估報告。">
     <style>
+        /* 手機或電腦開深色模式時，輸入框的字會變白色看不到；固定用淺色 */
+        :root { color-scheme: light; }
+
         * {
             box-sizing: border-box;
         }
@@ -146,7 +149,18 @@
             border: 2px solid #cbd5e1;
             border-radius: 8px;
             background: #fff;
+            color: #0f172a;
         }
+
+            .num-box option {
+                color: #0f172a;
+                background: #fff;
+                font-weight: 700;
+            }
+
+            .num-box:invalid, .num-box option[value=""] {
+                color: #94a3b8;
+            }
 
         .action-bar {
             display: flex;
@@ -182,6 +196,9 @@
             .btn-next:hover {
                 background: #059669;
             }
+        .field-error { display: none; color: #dc2626; font-weight: 700; margin-top: 8px; }
+        .q-block.missing { border-color: #fca5a5; background: #fef2f2; }
+        .q-block.missing .field-error { display: block; }
     </style>
 </head>
 <body>
@@ -189,7 +206,7 @@
     <div class="survey-paper">
         <div class="step-badge">STEP 2 / 3　基本資料</div>
         <h1 class="survey-title">飼主基本資料</h1>
-        <div class="survey-desc">請選擇最符合您目前狀況的選項。每月寵物預算會成為遊戲裡的起始預算，每過一個房間也會再補一次。</div>
+        <div class="survey-desc">請選擇最符合您目前狀況的選項。</div>
 
         <!-- 1. 性別 -->
         <div class="q-block">
@@ -202,14 +219,15 @@
         </div>
 
         <!-- 2. 實際年齡（下拉選單 18～65 歲） -->
-        <div class="q-block">
-            <label for="age-num" class="q-label">2. 您的實際年齡（18～65 歲）</label>
-            <select id="age-num" class="num-box" style="max-width: 280px; width: 100%; cursor: pointer;">
+        <div class="q-block" id="block-age">
+            <label for="age-num" class="q-label">2. 您的實際年齡（歲，18～65 歲）</label>
+            <select id="age-num" class="num-box" required style="max-width: 280px; width: 100%; cursor: pointer;">
+                <option value="" selected disabled>請選擇</option>
                 <option value="18">18 歲</option>
                 <option value="19">19 歲</option>
                 <option value="20">20 歲</option>
                 <option value="21">21 歲</option>
-                <option value="22" selected>22 歲</option>
+                <option value="22">22 歲</option>
                 <option value="23">23 歲</option>
                 <option value="24">24 歲</option>
                 <option value="25">25 歲</option>
@@ -254,11 +272,46 @@
                 <option value="64">64 歲</option>
                 <option value="65">65 歲</option>
             </select>
+            <div class="field-error" id="err-age">請選擇年齡</div>
         </div>
 
-        <!-- 3. 居住地區 -->
+        <!-- 3. 最高學歷 -->
+        <div class="q-block" id="block-education">
+            <span class="q-label">3. 您的最高學歷（含在學中）</span>
+            <div class="check-grid">
+                <label class="check-card"><input type="radio" name="education" value="高中職以下"> 高中職以下</label>
+                <label class="check-card"><input type="radio" name="education" value="專科"> 專科</label>
+                <label class="check-card"><input type="radio" name="education" value="大學"> 大學</label>
+                <label class="check-card"><input type="radio" name="education" value="碩士"> 碩士</label>
+                <label class="check-card"><input type="radio" name="education" value="博士"> 博士</label>
+            </div>
+            <div class="field-error" id="err-education">請選擇最高學歷</div>
+        </div>
+
+        <!-- 4. 星座 -->
+        <div class="q-block" id="block-zodiac">
+            <label for="zodiac" class="q-label">4. 您的星座</label>
+            <select id="zodiac" class="num-box" required style="max-width: 280px; width: 100%; cursor: pointer;">
+                <option value="" selected disabled>請選擇</option>
+                <option value="牡羊座">牡羊座（3/21–4/19）</option>
+                <option value="金牛座">金牛座（4/20–5/20）</option>
+                <option value="雙子座">雙子座（5/21–6/20）</option>
+                <option value="巨蟹座">巨蟹座（6/21–7/22）</option>
+                <option value="獅子座">獅子座（7/23–8/22）</option>
+                <option value="處女座">處女座（8/23–9/22）</option>
+                <option value="天秤座">天秤座（9/23–10/22）</option>
+                <option value="天蠍座">天蠍座（10/23–11/21）</option>
+                <option value="射手座">射手座（11/22–12/21）</option>
+                <option value="摩羯座">摩羯座（12/22–1/19）</option>
+                <option value="水瓶座">水瓶座（1/20–2/18）</option>
+                <option value="雙魚座">雙魚座（2/19–3/20）</option>
+            </select>
+            <div class="field-error" id="err-zodiac">請選擇星座</div>
+        </div>
+
+        <!-- 5. 居住地區 -->
         <div class="q-block">
-            <span class="q-label">3. 您目前住在臺灣哪個地區？</span>
+            <span class="q-label">5. 您目前住在臺灣哪個地區？</span>
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="region" value="北部" checked> 北部</label>
                 <label class="check-card"><input type="radio" name="region" value="中部"> 中部</label>
@@ -268,35 +321,39 @@
             </div>
         </div>
 
-        <!-- 4. 每月收入區間 -->
+        <!-- 6. 每月收入區間 -->
         <div class="q-block">
-            <span class="q-label">4. 您目前的平均月收入（新台幣）</span>
+            <span class="q-label">6. 您目前的平均月收入（新台幣）</span>
             <div class="check-grid">
-                <label class="check-card"><input type="radio" name="income" value="3萬元以下" data-salary="15000" checked onchange="recalcBudgetFromSalary()"> 3萬元以下</label>
-                <label class="check-card"><input type="radio" name="income" value="3萬~5萬元" data-salary="40000" onchange="recalcBudgetFromSalary()"> 3萬~5萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="5萬~8萬元" data-salary="65000" onchange="recalcBudgetFromSalary()"> 5萬~8萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="8萬~12萬元" data-salary="100000" onchange="recalcBudgetFromSalary()"> 8萬~12萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="12萬元以上" data-salary="140000" onchange="recalcBudgetFromSalary()"> 12萬元以上</label>
+                <label class="check-card"><input type="radio" name="income" value="無收入" data-salary="0" onchange="recalcBudgetFromSalary()"> 無收入</label>
+                <label class="check-card"><input type="radio" name="income" value="未滿 3 萬元" data-salary="15000" checked onchange="recalcBudgetFromSalary()"> 未滿 3 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="3 萬至未滿 5 萬元" data-salary="40000" onchange="recalcBudgetFromSalary()"> 3 萬至未滿 5 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="5 萬至未滿 8 萬元" data-salary="65000" onchange="recalcBudgetFromSalary()"> 5 萬至未滿 8 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="8 萬至未滿 12 萬元" data-salary="100000" onchange="recalcBudgetFromSalary()"> 8 萬至未滿 12 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="12 萬元以上" data-salary="140000" onchange="recalcBudgetFromSalary()"> 12 萬元以上</label>
+                <label class="check-card"><input type="radio" name="income" value="不便回答" data-salary="30000" onchange="recalcBudgetFromSalary()"> 不便回答</label>
             </div>
         </div>
 
-        <!-- 5. 每月估計給寵物的花費預算 -->
+        <!-- 7. 每月估計給寵物的花費預算 -->
         <div class="q-block">
-            <span class="q-label">5. 每月大約願意花多少比例的收入在寵物身上？</span>
+            <span class="q-label">7. 每月大約願意花多少比例的收入在寵物身上？</span>
             <div class="check-grid" style="margin-bottom: 12px;">
-                <label class="check-card"><input type="radio" name="budgetRatio" value="0.055" onchange="recalcBudgetFromSalary()"> 薪水的 1–10%</label>
-                <label class="check-card"><input type="radio" name="budgetRatio" value="0.155" checked onchange="recalcBudgetFromSalary()"> 薪水的 11–20%</label>
-                <label class="check-card"><input type="radio" name="budgetRatio" value="0.255" onchange="recalcBudgetFromSalary()"> 薪水的 21–30%</label>
-                <label class="check-card"><input type="radio" name="budgetRatio" value="0.35" onchange="recalcBudgetFromSalary()"> 薪水的 31% 以上</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0" data-label="無固定收入或不適用" onchange="recalcBudgetFromSalary()"> 無固定收入或不適用</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0" data-label="0%" onchange="recalcBudgetFromSalary()"> 0%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.055" data-label="1–10%" onchange="recalcBudgetFromSalary()"> 薪水的 1–10%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.155" data-label="11–20%" checked onchange="recalcBudgetFromSalary()"> 薪水的 11–20%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.255" data-label="21–30%" onchange="recalcBudgetFromSalary()"> 薪水的 21–30%</label>
+                <label class="check-card"><input type="radio" name="budgetRatio" value="0.35" data-label="31% 以上" onchange="recalcBudgetFromSalary()"> 薪水的 31% 以上</label>
             </div>
             <div style="font-size:0.82rem; color:#475569; margin-bottom:6px;">換算後的每月寵物預算（元）：</div>
-            <input type="number" id="budget-num" class="num-box" readonly style="max-width: 220px; background: #f1f5f9;">
+            <input type="number" id="budget-num" class="num-box" readonly style="max-width: 220px; background: #ecfdf5; border-color: #10b981; color: #047857; font-size: 1.25rem;">
         </div>
 
 
-        <!-- 6. 居住環境 -->
+        <!-- 8. 居住環境 -->
         <div class="q-block">
-            <span class="q-label">6. 目前居住環境</span>
+            <span class="q-label">8. 目前居住環境</span>
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="housing" value="自有住宅（透天/大樓）" checked> 自有住宅（透天/大樓）</label>
                 <label class="check-card"><input type="radio" name="housing" value="與家人同住"> 與家人同住</label>
@@ -305,9 +362,9 @@
             </div>
         </div>
 
-        <!-- 7. 關注的照護面向（複選 Checkbox） -->
+        <!-- 9. 關注的照護面向（複選 Checkbox） -->
         <div class="q-block">
-            <span class="q-label">7. 養寵物最讓您擔心的是哪些？（可複選）</span>
+            <span class="q-label">9. 養寵物最讓您擔心的是哪些？（可複選）</span>
             <div class="check-grid">
                 <label class="check-card"><input type="checkbox" name="concerns" value="日常飼料與醫療開銷" checked> 日常飼料與醫療開銷</label>
                 <label class="check-card"><input type="checkbox" name="concerns" value="租屋空間與鄰居限制"> 租屋空間與鄰居限制</label>
@@ -316,14 +373,16 @@
             </div>
         </div>
 
-        <!-- 8. 飼養情況分流 -->
-        <div class="q-block">
-            <span class="q-label">8. 下列哪一項最符合您目前的飼養情況？</span>
+        <!-- 10. 飼養情況分流 -->
+        <div class="q-block" id="block-exp">
+            <span class="q-label">10. 下列哪一項最符合您目前的飼養情況？</span>
             <div class="check-grid">
-                <label class="check-card"><input type="radio" name="exp" value="目前有飼養犬/貓" checked> 目前有飼養犬/貓</label>
-                <label class="check-card"><input type="radio" name="exp" value="曾有飼養經驗、目前沒有"> 曾有飼養經驗、目前沒有</label>
+                <label class="check-card"><input type="radio" name="exp" value="目前有飼養寵物"> 目前有飼養寵物</label>
+                <label class="check-card"><input type="radio" name="exp" value="曾飼養、目前沒有"> 曾飼養、目前沒有</label>
                 <label class="check-card"><input type="radio" name="exp" value="從未飼養、未來有意願"> 從未飼養、未來有意願</label>
-                <label class="check-card"><input type="radio" name="exp" value="從未飼養、且暫時沒有意願"> 從未飼養、且暫時沒有意願</label>
+                <label class="check-card"><input type="radio" name="exp" value="從未飼養、暫時沒有意願"> 從未飼養、暫時沒有意願</label>
+            </div>
+            <div class="field-error" id="err-exp">請選擇目前的飼養情況
             </div>
         </div>
 
@@ -334,6 +393,18 @@
     </div>
 
                 <script>
+                // 選了年齡、學歷、星座、飼養情況之後，紅色提示就拿掉
+                document.querySelectorAll('input[name="exp"]').forEach(el =>
+                    el.addEventListener("change", () => document.getElementById("block-exp").classList.remove("missing")));
+                document.getElementById("age-num").addEventListener("change", e => {
+                    if (e.target.value) document.getElementById("block-age").classList.remove("missing");
+                });
+                document.querySelectorAll('input[name="education"]').forEach(el =>
+                    el.addEventListener("change", () => document.getElementById("block-education").classList.remove("missing")));
+                document.getElementById("zodiac").addEventListener("change", e => {
+                    if (e.target.value) document.getElementById("block-zodiac").classList.remove("missing");
+                });
+
                 function getCheckedRadio(name) {
                     const checked = document.querySelector(`input[name="${name}"]:checked`);
                     return checked ? checked.value : "";
@@ -354,6 +425,25 @@
                 function submitSurveyForm() {
                     recalcBudgetFromSalary();
 
+                    // 年齡、學歷、星座、飼養情況一定要選（沒有預設答案，避免資料偏向預設值）
+                    const education = getCheckedRadio("education");
+                    const zodiac = document.getElementById("zodiac").value;
+                    const expVal = getCheckedRadio("exp");
+                    const ageVal = document.getElementById("age-num").value;
+                    const missing = [];
+                    document.getElementById("block-age").classList.toggle("missing", !ageVal);
+                    if (!ageVal) missing.push("block-age");
+                    document.getElementById("block-education").classList.toggle("missing", !education);
+                    document.getElementById("block-zodiac").classList.toggle("missing", !zodiac);
+                    if (!education) missing.push("block-education");
+                    if (!zodiac) missing.push("block-zodiac");
+                    document.getElementById("block-exp").classList.toggle("missing", !expVal);
+                    if (!expVal) missing.push("block-exp");
+                    if (missing.length) {
+                        document.getElementById(missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
+                        return;
+                    }
+
                     const concernEls = document.querySelectorAll('input[name="concerns"]:checked');
                     const concerns = Array.from(concernEls).map(el => el.value);
 
@@ -364,6 +454,8 @@
                         gender: getCheckedRadio("gender"),
                         ageNum: ageNum,
                         age: `${ageNum}歲`,
+                        education: education,
+                        zodiac: zodiac,
                         region: getCheckedRadio("region"),
                         income: getCheckedRadio("income"),
                         petBudget: petBudget,

@@ -174,6 +174,8 @@
 
     <script src="pets.js"></script>
     <script>
+        // 選完寵物要去哪個遊戲：cards.html = 卡片冒險版；jump.html = 大富翁／闖關版
+        const NEXT_PAGE = "jump.html";
         {
             const order = ["dog", "cat", "rabbit", "mouse", "other"];
             let chosen = null;
@@ -227,7 +229,7 @@
                 profile.petType = chosen;
                 profile.petCustomName = "";
                 try { sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profile)); } catch (e) { }
-                location.href = "jump.html";
+                location.href = NEXT_PAGE;
             };
         }
     </script>
