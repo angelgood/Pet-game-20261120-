@@ -139,396 +139,11 @@ const NEUTRAL_PET = true;
 const ANSWER_PINS = true;    // true：小關卡的針依照答案抽（全部／一半／1/3）；false：每題都全抽，答案不影響遊戲    // true：題目的「狗狗」換成選的動物
 const GAME_NAME = "迷宮版";
 const LANG = typeof PG_LANG !== "undefined" ? PG_LANG : "zh", EN = LANG === "en", L = (zh, en) => EN ? en : zh;
-const QEN = {
-"X04": {
-"q": "If you could only keep one kind of pet, how would you decide?",
-"o": [
-"Research its lifespan, costs and care needs first",
-"Pick my favorite and learn as I go",
-"Take whichever one looks cutest"
-]
-},
-"X01": {
-"q": "If you were adopting a cat, how much would its coat color affect your choice?",
-"o": [
-"Not at all",
-"I have a preference, but I'd consider other colors",
-"I'd only consider certain colors"
-]
-},
-"X02": {
-"q": "What do you think of \"adopt, don't shop\"?",
-"o": [
-"I would definitely adopt",
-"I'd consider adopting first",
-"Either is fine",
-"Buying feels safer"
-]
-},
-"X03": {
-"q": "If you got a pet, where would you most likely bring it home from?",
-"o": [
-"A shelter or rescue group",
-"A friend or acquaintance rehoming one",
-"A pet shop or breeder",
-"Whatever I see on an online group"
-]
-},
-"T01": {
-"q": "Recall or imagine the moment you decided to bring it home. Which is closest to what you thought?",
-"o": [
-"I thought it through: I'll care for it for ten-plus years",
-"A bit excited and a bit nervous; I'll learn as I go",
-"It looked cute so I took it home, and only worried later"
-]
-},
-"X10": {
-"q": "Before getting a pet you need money, time, a place to live and your family's agreement. How many of these do you have ready?",
-"o": [
-"All four",
-"Two or three",
-"Only one",
-"I haven't thought about it"
-]
-},
-"X06": {
-"q": "Do you think microchipping and registering a pet is important?",
-"o": [
-"Very important; it must be done",
-"I'll do it when I have time",
-"I'm not sure what it is",
-"Not really necessary"
-]
-},
-"S01": {
-"q": "On its first night home, it keeps crying because everything is unfamiliar. What do you do?",
-"o": [
-"Buy a comfort toy or new bed and stay with it until it sleeps",
-"Turn on a small light and sit beside it to calm it",
-"Put in earplugs and go to sleep"
-]
-},
-"M03": {
-"q": "Your lease is about to end. The landlord says renewing will cost an extra pet cleaning fee, and may not allow pets at all. What do you do?",
-"o": [
-"Look for a pet-friendly place and move",
-"Negotiate with the landlord to pay more or a larger deposit",
-"Haven't decided; put it off for now"
-]
-},
-"M01": {
-"q": "You get off work at 9 p.m. with a sore back, and your {pet} is still full of energy and wants you to play. Tonight you will…",
-"o": [
-"Play with it for a little while",
-"Sit next to it and keep it company",
-"Rest tonight and play tomorrow"
-]
-},
-"M05": {
-"q": "It's your day off and you want to sleep in, but it keeps bringing you toys and bugging you. What do you do?",
-"o": [
-"Get up and play with it for half an hour",
-"Pet it while watching a show",
-"Close the door and go back to sleep"
-]
-},
-"C01": {
-"q": "On a typical work or school day, how long can you personally spend each day focused on playing, interacting or doing activities with it? Just being in the same room doesn't count.",
-"o": [
-"Less than 1 hour",
-"1 to under 3 hours",
-"3 hours or more"
-]
-},
-"M02": {
-"q": "Money is tight at the end of the month and there's still enough regular food. Its favorite canned treats are on sale. What do you do?",
-"o": [
-"Buy several cans and spread them over a few weeks",
-"Just buy two cans",
-"Skip it this time"
-]
-},
-"F01": {
-"q": "There's a week of regular food left, and any of these will arrive in time. Considering space and budget, how do you usually buy?",
-"o": [
-"Buy one bag for NT$300",
-"Buy a three-bag bundle for NT$810",
-"Split a bundle with a friend: take one bag, pay NT$270"
-]
-},
-"S02": {
-"q": "At a pet expo you got a coupon expiring at month's end: NT$100 off NT$500. There's still enough regular food. What do you do?",
-"o": [
-"Buy the NT$500 supplies I already wanted, paying NT$400",
-"Keep it and see if I can use it next time I restock",
-"Give it to a friend who needs to restock soon"
-]
-},
-"E01": {
-"q": "Your {pet}'s fur has grown very long, but the usual groomer isn't free for three weeks. What do you do?",
-"o": [
-"Buy a coat spray and brush it every day",
-"Trim the fur around its eyes and clean its ears myself",
-"Wait until the appointment"
-]
-},
-"E02": {
-"q": "A friend invites you to bring your {pet} to a pet meetup, but your {pet} hides at your feet and trembles around bigger animals. What do you do?",
-"o": [
-"Bring treats and stay beside it while it slowly adjusts",
-"Go and see; leave early if it doesn't work",
-"Put it straight into the group so it gets used to it"
-]
-},
-"D03": {
-"q": "It starts barking or crying a lot, peeing in the wrong places or chewing furniture. How do you handle it?",
-"o": [
-"Work on it with a vet or behavior trainer",
-"Look up methods online and try them slowly",
-"I don't know what to do, so I scold it or shut it in"
-]
-},
-"O01": {
-"q": "The news says a pet disease is spreading, and other owners are talking about it too. What do you do?",
-"o": [
-"Avoid crowded places and catch up on vaccines",
-"Wipe and disinfect its paws whenever we go out",
-"Go out as usual; it probably won't happen to us"
-]
-},
-"X08": {
-"q": "If the place allows it and it suits your pet, would you take it to pet-friendly restaurants or attractions?",
-"o": [
-"Often",
-"Sometimes",
-"Rarely",
-"Never"
-]
-},
-"M04": {
-"q": "You want to go away with friends for two days this weekend, and your family can't look after your pet. What's the most workable plan for you?",
-"o": [
-"Book a pet hotel",
-"Ask a friend it knows, and confirm they can take over",
-"Make it a day trip or cancel, and care for it myself"
-]
-},
-"X07": {
-"q": "To you, a pet is more like…",
-"o": [
-"Family; I'll be with it to the end",
-"A good companion in life",
-"A pet that lifts my mood",
-"Something I tried on a whim"
-]
-},
-"X09": {
-"q": "What do you think about giving up a pet because it became too much trouble?",
-"o": [
-"Completely unacceptable",
-"I understand it but don't agree",
-"It depends on the situation",
-"No particular opinion"
-]
-},
-"X05": {
-"q": "What do you currently think about pet insurance?",
-"o": [
-"I'm willing to buy it, or already have it",
-"I'll decide after learning what it covers",
-"I don't know much about pet insurance yet",
-"I don't plan to buy it for now"
-]
-},
-"P01": {
-"q": "The vet says it's time to spay or neuter. Afterwards it will need a cone and limited activity, and there's a fee. What do you do?",
-"o": [
-"Schedule the surgery on my days off",
-"Buy the cone and supplements first, then find a time",
-"The aftercare puts me off, so I'll skip it for now"
-]
-},
-"P02": {
-"q": "Every month your {pet} spits out its {med}. What do you do?",
-"o": [
-"Hide it in meat paste, or ask the clinic to give it",
-"Try again at a different time",
-"Missing one dose should be fine"
-]
-},
-"P03": {
-"q": "Last night you noticed something wrong with its eye, and it hasn't improved this morning. What are you most likely to do?",
-"o": [
-"Take the day off and bring it to the vet today",
-"Contact the clinic first and book a visit as advised",
-"I can't arrange a visit right now and haven't contacted a clinic yet"
-]
-},
-"A04": {
-"q": "It's at the hospital and needs surgery today, costing NT$20,000. You have NT$6,000 available this month. How would you most likely cover the remaining NT$14,000?",
-"o": [
-"I have a confirmed way to cover it, such as savings, a confirmed loan, or an installment plan the clinic agreed to",
-"I can think of relatives, friends or payment options to ask, but it's not confirmed yet",
-"I can't find any workable way to pay right now"
-]
-},
-"P04": {
-"q": "For the next four weeks it needs help going to the toilet every afternoon, exactly when you're at work or school. How much can you arrange now?",
-"o": [
-"Someone can care for it every day, including me adjusting my schedule",
-"Some days are covered, but there are gaps",
-"I have no workable helpers or schedule right now"
-]
-},
-"S03": {
-"q": "The checkup results are in. The vet suggests changing its diet and coming back in six months. What do you do?",
-"o": [
-"Switch to prescription food and go back on time",
-"Give it supplements and more water first",
-"The numbers are only slightly off, so leave it for now"
-]
-},
-"P05": {
-"q": "It used to jump onto the sofa easily, but now it hesitates for a long time before jumping. What do you do?",
-"o": [
-"Put out pet stairs and add joint supplements",
-"Lift it up and down whenever it needs",
-"I hadn't really noticed"
-]
-},
-"H03": {
-"q": "Suppose you change jobs next month and can't make the usual feeding times for two weeks in a row. How could you arrange it?",
-"o": [
-"I've confirmed I can adjust my schedule or someone can take over; every day is covered",
-"I have a backup plan; a few days still need confirming",
-"I can't think of a way to cover these two weeks right now"
-]
-},
-"S05": {
-"q": "If you had to stay in hospital for a week starting tomorrow, how well could you arrange care for those seven days? Family, friends and paid pet sitters all count.",
-"o": [
-"All seven days have someone confirmed",
-"Some days are confirmed; still looking for the rest",
-"I have no confirmed care arrangement right now"
-]
-},
-"W01": {
-"q": "Think about a pet you've had or would like to have. Do its appetite and activity level fit your lifestyle?",
-"o": [
-"They fit very well",
-"There's some mismatch, but I can think of ways to adjust",
-"At least one is very hard for me, and I can't think of a solution"
-]
-},
-"J01": {
-"q": "How does the cost of caring for it compare with what you expected? If you've had a pet, think of the most recent experience.",
-"o": [
-"About as expected, or less",
-"More than expected, but still affordable",
-"More than expected; often over budget",
-"Never had a pet; no real experience"
-]
-},
-"S04": {
-"q": "Looking back on, or imagining, caring for it for a while, which feeling is closest to yours?",
-"o": [
-"It costs money and time, but it's worth it",
-"Some joy and some tiredness; still adjusting",
-"It feels like a heavy burden; I wish someone could share it"
-]
-},
-"S06": {
-"q": "If one day you felt you might not be able to keep your pet, what would you most likely do first?",
-"o": [
-"Ask family, friends or other support to find a way to keep caring for it",
-"Find a suitable new owner through a trustworthy channel",
-"Contact a shelter or animal welfare agency for rehoming help",
-"I don't know who I could turn to right now"
-]
-},
-"YI01": {
-"q": "In the past six months, have you seriously considered permanently giving the pet you have now to someone else? If you've had it for less than six months, think back to when you got it.",
-"o": [
-"Never",
-"I've thought about it but haven't looked into rehoming options",
-"I've looked into options or started making arrangements",
-"Prefer not to answer"
-]
-},
-"M02B": {
-"q": "Money is a bit tight this month, and its favorite treats are on sale. What do you do?",
-"o": [
-"Skip it this time",
-"Buy just one or two cans",
-"Stock up on several cans"
-]
-},
-"F01B": {
-"q": "There's a week's worth of food left. When do you usually restock?",
-"o": [
-"Order now",
-"Buy when it's almost gone",
-"Buy only after it runs out"
-]
-},
-"S02B": {
-"q": "At a pet expo, a salesperson recommends a new food and says it's better. What do you do?",
-"o": [
-"Check the ingredients or ask a vet before deciding",
-"Buy a small bag for it to try",
-"Switch from its current food right away"
-]
-},
-"X08B": {
-"q": "If there's a suitable pet-friendly restaurant or attraction, would you take your pet there?",
-"o": [
-"Often",
-"Sometimes",
-"Rarely",
-"Never"
-]
-},
-"M04B": {
-"q": "Friends invite you on a two-day weekend trip, and pets aren't allowed. What do you do?",
-"o": [
-"Arrange care first; if I can't, I won't go",
-"Start looking for someone a day or two before leaving",
-"Leave enough food and water and let it stay home alone"
-]
-}
-};
-const SHORT = {
-"X01": {"q": "如果要領養一隻貓，毛色會影響你的選擇嗎？", "o": ["沒有影響", "有喜好，也會考慮其他毛色", "只考慮特定毛色"]},
-"T01": {"q": "決定帶牠回家時，你的想法比較像哪一個？", "o": ["想清楚了，會照顧牠十幾年", "有點期待也有點緊張，邊養邊學", "覺得可愛就帶回家，之後才煩惱"]},
-"X10": {"q": "養寵物要準備錢、時間、住處和家人同意，你準備好幾項？"},
-"S01": {"q": "牠剛到家的第一晚一直哭叫。你會？", "o": ["買安撫玩具或新窩，陪到牠睡著", "開小燈坐在旁邊安撫", "戴耳塞自己先睡"]},
-"M03": {"q": "房東說續約要加收寵物清潔費，甚至不准養。你會？", "o": ["找可以養寵物的房子搬家", "跟房東商量加錢或多付押金", "還沒想好，先拖著"]},
-"M01": {"q": "晚上九點才下班，你腰痠，{寵物}還想要你陪牠玩。你會？", "o": ["陪牠玩一下", "坐在旁邊陪牠", "先休息，明天再陪"]},
-"M05": {"q": "放假想睡晚一點，牠一直叼玩具來吵你。你會？"},
-"C01": {"q": "上班或上課的日子，你每天能專心陪牠多久？（只待在同一個房間不算）", "o": ["不到 1 小時", "1 小時以上、不到 3 小時", "3 小時以上"]},
-"E01": {"q": "{寵物}的毛太長了，美容師三週後才有空。你會？", "o": ["買護毛噴霧，每天幫牠梳毛", "自己修眼睛旁的毛、清耳朵", "等預約時間到再說"]},
-"E02": {"q": "寵物聚會上，{寵物}看到大隻的動物就躲著發抖。你會？", "o": ["帶零食，陪牠慢慢適應", "先去看看，不行就離開", "直接放進去讓牠習慣"]},
-"D03": {"q": "牠常常亂叫、亂尿尿或咬家具，你會？", "o": ["找獸醫或訓練師一起改善", "自己上網查方法，慢慢試", "不知道怎麼辦，只好罵牠或關起來"]},
-"O01": {"q": "最近有寵物傳染病在流行，你會？", "o": ["少去人多的地方，補打疫苗", "出門回家都幫牠擦腳消毒", "照常出門，應該不會那麼剛好"]},
-"P01": {"q": "可以結紮了，但術後要戴頭套、少活動，也要花錢。你會？", "o": ["排在自己放假時動手術", "先買好頭套和營養品，再排時間", "想到術後要照顧，先不做"]},
-"P02": {"q": "每個月的心絲蟲藥，{寵物}每次都吐出來。你會？", "o": ["包在肉泥裡，或請診所幫忙餵", "換個時間再餵一次", "少吃一次應該沒關係"]},
-"P03": {"q": "昨晚發現牠眼睛怪怪的，今天早上還沒好。你會？", "o": ["請假，今天帶牠看醫生", "先打給診所，照建議安排", "現在沒辦法帶去，也還沒聯絡診所"]},
-"A04": {"q": "牠今天要動手術，要 2 萬元，你這個月只剩 6,000 元。不夠的 14,000 元怎麼辦？", "o": ["已經確定補得上（存款、借錢或分期）", "想到可以問誰或怎麼付，但還不確定", "目前想不到辦法"]},
-"P04": {"q": "接下來四週，牠每天下午都要有人幫忙上廁所，但那時你在上班或上課。排得出人嗎？", "o": ["每天都排好了（包括自己調整時間）", "只排得到幾天", "目前找不到人"]},
-"S03": {"q": "健檢後，獸醫建議改變飲食、半年後回診。你會？"},
-"P05": {"q": "牠以前一下就跳上沙發，現在要猶豫很久。你會？", "o": ["放寵物樓梯，補充關節保健品", "牠要上下時就抱牠", "沒特別注意到"]},
-"H03": {"q": "下個月換工作，連續兩週都趕不上餵食時間。你會？", "o": ["已確定能調整時間或有人幫忙", "有備案，還有幾天要確認", "目前想不到辦法"]},
-"S05": {"q": "如果你明天要住院一週，這七天誰能照顧牠？（家人、朋友、付費保母都算）", "o": ["七天都有人了", "只確定幾天，其他還在找", "目前沒有人能照顧"]},
-"W01": {"q": "你養過或想養的寵物，食量和活動量跟你的生活合得來嗎？", "o": ["很合得來", "有點落差，但想得到辦法", "至少一項很吃力，想不到辦法"]},
-"J01": {"q": "養牠的花費跟你預期的比起來如何？（養過的人想最近一次）"},
-"S04": {"q": "照顧牠一段時間後（或想像一下），你的感受最接近哪一個？", "o": ["花錢花時間，但很值得", "有開心也有累，還在調整", "負擔很重，希望有人分擔"]},
-"S06": {"q": "如果有一天可能養不下去，你會先怎麼做？", "o": ["找親友或其他幫忙，繼續照顧", "透過可信任的管道找新飼主", "聯絡收容所或動保單位協助", "不知道可以找誰"]},
-"YI01": {"q": "過去半年，你認真想過把牠永久交給別人養嗎？（養不到半年，就從帶回家那天算起）"}
-}
-, DIMS = {"M02": "經濟與花費", "F01": "經濟與花費", "S02": "經濟與花費", "A04": "經濟與花費", "J01": "經濟與花費", "X05": "經濟與花費", "M03": "居住與外在環境", "O01": "居住與外在環境", "X08": "居住與外在環境", "M01": "時間與陪伴", "M05": "時間與陪伴", "C01": "時間與陪伴", "P04": "時間與陪伴", "M04": "家庭與支持系統", "S05": "家庭與支持系統", "S01": "照護能力與健康管理", "X06": "照護能力與健康管理", "E01": "照護能力與健康管理", "E02": "照護能力與健康管理", "D03": "照護能力與健康管理", "P01": "照護能力與健康管理", "P02": "照護能力與健康管理", "P03": "照護能力與健康管理", "P05": "照護能力與健康管理", "S03": "照護能力與健康管理", "X01": "飼養動機與態度", "X02": "飼養動機與態度", "X03": "飼養動機與態度", "X04": "飼養動機與態度", "T01": "飼養動機與態度", "X07": "飼養動機與態度", "X09": "飼養動機與態度", "X10": "飼養動機與態度", "W01": "飼養動機與態度", "H03": "生活變動與飼養壓力", "S04": "生活變動與飼養壓力", "S06": "轉養意向", "YI01": "轉養意向", "M02B": "經濟與花費", "F01B": "經濟與花費", "S02B": "照護能力與健康管理", "X08B": "居住與外在環境", "M04B": "家庭與支持系統"};
+const QEN = {"T01": {"q": "When you decided to get a pet, how did you decide?", "o": ["I first looked into its lifespan, costs and care", "I knew a bit and learned as I went", "It was cute, so I took it home"]}, "X01": {"q": "When choosing a pet, how much do looks (coat color, breed) matter to you?", "o": ["Not much; I look at personality and care needs first", "I consider them, but they're not the most important", "I only get a pet whose looks I like"]}, "X02C": {"q": "Adopting or buying: which do you lean toward?", "o": ["Adopting first", "Either is fine", "Mostly buying"]}, "X03C": {"q": "If you got a pet, where would you most likely get it?", "o": ["A shelter or rescue group", "A friend or someone I know", "A pet shop, breeder or online group"]}, "X10C": {"q": "Which do you think you should have ready before getting a pet? (Choose all that apply)", "o": ["All four", "Two or three", "One or none"]}, "X06C": {"q": "Do you think microchipping and registering a pet is necessary?", "o": ["Necessary", "Not sure", "Not necessary"]}, "S01C": {"q": "On its first night home, your pet keeps crying. What do you do?", "o": ["Comfort it", "Leave it alone until it settles", "Give it away (to a friend's home)"]}, "M03C": {"q": "Your landlord wants an extra pet cleaning fee to renew, or may ban pets. What do you do?", "o": ["Talk it over with the landlord, or move somewhere pets are allowed", "Put it off for now", "Painfully give the pet up (rehome it)"]}, "M01C": {"q": "You get off work at 9 p.m. and you're tired, but your pet wants to play. What do you do?", "o": ["Play with it for a bit", "Ask family or friends to look after it", "Rest now and play tomorrow"]}, "M05": {"q": "On your day off you want to sleep in, but your pet keeps bringing you toys. What do you do?", "o": ["Get up and play with it", "Pet it while half asleep", "Close the door and go back to sleep"]}, "C01C": {"q": "On a work or school day, how long can you give your pet your full attention? (Just being in the same room doesn't count)", "o": ["3 hours or more", "1 to 3 hours", "Less than 1 hour"]}, "M02B": {"q": "Money is tight this month, and your pet's favorite treats are on sale. What do you do?", "o": ["Skip it this time", "Buy just one or two cans", "Stock up on several cans"]}, "F01B": {"q": "When the pet food is running low, how do you usually restock?", "o": ["Buy ahead and keep some in stock", "Buy it when it's almost gone", "Only remember once it's all gone"]}, "E01C": {"q": "Do you think regular grooming (baths, trims) is necessary?", "o": ["Necessary", "Depends (on money, etc.)", "Not necessary"]}, "E02C": {"q": "Do you think fun activities like pet meetups are necessary for your pet?", "o": ["Necessary, and I'd make the time to go", "Depends (on time, money, etc.)", "Not necessary"]}, "D03C": {"q": "Do you think hiring a pet trainer or pet communicator is necessary?", "o": ["Necessary", "Depends (on money, etc.)", "Not necessary"]}, "O01C": {"q": "To prevent infectious pet diseases, what do you think is needed?", "o": ["Regular vaccines plus good everyday hygiene", "Good everyday hygiene is enough", "No special prevention is needed"]}, "M04B": {"q": "Friends invite you on a two-day weekend trip, and pets can't come. What do you do?", "o": ["Arrange care first, and skip the trip if I can't", "Look for someone a day or two before", "Leave food and water and let it stay home alone"]}, "X07C": {"q": "To you, a pet is most like…", "o": ["Family; I'll be there to the end", "A good companion in daily life", "A pet that cheers me up"]}, "X09C": {"q": "What do you think of giving up a pet because it's too much trouble?", "o": ["Completely unacceptable", "I understand, but I don't agree", "It depends"]}, "X05C": {"q": "Do you think you need pet insurance?", "o": ["I'd buy it if my pet needs it", "Not sure", "Not needed"]}, "P01C": {"q": "Do you think spaying or neutering a pet is necessary?", "o": ["Necessary", "Not sure", "Not necessary"]}, "P02C": {"q": "Your pet spits out its monthly preventive medicine every time. What do you do?", "o": ["Hide it in a treat, or ask the vet for another form", "Scold or punish it until it swallows", "If it won't take it, forget it"]}, "P03C": {"q": "Your pet's eye has looked odd since yesterday and isn't better, but you have work today. What do you do?", "o": ["Take the day off and bring it to the vet myself", "Go when I have time", "No need for a vet"]}, "A04C": {"q": "Your pet needs surgery today that costs NT$20,000, but you only have NT$6,000 left this month. What do you do?", "o": ["Save it no matter what", "Hold off for a while and see", "I can't afford it, so I give up on treatment"]}, "S03C": {"q": "When switching your pet's food, how do you decide?", "o": ["Follow the vet's advice", "Do my own research and read reviews", "Go with the clerk's pick or whatever is cheapest"]}, "P05C": {"q": "Your pet is getting old, with bad joints and a limp. What do you do?", "o": ["See a vet and follow treatment or rehab advice", "Buy supplements for it myself", "That's just old age; I don't do anything special"]}, "P04C": {"q": "After an illness, your pet needs someone with it every day for four weeks, while you have work or school. What do you do?", "o": ["Stay with it myself", "If I can't, I'll ask someone to care for it", "It doesn't need anyone around"]}, "S05C": {"q": "If you had to stay in the hospital for a week starting tomorrow, who would look after your pet?", "o": ["Family or friends", "A pet hotel or pet care service", "Leave it at home"]}, "W01": {"q": "Do your pet's appetite and activity level fit your lifestyle?", "o": ["They fit well", "There's some gap, but I can manage", "There's a big gap and I can't find a solution"]}, "J01": {"q": "How do the costs of keeping your pet compare with what you expected?", "o": ["About the same, or less", "More than expected, but affordable", "More than expected, often over budget"]}, "S04": {"q": "After caring for your pet for a while, which is closest to how you feel?", "o": ["It takes money and time, but it's worth it", "Some joy and some fatigue", "It's a heavy load; I wish someone could share it"]}, "S06C": {"q": "If one day you might not be able to keep your pet, what would you do first?", "o": ["Get help from family, friends or others and keep caring for it", "Find a trustworthy new owner or a shelter", "I wouldn't know who to turn to"]}, "YI01": {"q": "In the past six months, have you seriously thought about permanently giving your pet to someone else?", "o": ["Never", "I've thought about it, but haven't acted", "I'm already looking or arranging it", "Prefer not to say"]}};
+const SHORT = {}, DIMS = {"T01": "飼養動機與態度", "X01": "飼養動機與態度", "X02C": "飼養動機與態度", "X03C": "飼養動機與態度", "X10C": "飼養動機與態度", "X06C": "照護能力與健康管理", "S01C": "照護能力與健康管理", "M03C": "居住與外在環境", "M01C": "時間與陪伴", "M05": "時間與陪伴", "C01C": "時間與陪伴", "M02B": "經濟與花費", "F01B": "經濟與花費", "E01C": "照護能力與健康管理", "E02C": "照護能力與健康管理", "D03C": "照護能力與健康管理", "O01C": "居住與外在環境", "M04B": "家庭與支持系統", "X07C": "飼養動機與態度", "X09C": "飼養動機與態度", "X05C": "經濟與花費", "P01C": "照護能力與健康管理", "P02C": "照護能力與健康管理", "P03C": "照護能力與健康管理", "A04C": "經濟與花費", "S03C": "照護能力與健康管理", "P05C": "照護能力與健康管理", "P04C": "時間與陪伴", "S05C": "家庭與支持系統", "W01": "飼養動機與態度", "J01": "經濟與花費", "S04": "生活變動與飼養壓力", "S06C": "轉養意向", "YI01": "轉養意向"};
 const SHORT_Q = true;      // true：用精簡版題目（意思、選項順序和分數都不變）；false：用問卷原文
 
-const QDATA = {"order": {"1": "X04 X01 X02 X03 T01 X10 X06 S01", "2": "M03 M01 M05 C01 M02B F01B S02B E01 E02 D03", "3": "O01 X08B M04B X07 X09", "4": "X05 P01 P02 P03 A04 P04 S03 P05", "5": "H03 S05 W01 J01 S04 S06 YI01"}, "q": {"X04": {"q": "如果只能養一種寵物，你會怎麼決定？", "o": ["先查清楚壽命、花費和照顧方式", "選自己最喜歡的，邊養邊學", "看到哪隻可愛就養哪隻"], "owners_only": false}, "X01": {"q": "如果你要領養一隻貓，毛色對你的選擇有多大影響？", "o": ["沒有影響", "有喜好，但也會考慮其他毛色", "只考慮特定毛色"], "owners_only": false}, "X02": {"q": "你對「以領養代替購買」的看法是？", "o": ["一定會選擇領養", "會先考慮領養", "兩種都可以", "購買比較安心"], "owners_only": false}, "X03": {"q": "如果要養寵物，你最可能從哪裡帶牠回家？", "o": ["收容所或送養團體", "朋友或認識的人送養", "寵物店或繁殖場", "網路社團看到就去帶"], "owners_only": false}, "T01": {"q": "回想或想像你決定帶牠回家的時候，你的想法比較接近哪一個？", "o": ["想清楚了，要照顧牠十幾年", "有點期待也有點緊張，邊養邊學", "一時覺得可愛就帶回家，後來才開始煩惱"], "owners_only": false}, "X10": {"q": "養寵物之前要準備好錢、時間、住處和家人同意，你準備好幾項？", "o": ["四項都準備好了", "準備好兩、三項", "只準備好一項", "都還沒想過"], "owners_only": false}, "X06": {"q": "你覺得寵物植入晶片、做寵物登記重要嗎？", "o": ["非常重要，一定要做", "有空再去做", "不清楚這件事", "不太需要"], "owners_only": false}, "S01": {"q": "牠剛接回家的第一晚，因為環境陌生一直哭叫。你會？", "o": ["買安撫玩具或新的窩，陪牠到睡著", "開小燈坐在旁邊安撫", "戴耳塞自己先睡"], "owners_only": false}, "M03": {"q": "租約快到期，房東說續約要多收寵物清潔費，甚至可能不讓你養。你會？", "o": ["找可以養寵物的房子搬家", "跟房東商量加錢或多付押金", "還沒想好，先拖著"], "owners_only": false}, "M01": {"q": "假設你養狗。晚上九點才下班，你腰痠，牠已上過廁所，還想出門走走。今晚你會？", "o": ["慢慢走一小圈", "在家坐著陪牠玩", "今晚先休息，明天再走"], "owners_only": false}, "M05": {"q": "難得放假想睡晚一點，牠一直叼玩具來吵你。你會？", "o": ["先起來陪牠玩半小時", "邊看劇邊摸摸牠", "關上房門繼續睡"], "owners_only": false}, "C01": {"q": "以一般上班或上課日來算，你本人每天能花多久專心陪玩、互動或帶牠活動？單純待在同一房間不算。", "o": ["不到 1 小時", "1 小時至未滿 3 小時", "3 小時以上"], "owners_only": false}, "M02": {"q": "月底預算吃緊，主食還夠。牠愛吃的點心罐頭剛好特價，你會？", "o": ["多買幾罐，分幾週吃", "買兩罐就好", "這次先不買"], "owners_only": false}, "F01": {"q": "主食還夠一週，以下方式都來得及補貨。考慮空間和預算，你通常會怎麼買？", "o": ["買一包，付 300 元", "買三包優惠組，付 810 元", "和朋友合買優惠組，自己拿一包、付 270 元"], "owners_only": false}, "S02": {"q": "寵物展拿到一張月底到期的折價券，滿 500 元折 100 元。主食還夠，你會？", "o": ["購買原本想買的 500 元用品，付 400 元", "留下次補貨時再看能不能用", "送給最近要補貨的朋友"], "owners_only": false}, "E01": {"q": "假設你養狗。狗狗的毛已經很長了，但常去的美容師要三週後才有空。你會？", "o": ["先買護毛噴霧，每天幫牠梳毛", "自己修一下眼睛周圍的毛、清耳朵", "等到預約時間再說"], "owners_only": false}, "E02": {"q": "假設你養狗。朋友約去草地辦狗狗聚會，但你家狗狗看到大狗會躲在你腳邊發抖。你會？", "o": ["帶零食去，在旁邊陪牠慢慢適應", "先去看看，不行就先離開", "直接放進狗群裡讓牠習慣"], "owners_only": false}, "D03": {"q": "牠開始常常亂叫、亂尿尿或咬壞家具，你會怎麼處理？", "o": ["找獸醫或行為訓練師一起改善", "自己上網查方法，慢慢試", "不知道怎麼辦，只好罵牠或把牠關起來"], "owners_only": false}, "O01": {"q": "假設你養狗。新聞說最近有寵物傳染病在流行，公園的狗友也在討論。你會？", "o": ["先避開人多的地方，疫苗補齊", "出門回家都幫牠擦腳消毒", "照常出門，應該不會那麼剛好"], "owners_only": false}, "X08": {"q": "如果場地允許、也適合你養的動物，你會帶牠去寵物友善餐廳或景點嗎？", "o": ["常常", "偶爾", "很少", "不會"], "owners_only": false}, "M04": {"q": "週末想跟朋友出門兩天，家人沒空顧。對你最可行的安排是？", "o": ["訂寵物旅館", "請熟悉牠的朋友，確認對方能接手", "改成當天來回或取消，自己照顧"], "owners_only": false}, "X07": {"q": "對你來說，寵物比較像是什麼？", "o": ["家人，會陪牠到最後", "生活的好夥伴", "療癒心情的寵物", "一時興起的嘗試"], "owners_only": false}, "X09": {"q": "你怎麼看待「養了之後因為麻煩而棄養」這件事？", "o": ["完全不能接受", "可以理解但不認同", "要看情況", "沒有特別想法"], "owners_only": false}, "X05": {"q": "你目前對投保寵物保險的想法是？", "o": ["願意投保或已投保", "了解內容後再決定", "還不清楚寵物保險的內容", "目前不打算投保"], "owners_only": false}, "P01": {"q": "假設你養狗。獸醫說可以安排結紮了，但術後要戴頭套、限制活動，也要一筆費用。你會？", "o": ["找自己放假的時間排手術", "先買好頭套和營養品，再找時間", "想到術後要照顧，就先不做"], "owners_only": false}, "P02": {"q": "假設你養狗。每個月的心絲蟲藥，狗狗每次都吐出來不吃。你會？", "o": ["包在肉泥裡，或請診所幫忙餵", "換個時間再餵一次", "少吃一次應該沒關係"], "owners_only": false}, "P03": {"q": "假設你養狗。昨晚發現牠的眼睛異常，今天早上還沒好。你最可能怎麼安排？", "o": ["自己請假，今天帶牠看診", "先聯絡診所，依回覆安排就診", "目前無法安排就診，也還沒聯絡診所"], "owners_only": false}, "A04": {"q": "牠已到院，今天需要手術，費用 2 萬元。這個月還有 6,000 元可用，剩下的 14,000 元你最可能怎麼安排？", "o": ["已有確定可用的方式補足，例如備用金、已確認的借款或院方同意的分期", "想到可以詢問的親友或付款方式，但能否補足還待確認", "目前找不到可行的付款安排"], "owners_only": false}, "P04": {"q": "接下來四週，牠每天下午需要有人幫忙上廁所，剛好遇到你上班或上課。現在能排到什麼程度？", "o": ["每天都已有人能照顧，包括自己調整作息", "有些天能排到，還有空缺", "目前沒有可行的人手或排班方式"], "owners_only": false}, "S03": {"q": "健檢報告出來，獸醫建議調整飲食，半年後再回診追蹤。你會？", "o": ["換處方飼料，按時回診", "先吃保健品、讓牠多喝水", "數值只差一點，先不管"], "owners_only": false}, "P05": {"q": "牠以前一下就跳上沙發，現在跳之前會猶豫很久。你會？", "o": ["放寵物樓梯，再補充關節保健品", "牠要上下時就抱牠", "沒特別注意到"], "owners_only": false}, "H03": {"q": "假設下個月換工作，連續兩週都趕不上原本的餵食時間。你能怎麼安排？", "o": ["已確認能調整作息或有人接手，每天都接得上", "有備案，還有幾天需要確認", "目前想不到能涵蓋這兩週的做法"], "owners_only": false}, "S05": {"q": "如果明天要住院一週，這七天的照顧能安排到什麼程度？家人、朋友和付費代照都算。", "o": ["七天都能確認有人接手", "能確認部分天數，其餘仍在找人", "目前沒有能確認的代照安排"], "owners_only": false}, "W01": {"q": "想一想你養過或想養的寵物。牠的食量、活動量和你的生活合得來嗎？", "o": ["很合得來", "有些落差，但想得到調整方法", "至少一項很吃力，目前想不到做法"], "owners_only": false}, "J01": {"q": "照顧牠的花費跟原先預期相比如何？曾養過的人回想最近一次經驗。", "o": ["和預期差不多，或更少", "比預期多，仍能負擔", "比預期多，經常超出預算", "從未飼養，無實際經驗"], "owners_only": false}, "S04": {"q": "若回顧或想像自己照顧牠一段時間，你覺得哪一項最接近自己的感受？", "o": ["花錢又花時間，但很值得", "有開心也有累，還在調整", "目前感覺負擔重，希望有人分擔"], "owners_only": false}, "S06": {"q": "如果有一天你覺得自己可能無法繼續飼養，最可能先怎麼做？", "o": ["找親友或其他支援，設法繼續照顧", "透過可信任的管道安排合適的新飼主", "聯絡收容或動保單位，詢問安置協助", "目前不知道可以找誰"], "owners_only": false}, "YI01": {"q": "過去半年，你有沒有認真想過把目前飼養的寵物永久交給別人照顧？飼養未滿半年請回想自接手至今。", "o": ["從未想過", "想過，尚未詢問轉養管道", "已詢問管道或開始安排", "不想回答"], "owners_only": true}, "M02B": {"q": "這個月錢有點緊，牠愛吃的零食剛好特價，你會？", "o": ["這次先不買", "只買一兩罐", "多買幾罐囤著"], "owners_only": false}, "F01B": {"q": "飼料剩一週的量，你通常什麼時候補貨？", "o": ["現在就先訂好", "快吃完時再買", "吃完了才去買"], "owners_only": false}, "S02B": {"q": "寵物展的店員推薦一款新飼料，說比較好，你會？", "o": ["先查成分或問獸醫再決定", "買小包讓牠試試", "直接換掉原本的飼料"], "owners_only": false}, "X08B": {"q": "有適合的寵物友善餐廳或景點，你會帶牠去嗎？", "o": ["常常", "偶爾", "很少", "不會"], "owners_only": false}, "M04B": {"q": "朋友約你週末出遊兩天，不能帶寵物，你會？", "o": ["先安排好照顧才去，排不到就不去", "出發前一兩天才開始找人", "留夠飼料和水，讓牠自己在家"], "owners_only": false}}}, SCORES = {"M01": [0.0, 1.0, 2.0], "M02": [null, null, null], "M03": [0.0, 1.0, 2.0], "M04": [null, null, null], "M05": [0.0, 1.0, 2.0], "H03": [0.0, 1.0, 2.0], "X01": [0.0, 1.0, 2.0], "X02": [0.0, 0.67, 1.33, 2.0], "X03": [0.0, 0.67, 1.33, 2.0], "T01": [0.0, 1.0, 2.0], "S01": [0.0, 1.0, 2.0], "C01": [2.0, 1.0, 0.0], "X04": [0.0, 1.0, 2.0], "X05": [0.0, 0.67, 1.33, 2.0], "X06": [0.0, 0.67, 1.33, 2.0], "F01": [null, null, null], "S02": [null, null, null], "A04": [0.0, 1.0, 2.0], "E01": [0.0, 1.0, 2.0], "E02": [0.0, 1.0, 2.0], "D03": [0.0, 1.0, 2.0], "O01": [0.0, 1.0, 2.0], "X07": [0.0, 0.67, 1.33, 2.0], "X08": [null, null, null, null], "X09": [0.0, 0.67, 1.33, 2.0], "X10": [0.0, 0.67, 1.33, 2.0], "P01": [0.0, 1.0, 2.0], "P02": [0.0, 1.0, 2.0], "P03": [0.0, 1.0, 2.0], "P04": [0.0, 1.0, 2.0], "P05": [0.0, 1.0, 2.0], "S03": [0.0, 1.0, 2.0], "S06": [0.0, 0.67, 1.33, 2.0], "W01": [0.0, 1.0, 2.0], "S04": [0.0, 1.0, 2.0], "S05": [0.0, 1.0, 2.0], "J01": [0.0, 1.0, 2.0, null], "YI01": [0.0, 1.0, 2.0, null], "M02B": [0.0, 1.0, 2.0], "F01B": [0.0, 1.0, 2.0], "S02B": [0.0, 1.0, 2.0], "X08B": [0.0, 0.67, 1.33, 2.0], "M04B": [0.0, 1.0, 2.0]};
+const QDATA = {"order": {"1": "T01 X01 X02C X03C X10C X06C S01C", "2": "M03C M01C M05 C01C M02B F01B E01C E02C D03C", "3": "O01C M04B X07C X09C", "4": "X05C P01C P02C P03C A04C S03C P05C", "5": "P04C S05C W01 J01 S04 S06C YI01"}, "q": {"T01": {"q": "決定養寵物時，你是怎麼決定的？", "o": ["先查清楚壽命、花費和照顧方式", "有點了解，邊養邊學", "覺得可愛就帶回家"], "owners_only": false, "v3": true}, "X01": {"q": "挑寵物時，外表（毛色、品種）對你影響多大？", "o": ["不太影響，先看個性和照顧需求", "會考慮，但不是最重要", "外表喜歡才養"], "owners_only": false, "v3": true}, "X02C": {"q": "領養和購買，你比較傾向哪一種？", "o": ["領養優先", "兩種都可以", "購買為主"], "owners_only": false, "v3": true}, "X03C": {"q": "如果要養寵物，你最可能從哪裡帶回家？", "o": ["收容所、送養團體", "朋友、認識的人送養", "寵物店、繁殖場、網路社團"], "owners_only": false, "v3": true}, "X10C": {"q": "你認為養寵物前應該準備好哪些？（可複選：錢、時間、住處、家人同意）", "o": ["四項都要", "兩、三項", "一項或都不用"], "owners_only": false, "v3": true, "multi": true}, "X06C": {"q": "你覺得幫寵物植入晶片、做寵物登記有必要嗎？", "o": ["必要", "不確定", "不必要"], "owners_only": false, "v3": true, "show": [0, 2, 1]}, "S01C": {"q": "寵物剛到家的第一晚一直哭叫，你會？", "o": ["安撫牠", "不管牠（等牠自己好）", "送養牠（放到朋友家）"], "owners_only": false, "v3": true, "show": [0, 2, 1]}, "M03C": {"q": "房東說續約要加收寵物清潔費，甚至不准養，你會？", "o": ["與房東協調、搬到能養寵物的房子", "先拖著", "忍痛割愛（轉養）"], "owners_only": false, "v3": true}, "M01C": {"q": "晚上九點才下班，你很累，牠還想要你陪牠玩，你會？", "o": ["陪牠玩一下", "請親友照顧", "先休息，明天再陪"], "owners_only": false, "v3": true}, "M05": {"q": "放假想睡晚一點，牠一直叼玩具來吵你，你會？", "o": ["起來陪牠玩", "邊睡邊摸牠", "關上房門繼續睡"], "owners_only": false, "v3": true}, "C01C": {"q": "上班或上課的日子，你每天能專心陪牠多久？（只待在同一個房間不算）", "o": ["3 小時以上", "1 小時以上、不到 3 小時", "不到 1 小時"], "owners_only": false, "v3": true}, "M02B": {"q": "這個月錢有點緊，牠愛吃的零食剛好特價，你會？", "o": ["這次先不買", "只買一兩罐", "多買幾罐囤著"], "owners_only": false, "v3": true}, "F01B": {"q": "飼料快吃完時，你通常怎麼補貨？", "o": ["提前買好備著", "快吃完才去買", "吃完了才想到要買"], "owners_only": false, "v3": true}, "E01C": {"q": "你覺得定期幫寵物美容（洗澡、修毛）有必要嗎？", "o": ["必要", "視情況（金錢等）而定", "不必要"], "owners_only": false, "v3": true}, "E02C": {"q": "你覺得帶寵物參加寵物聚會這類娛樂活動有必要嗎？", "o": ["必要，願意花時間帶牠去", "視情況（時間、金錢等）而定", "不必要"], "owners_only": false, "v3": true}, "D03C": {"q": "你覺得請寵物訓練師、寵物溝通師有必要嗎？", "o": ["必要", "視情況（金錢等）而定", "不必要"], "owners_only": false, "v3": true}, "O01C": {"q": "為了預防寵物傳染病，你覺得需要做到哪些？", "o": ["定期打疫苗，平常也注重衛生", "平常注重衛生就好", "不需要特別預防"], "owners_only": false, "v3": true}, "M04B": {"q": "朋友約你週末出遊兩天，不能帶寵物，你會？", "o": ["先安排好照顧才去，排不到就不去", "出發前一兩天才找人", "留飼料和水，讓牠自己在家"], "owners_only": false, "v3": true}, "X07C": {"q": "對你來說，寵物比較像什麼？", "o": ["家人，會陪牠到最後", "生活中的好夥伴", "讓心情變好的寵物"], "owners_only": false, "v3": true}, "X09C": {"q": "你怎麼看「覺得麻煩就放棄寵物」？", "o": ["完全不能接受", "能理解，但不認同", "看情況"], "owners_only": false, "v3": true}, "X05C": {"q": "你覺得需要幫寵物買寵物保險嗎？", "o": ["寵物需要就買", "不確定", "不需要"], "owners_only": false, "v3": true}, "P01C": {"q": "你覺得幫寵物結紮有必要嗎？", "o": ["必要", "不確定", "非必要"], "owners_only": false, "v3": true}, "P02C": {"q": "每個月的預防藥，牠每次都吐出來，你會？", "o": ["包在肉泥裡、請診所換藥", "罵牠、處罰牠，逼牠吃下去", "不吃就算了"], "owners_only": false, "v3": true}, "P03C": {"q": "發現牠眼睛怪怪的，隔天還沒好，但你今天要上班，你會？", "o": ["專門請假，親自帶去看", "等有時間再去看", "不用看醫生啦"], "owners_only": false, "v3": true}, "A04C": {"q": "牠今天要動手術，要 2 萬元，你這個月只剩 6,000 元，你會？", "o": ["不管怎樣都要救", "先拖一陣子看看", "負擔不起，只好放棄治療"], "owners_only": false, "v3": true}, "S03C": {"q": "要幫寵物換飼料時，你會怎麼決定？", "o": ["聽獸醫的建議", "自己查資料、看評價", "店員推薦、哪個便宜就換"], "owners_only": false, "v3": true}, "P05C": {"q": "牠年紀大了，關節、膝蓋不好，走路一跛一跛的，你會？", "o": ["帶去看醫生，照建議治療、復健", "自己買保健品給牠吃", "老了本來就會這樣，不特別處理"], "owners_only": false, "v3": true}, "P04C": {"q": "牠生病後，接下來四週每天都需要有人在旁邊照顧，剛好遇到你上班或上課，你會？", "o": ["自己會陪", "沒時間也會請人照顧", "不需要人陪啦"], "owners_only": false, "v3": true}, "S05C": {"q": "如果你明天要住院一週，你會把牠交給誰照顧？", "o": ["家人、朋友", "動物旅館、寵物照顧機構", "放牠在家"], "owners_only": false, "v3": true}, "W01": {"q": "牠的食量和活動量，跟你的生活合得來嗎？", "o": ["很合得來", "有點落差，想得到辦法", "落差很大，想不到解決方法"], "owners_only": false, "v3": true}, "J01": {"q": "養牠的花費跟你預期的比起來如何？", "o": ["差不多，或更少", "比預期多，還負擔得起", "比預期多，常常超出預算"], "owners_only": false, "v3": true, "owners": "ever"}, "S04": {"q": "照顧牠一段時間後，你的感受最接近哪一個？", "o": ["花錢花時間，但很值得", "有開心也有累", "負擔很重，希望有人分擔"], "owners_only": false, "v3": true, "owners": "ever"}, "S06C": {"q": "如果有一天可能養不下去，你會先怎麼做？", "o": ["找親友或其他幫忙，繼續照顧", "找可信任的新飼主、收容所", "不知道可以找誰"], "owners_only": false, "v3": true}, "YI01": {"q": "過去半年，你認真想過把牠永久交給別人養嗎？", "o": ["從沒想過", "想過，但沒有行動", "已經在找、在安排", "不想回答"], "owners_only": true, "v3": true, "owners": "current"}}}, SCORES = {"T01": [0.0, 1.0, 2.0], "X01": [0.0, 1.0, 2.0], "X02C": [0.0, 1.0, 2.0], "X03C": [0.0, 1.0, 2.0], "X10C": [0.0, 1.0, 2.0], "X06C": [0.0, 1.0, 2.0], "S01C": [0.0, 1.0, 2.0], "M03C": [0.0, 1.0, 2.0], "M01C": [0.0, 1.0, 2.0], "M05": [0.0, 1.0, 2.0], "C01C": [0.0, 1.0, 2.0], "M02B": [0.0, 1.0, 2.0], "F01B": [0.0, 1.0, 2.0], "E01C": [0.0, 1.0, 2.0], "E02C": [0.0, 1.0, 2.0], "D03C": [0.0, 1.0, 2.0], "O01C": [0.0, 1.0, 2.0], "M04B": [0.0, 1.0, 2.0], "X07C": [0.0, 1.0, 2.0], "X09C": [0.0, 1.0, 2.0], "X05C": [0.0, 1.0, 2.0], "P01C": [0.0, 1.0, 2.0], "P02C": [0.0, 1.0, 2.0], "P03C": [0.0, 1.0, 2.0], "A04C": [0.0, 1.0, 2.0], "S03C": [0.0, 1.0, 2.0], "P05C": [0.0, 1.0, 2.0], "P04C": [0.0, 1.0, 2.0], "S05C": [0.0, 1.0, 2.0], "W01": [0.0, 1.0, 2.0], "J01": [0.0, 1.0, 2.0], "S04": [0.0, 1.0, 2.0], "S06C": [0.0, 1.0, 2.0], "YI01": [0.0, 1.0, 2.0, null]};
 let profile = {}; try { profile = JSON.parse(sessionStorage.getItem("petMonopolyProfile") || "{}"); } catch (e) { }
 if (!profile.exp) location.replace("profile.html");      // 一律先填個人資料（統計要用）
 const pet = getChosenPet();
@@ -556,9 +171,10 @@ const REWRITE = {
 function qText(code, text, isOpt, i) {
     if (EN) { const e = QEN[code]; let tx = isOpt ? e.o[i] : e.q; return tx.replace(/\{pet\}/g, PS).replace(/\{med\}/g, pet.type === "dog" ? "heartworm pill" : "preventive medicine"); }
     if (!NEUTRAL_PET) return petText(text, pet);
-    const rw = REWRITE[code];
+    const v3 = QDATA.q[code] && QDATA.q[code].v3;      // 第 3 版題目已經是定稿文字，不再套舊的改寫和縮短
+    const rw = !v3 && REWRITE[code];
     if (rw) { if (isOpt && rw.o) text = rw.o[i]; else if (!isOpt && rw.q) text = rw.q; }
-    const sh = SHORT_Q && SHORT[code];
+    const sh = !v3 && SHORT_Q && SHORT[code];
     if (sh) { if (isOpt && sh.o) text = sh.o[i]; else if (!isOpt && sh.q) text = sh.q; }
     text = text.replace("假設你養狗。", "").replace(/狗狗聚會/g, "寵物聚會").replace(/狗友/g, "其他飼主").replace(/狗群/g, "動物群");
     if (pet.type !== "dog") text = text.replace(/心絲蟲藥/g, "預防藥");
@@ -587,28 +203,30 @@ const CHAR = {
     monk: { name: "雲遊僧", ira: "monk", color: "#78716c", voice: 220 },
 };
 const WHO = {
-    X04: "detective", X01: "friend", X02: "detective", X03: "friend", T01: "detective", X10: "friend", X06: "vet", S01: "detective",
-    M03: "landlord", M01: "seals", M05: "friend", C01: "seals", M02B: "clerk", F01B: "seals", S02B: "clerk", E01: "clerk", E02: "friend", D03: "vet",
-    O01: "police", X08B: "seals", M04B: "friend", X07: "police", X09: "detective",
-    X05: "vet", P01: "vet", P02: "brain", P03: "vet", A04: "vet", P04: "friend", S03: "vet", P05: "brain",
-    H03: "monk", S05: "medusa", W01: "monk", J01: "clerk", S04: "medusa", S06: "monk", YI01: "medusa",
+    T01: "detective", X01: "friend", X02C: "detective", X03C: "friend", X10C: "detective", X06C: "vet", S01C: "friend",
+    M03C: "landlord", M01C: "seals", M05: "friend", C01C: "seals", M02B: "clerk", F01B: "seals", E01C: "clerk", E02C: "friend", D03C: "vet",
+    O01C: "police", M04B: "friend", X07C: "police", X09C: "detective",
+    X05C: "vet", P01C: "vet", P02C: "brain", P03C: "vet", A04C: "vet", S03C: "clerk", P05C: "brain",
+    P04C: "friend", S05C: "medusa", W01: "monk", J01: "clerk", S04: "medusa", S06C: "monk", YI01: "medusa",
 };
 // 在店裡、醫院裡問的題目（只是場景，不扣錢）
-const SCENE = { S02B: "shop", E01: "shop", X05: "vet", P01: "vet", A04: "vet" };
+const SCENE = { S03C: "shop", E01C: "shop", X05C: "vet", P01C: "vet", A04C: "vet" };
 // 不計分的題目遊戲裡不問（原本的 M02、F01、S02、X08、M04 已換成有計分的新版 M02B、F01B、S02B、X08B、M04B）
 const SKIP = new Set([]);
 // 小關卡前面問的題目（題目原本就在這一區，只是換到小關卡入口問）
-const PRE = new Set(["M05", "C01", "X07", "X09", "S03", "P05"]);
-const MINI_AT = { C01: ["M05", "C01"], X09: ["X07", "X09"], P05: ["S03", "P05"] };      // 到這一題的位置放小關卡，關卡裡問這幾題
-const CRY = new Set(["S01", "P03", "A04", "S05"]);           // 依劇情哭（不看答案）
+const PRE = new Set(["M05", "C01C", "X07C", "X09C", "S03C", "P05C"]);
+const MINI_AT = { C01C: ["M05", "C01C"], X09C: ["X07C", "X09C"], P05C: ["S03C", "P05C"] };      // 到這一題的位置放小關卡，關卡裡問這幾題
+const CRY = new Set(["S01C", "P03C", "A04C", "S05C"]);           // 依劇情哭（不看答案）
 const ORDER = [];
 [1, 2, 3, 4, 5].forEach(ch => QDATA.order[ch].split(" ").filter(code => !SKIP.has(code)).forEach((code, k) => {
     const d = QDATA.q[code];
-    ORDER.push({ code, zone: ch - 1, q: qText(code, d.q), o: d.o.map((x, i) => qText(code, x, true, i)), ownersOnly: d.owners_only,
+    ORDER.push({ code, zone: ch - 1, q: qText(code, d.q), o: d.o.map((x, i) => qText(code, x, true, i)), ownersOnly: d.owners || (d.owners_only ? "current" : null), show: d.show || null, multi: !!d.multi,
                  who: WHO[code], fork: !SCENE[code] && !PRE.has(code) && d.o.length <= 3 && k % 2 === 0 });
 }));
 const isOwner = profile.exp === "目前有飼養寵物";
-const TOTALQ = ORDER.filter(q => !(q.ownersOnly && !isOwner)).length;
+const everOwner = isOwner || profile.exp === "曾飼養、目前沒有";     // J01、S04 只問養過的人
+const hiddenQ = q => (q.ownersOnly === "current" && !isOwner) || (q.ownersOnly === "ever" && !everOwner);
+const TOTALQ = ORDER.filter(q => !hiddenQ(q)).length;
 
 // ---------- 圖片 ----------
 const ok = im => im && im.complete && im.naturalWidth;
@@ -822,7 +440,8 @@ let stun = 0, shake = 0, monGap = 560, zoneNow = -1, banner = null, endState = n
 const REC = { caught: 0, tapPerfect: 0, tapTotal: 0, jars: [] };
 let boost = 0, confetti = [];
 const session = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(36).slice(2);
-const alreadySubmitted = (() => { try { return localStorage.getItem("petgame_submitted_v1") === "1"; } catch (e) { return false; } })();
+const TEST = typeof PG_TEST !== "undefined" && PG_TEST;     // 研究人員測試模式：可以重複作答，資料標成「測試」
+const alreadySubmitted = !TEST && (() => { try { return localStorage.getItem("petgame_submitted_v1") === "1"; } catch (e) { return false; } })();
 let toastT = null; function toast(text, ms = 1600) { $("tip").textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $("tip").textContent = "", ms); }
 
 // ---------- 音效 ----------
@@ -837,16 +456,18 @@ const sfx = { meet: () => [523, 784].forEach((f, i) => tone(f, .1, "triangle", .
     bad: () => tone(160, .25, "sawtooth", .05, -60), whoosh: () => tone(800, .5, "triangle", .03, -600),
     door: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .22, "triangle", .05, 0, i * .12)), sad: () => [440, 392, 349].forEach((f, i) => tone(f, .25, "sine", .04, 0, i * .2)) };
 // 音樂鈕：沒在播的時候畫一槓
-let bgmStarted = false, bgmOn = true;
-const musicIcon = () => $("music").classList.toggle("off", !(bgmStarted && bgmOn));
-function startMusic() { BGM.start(); bgmStarted = true; musicIcon(); }
-$("music").onclick = () => { if (!bgmStarted) startMusic(); else { bgmOn = BGM.toggle(); musicIcon(); } };
+// 音樂預設開啟：一打開就試著播第 1 區的曲子，被瀏覽器擋住就在第一次碰畫面時開始；圖示只有填答者自己關掉才畫一槓
+const musicIcon = () => $("music").classList.toggle("off", !BGM.isOn());
+$("music").dataset.bgmBtn = "1";
+BGM.autoStart("zone0", musicIcon); musicIcon();
+function startMusic() { if (BGM.isOn()) BGM.start(); musicIcon(); }
+$("music").onclick = e => { e.stopPropagation(); if (BGM.isOn() && !BGM.isPlaying()) BGM.start(); else BGM.toggle(); setTimeout(musicIcon, 300); };
 
 // ---------- 存檔（送進資料庫；格式跟之前一樣） ----------
 function buildPayload(partial) {
-    return { game: GAME_NAME + (EN ? "-EN" : ""), session, times: TIMES, partial, petType: pet.type, pet: pet.label, playedAt: new Date().toISOString(), profile,
+    return { game: GAME_NAME + (EN ? "-EN" : "") + (TEST ? "-測試" : ""), session, times: TIMES, partial, petType: pet.type, pet: pet.label, playedAt: new Date().toISOString(), profile,
         initialBudget: profile.petBudget || 0, finalBudget: 0, totalSpent: 0, keptForSelf: 0, answers: { ...answers },
-        extra: { zone: zoneNow + 1, x10: X10_PICK, caught: REC.caught, taps: { perfect: REC.tapPerfect, total: REC.tapTotal }, jars: REC.jars, answerPins: ANSWER_PINS, neutralPet: NEUTRAL_PET, shortQ: SHORT_Q ? "2026-12-17" : null, landscape: LAND, lang: LANG,
+        extra: { qver: 3, zone: zoneNow + 1, x10c: X10_PICK, caught: REC.caught, taps: { perfect: REC.tapPerfect, total: REC.tapTotal }, jars: REC.jars, answerPins: ANSWER_PINS, neutralPet: NEUTRAL_PET, shortQ: SHORT_Q ? "2026-12-17" : null, landscape: LAND, lang: LANG,
                  readiness: endState ? endState.ready : null, exit: endState ? EXITS[endState.exit].name : null } };
 }
 let saveTimer = null;
@@ -886,9 +507,11 @@ function ask(q, onAnswer) {
     $("opts").innerHTML = ""; $("talk").classList.add("show"); sfx.meet();
     if (CRY.has(q.code)) { cryT = 420; sfx.sad(); }
     let done = false;
-    if (q.code === "X10") { typeText(L("養寵物前要準備好錢、時間、住處、家人同意。你已經準備好哪些？（可複選）", "Before getting a pet you need money, time, a place to live and your family's agreement. Which do you already have? (Choose all that apply)"), q.who, () => x10Multi(answer)); return; }
+    if (q.multi) { typeText(L("你認為養寵物前應該準備好哪些？（可複選）", "Which do you think you should have ready before getting a pet? (Choose all that apply)"), q.who, () => x10Multi(answer)); return; }
     typeText(q.q, q.who, () => {
-        $("opts").innerHTML = q.o.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${o}</span></button>`).join("");
+        // show：畫面上的選項順序（例如「必要、不必要、不確定」）；data-i 還是計分順序的位置
+        const idx = q.show || q.o.map((_, i) => i);
+        $("opts").innerHTML = idx.map((i, pos) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[pos]}</span><span>${q.o[i]}</span></button>`).join("");
         $("opts").querySelectorAll(".opt").forEach(b => b.onclick = () => {
             if (done) return; done = true;
             const i = +b.dataset.i; b.classList.add("on"); sfx.pick();
@@ -896,12 +519,12 @@ function ask(q, onAnswer) {
         });
     });
 }
-// X10 複選：勾了幾項決定答案（4 項 A、2～3 項 B、1 項 C、都還沒 D），分數跟原題一樣；勾了哪些另外存起來
+// X10C 複選：勾了幾項決定答案（4 項 A、2～3 項 B、0～1 項 C）；勾了哪些另外存在 extra.x10c
 function x10Multi(answer) {
     const picked = new Set(); let none = false, done = false;
     const draw = () => {
         $("opts").innerHTML = X10_ITEMS.map(([zh, en], i) => `<button class="opt${picked.has(i) ? " on" : ""}" data-i="${i}"><span class="k">${picked.has(i) ? "✓" : ""}</span><span>${L(zh, en)}</span></button>`).join("") +
-            `<button class="opt${none ? " on" : ""}" data-i="none"><span class="k">${none ? "✓" : ""}</span><span>${L("都還沒準備", "None yet")}</span></button>` +
+            `<button class="opt${none ? " on" : ""}" data-i="none"><span class="k">${none ? "✓" : ""}</span><span>${L("都不用特別準備", "None of these")}</span></button>` +
             `<button class="opt" id="x10ok" style="justify-content:center;background:${picked.size || none ? "#fde047" : "#e9dcc0"}"><b>${L("確定", "OK")}</b></button>`;
         $("opts").querySelectorAll(".opt[data-i]").forEach(b => b.onclick = () => {
             const k = b.dataset.i; sfx.pick();
@@ -910,7 +533,7 @@ function x10Multi(answer) {
         });
         $("x10ok").onclick = () => {
             if (done || (!picked.size && !none)) return; done = true;
-            const n = picked.size, i = n === 4 ? 0 : n >= 2 ? 1 : n === 1 ? 2 : 3;
+            const n = picked.size, i = n === 4 ? 0 : n >= 2 ? 1 : 2;
             X10_PICK = [...picked].map(j => X10_ITEMS[j][0]);
             setTimeout(() => { $("talk").classList.remove("show"); curWho = null; answer(i); }, 320);
         };
@@ -920,11 +543,11 @@ function x10Multi(answer) {
 function meet(e) {
     if (e.mini) { miniStart(e); return true; }
     const q = e.q;
-    if (q.ownersOnly && !isOwner) { answers[q.code] = "N"; e.done = true; return false; }
+    if (hiddenQ(q)) { answers[q.code] = "N"; e.done = true; return false; }
     curEnc = e; curScene = SCENE[q.code] || null; phase = "talk";
     ask(q, i => {
         answers[q.code] = "ABCD"[i]; e.done = true; qDone++;
-        if (q.fork) e.lane = i;
+        if (q.fork) e.lane = q.show ? q.show.indexOf(i) : i;     // 走畫面上那個字母的路
         curEnc = null; curScene = null; phase = "walk"; updateHud(); saveProgress();
     });
     return true;
@@ -1002,14 +625,14 @@ function jarDraw(st) {
 }
 // 小關卡：先看到瓶子，每回答一題抽一根針
 function miniStart(e) {
-    const qs = e.qs.filter(q => !(q.ownersOnly && !isOwner));
+    const qs = e.qs.filter(q => !hiddenQ(q));
     mini = jarMake("stack", qs.length);
     $("mgTitle").textContent = L("小關卡：答題抽針", "Mini-game: Answer to pull pins");
     $("mgSub").textContent = L("每回答一題，就會抽一根針，讓飼料掉進碗裡！", "Each answer pulls a pin to drop the food into the bowl!");
-    $("mgMsg").textContent = ""; $("mg").className = "show withq"; phase = "mini";
+    $("mgMsg").textContent = ""; $("mg").className = "show withq"; phase = "mini"; BGM.play("mini");
     let k = 0; const fracs = [];
     const next = () => {
-        if (k >= qs.length) { REC.jars.push(mini.balls.filter(b => b.inBowl).length); const got = mini.balls.filter(b => b.inBowl).length; $("mgMsg").textContent = L(`碗裡有 ${got} 顆飼料，${PN}吃得好開心！`, `${got} pieces made it to the bowl. ${PN} is eating happily!`); setTimeout(() => { $("mg").className = ""; mini = null; e.done = true; phase = "walk"; updateHud(); saveProgress(); }, 1600); return; }
+        if (k >= qs.length) { REC.jars.push(mini.balls.filter(b => b.inBowl).length); const got = mini.balls.filter(b => b.inBowl).length; $("mgMsg").textContent = L(`碗裡有 ${got} 顆飼料，${PN}吃得好開心！`, `${got} pieces made it to the bowl. ${PN} is eating happily!`); setTimeout(() => { $("mg").className = ""; mini = null; e.done = true; phase = "walk"; BGM.setMood(zoneNow); updateHud(); saveProgress(); }, 1600); return; }
         const q = qs[k++];
         ask(q, i => { answers[q.code] = "ABCD"[i]; qDone++; updateHud(); saveProgress(); const f = pinFrac(q.code, i); fracs.push(f); setTimeout(() => { jarPull(mini, f); setTimeout(next, 700); }, 250); });
     };
@@ -1203,7 +826,7 @@ function drawWorld(px, py, p) {
                 ctx.fillStyle = "#4a3424"; ctx.font = "900 20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ABCD"[l], x, y + 1); ctx.textBaseline = "alphabetic";
             }
         }
-        if (e.q && !(e.q.ownersOnly && !isOwner) && !SCENE[e.q.code]) {
+        if (e.q && !hiddenQ(e.q) && !SCENE[e.q.code]) {
             const y = g.y1 + (e.q.fork ? 30 : g.len * .5 - 40), x = g.x1 + (e.q.fork ? -150 : 78);
             if (Math.abs(y - py) < H) drawChar(ctx, e.q.who, x, y + 34, CHAR[e.q.who].px ? 92 : 100, e === curEnc && !!typer, e.q.fork);
         }
@@ -1365,7 +988,7 @@ function startExit() {
     const walk = setInterval(() => {
         const dx = tx - endState.x, dy = ty - endState.y, d = Math.hypot(dx, dy);
         if (d < 4) { clearInterval(walk); endState.arrived = true; sfx.door();
-            for (let k = 0; k < 90; k++) confetti.push({ x: tx + (Math.random() - .5) * 60, y: ty - 120, vx: (Math.random() - .5) * 9, vy: -4 - Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: ["#f43f5e", "#fde047", "#38bdf8", "#86efac", "#c084fc"][k % 5], sp: k % 3 === 0, k }); BGM.setMood(4); setTimeout(finish, 2200); return; }
+            for (let k = 0; k < 90; k++) confetti.push({ x: tx + (Math.random() - .5) * 60, y: ty - 120, vx: (Math.random() - .5) * 9, vy: -4 - Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: ["#f43f5e", "#fde047", "#38bdf8", "#86efac", "#c084fc"][k % 5], sp: k % 3 === 0, k }); BGM.jingle("end"); setTimeout(finish, 2200); return; }
         endState.x += dx / d * 3.2; endState.y += dy / d * 3.2;
     }, 16);
 }
@@ -1423,7 +1046,7 @@ function finish() {
         ${help}
         <p id="status" style="color:#a5a0c8;font-size:max(1.9cqh,12px)">${API_URL ? (alreadySubmitted ? L("你之前已經參加過了，這一次是挑戰模式，不會再送出資料。", "You've taken part before, so this is challenge mode and no data will be sent.") : L("結果傳送中…", "Sending your results…")) : L("這是試玩版，不會送出任何資料。", "This is a demo; no data will be sent.")}</p>
         <button class="btn" id="again">${L("再玩一次", "Play again")}</button><a class="btn ghost" href="index.html">${L("回首頁", "Home")}</a>
-        <div class="credit">${L("圖片來源", "Image credits")}：いらすとや、Kenney（CC0）、Pixel Frog「Pixel Adventure」（CC0）、itch.io「Free pack」${L("像素貓", "pixel cat")}、「Shiba dog emote set」${L("柴犬（免費版，非商業使用）", "shiba (free version, non-commercial use)")}</div>`;
+        <div class="credit">${L("圖片來源", "Image credits")}：いらすとや、Kenney（CC0）、Pixel Frog「Pixel Adventure」（CC0）、itch.io「Free pack」${L("像素貓", "pixel cat")}、「Shiba dog emote set」${L("柴犬（免費版，非商業使用）", "shiba (free version, non-commercial use)")}<br>${L("音樂", "Music")}：松浦洋介「A Mission Written in Shadows」、しゃろう「しゅわしゅわハニーレモン350ml」、Anonyment「Suddenly」、「Shamisen Rave」、「The Magic of Christmas」、「かけっこ競争」、「ちょっと楽しい」</div>`;
     drawPie();
     $("again").onclick = () => location.reload();
     const g = $("endpet").getContext("2d");
@@ -1431,7 +1054,7 @@ function finish() {
     if (API_URL && !alreadySubmitted) {
         clearTimeout(saveTimer);
         send(false).then(d => {
-            if (d && d.id) { try { localStorage.setItem("petgame_submitted_v1", "1"); } catch (e) { } $("status").textContent = L(`結果已送出（你是第 ${d.id} 位參與者），謝謝你的參與！`, `Results sent (you are participant #${d.id}). Thank you for taking part!`); }
+            if (d && d.id) { try { if (!TEST) localStorage.setItem("petgame_submitted_v1", "1"); } catch (e) { } $("status").textContent = L(`結果已送出（你是第 ${d.id} 位參與者），謝謝你的參與！`, `Results sent (you are participant #${d.id}). Thank you for taking part!`); }
             else $("status").textContent = L("結果送出失敗，請確認網路後按「再玩一次」前先截圖給研究人員。", "Sending failed. Please check your connection and take a screenshot for the researchers before pressing \"Play again\".");
         });
     }
@@ -1444,7 +1067,7 @@ function start() {
     const c = $("cover");
     c.className = "cover show";
     const Y = t => `<b style="color:#fde047">${t}</b>`;
-    c.innerHTML = `<small>${alreadySubmitted && API_URL ? L("挑戰模式（不會送出資料）", "Challenge mode (no data will be sent)") : L("地下迷宮", "Underground Maze")}</small><h1>${L(`${PN}的回家路`, `${PN}'s Way Home`)}</h1><canvas class="pet" id="startpet" width="160" height="160"></canvas>
+    c.innerHTML = `<small>${TEST ? L("測試模式（資料會標成「測試」）", "Test mode (data marked as test)") : alreadySubmitted && API_URL ? L("挑戰模式（不會送出資料）", "Challenge mode (no data will be sent)") : L("地下迷宮", "Underground Maze")}</small><h1>${L(`${PN}的回家路`, `${PN}'s Way Home`)}</h1><canvas class="pet" id="startpet" width="160" height="160"></canvas>
         <p>${L(`${PN}會自己往前走，遇到角色就停下來。<br>角色會問你一個問題，選一個最接近你的答案。`, `${PN} walks on its own and stops when it meets someone.<br>Each character asks you a question. Choose the answer closest to you.`)}</p>
         <p>${L(`路上有${Y("答題抽針")}小關卡：每回答一題，就抽掉一根針。<br>坐彈跳床、鞦韆、滑翔翼、熱氣球時，看到黃色按鈕就${Y("點一下畫面")}。`,
               `In the ${Y("pin-pull")} mini-games, each answer pulls out one pin.<br>On trampolines, swings, gliders and the balloon, ${Y("tap the screen")} when the yellow button appears.`)}</p>

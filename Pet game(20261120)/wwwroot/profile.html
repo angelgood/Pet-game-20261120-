@@ -201,6 +201,7 @@
         .q-block.missing .field-error { display: block; }
     </style>
     <script src="i18n.js"></script>
+    <script src="music.js"></script>
 </head>
 <body>
 
@@ -389,7 +390,7 @@
         </div>
 
         <div class="action-bar">
-            <button type="button" class="btn-back" onclick="location.href='index.html'">← 返回</button>
+            <button type="button" class="btn-back" onclick="location.href='cover.html'">← 返回</button>
             <button type="button" class="btn-next" onclick="submitSurveyForm()">下一步：選寵物 →</button>
         </div>
     </div>
@@ -503,5 +504,6 @@
 
                 recalcBudgetFromSalary();
     </script>
+<script>BGM.tapToStart("profile");   // 第一次點畫面就開始播這一頁的音樂</script>
 </body>
 </html>

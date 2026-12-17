@@ -4,7 +4,7 @@
 // ・只換「看得到的文字」；表單送出的值（value）維持中文，統計頁才不會亂掉
 // ・SHOW_LANG_SWITCH：指導老師看過英文翻譯前設 false，地球按鈕就不會出現
 // ======================================================================
-const SHOW_LANG_SWITCH = false;   // 指導老師看過英文翻譯後改成 true，首頁右上角就會出現地球按鈕
+const SHOW_LANG_SWITCH = true;
 const PG_LANG = (() => {
     try {
         const q = new URLSearchParams(location.search).get("lang");
@@ -13,6 +13,8 @@ const PG_LANG = (() => {
         return v === "en" && (SHOW_LANG_SWITCH || q === "en") ? "en" : "zh";
     } catch (e) { return "zh"; }
 })();
+// 研究人員測試模式：任何一頁網址加 ?test=1，之後整個流程都算測試（可以重複作答，資料標成「測試」）
+const PG_TEST = (() => { try { const q = new URLSearchParams(location.search).get("test"); if (q === "1") sessionStorage.setItem("petgame_test", "1"); if (q === "0") sessionStorage.removeItem("petgame_test"); return sessionStorage.getItem("petgame_test") === "1"; } catch (e) { return false; } })();
 const PG_EN = {
     // 首頁
     "START｜養寵人生闖關": "START | Pet Life Adventure", "搖尾巴的狗狗": "A dog wagging its tail", "幫幫我們～汪！": "Help us out~ Woof!",
@@ -20,7 +22,7 @@ const PG_EN = {
     "的同學！": "!", "我們": "We ", "運用 AI": "used AI", "做了這款小遊戲，想了解": " to make this little game to learn more about ", "寵物棄養": "pet abandonment",
     "的問題。": ".", "請花幾分鐘幫我們填一下": "Please take a few minutes to fill in our survey, ", "「寵物轉養與照顧中斷風險」": "\"Pet Rehoming and the Risk of Care Disruption\"",
     "問卷，謝謝！": ". Thank you!", "警察博美": "Officer Pom", "寵物們在公園散步": "Pets walking in the park",
-    "按 START 開始填問卷、玩遊戲": "Press START to begin the survey and the game",
+    "按 START 開始填問卷、玩遊戲": "Press START to begin the survey and the game", "點一下開始": "Tap to start", "有背景音樂，可隨時用右下角按鈕關掉": "Background music on; turn it off anytime with the button at the bottom right",
     // 個人資料
     "飼主調查勾選表單｜養寵人生闖關": "Owner Survey | Pet Life Adventure", "STEP 2 / 3　基本資料": "STEP 2 / 3  About you", "飼主基本資料": "About you",
     "請選擇最符合您目前狀況的選項。": "Please choose the options that best describe you now.",
