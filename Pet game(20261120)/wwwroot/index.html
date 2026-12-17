@@ -1,239 +1,95 @@
 ﻿<!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>START｜養寵人生闖關</title>
-    <meta name="claude:search" content="北科大土木與建築碩士班同學製作的養寵小遊戲，搭配「寵物轉養與照顧中斷風險」研究問卷。玩家帶著寵物闖過 8 關、回答養寵情境題，最後產生照顧中斷風險報告。">
     <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: radial-gradient(circle at top, #1f1147 0%, #090418 75%);
-            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            text-align: center;
-            padding: 20px;
-            overflow-x: hidden;
-        }
-
-        .arcade-frame {
-            width: 100%;
-            max-width: 520px;
-            padding: 36px 24px;
-            border: 4px solid #00f5d4;
-            border-radius: 24px;
-            background: rgba(15, 10, 40, 0.85);
-            box-shadow: 0 0 25px rgba(0, 245, 212, 0.45), inset 0 0 20px rgba(155, 93, 229, 0.35);
-        }
-
-        .tag-line {
-            display: inline-block;
-            font-size: 0.82rem;
-            letter-spacing: 2px;
-            color: #fee440;
-            border: 1.5px solid #fee440;
-            padding: 4px 14px;
-            border-radius: 999px;
-            margin-bottom: 18px;
-        }
-
-        .hero-icon {
-            font-size: 84px;
-            margin: 8px 0 14px 0;
-            filter: drop-shadow(0 0 14px rgba(254, 228, 64, 0.7));
-            animation: floatPet 2.2s ease-in-out infinite;
-        }
-
-        @keyframes floatPet {
-            0%, 100% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(-10px);
-            }
-        }
-
-        .main-title {
-            font-size: 2.1rem;
-            font-weight: 900;
-            margin: 0 0 8px 0;
-            background: linear-gradient(90deg, #00f5d4, #fee440, #f15bb5);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            letter-spacing: 2px;
-        }
-
-        .intro {
-            font-size: 1.02rem;
-            color: #e2e8f0;
-            margin: 6px 0 26px 0;
-            line-height: 1.85;
-            text-align: left;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1.5px solid rgba(0, 245, 212, 0.35);
-            border-radius: 16px;
-            padding: 16px 18px;
-        }
-
-        .intro b {
-            color: #fee440;
-        }
-
-        .dog-stage {
-            position: relative;
-            width: 260px;
-            height: 170px;
-            margin: 10px auto 4px auto;
-        }
-
-        .dog-stage canvas {
-            width: 260px;
-            height: 170px;
-            filter: drop-shadow(0 0 14px rgba(254, 228, 64, 0.35));
-        }
-
-        /* 狗狗舉的小牌子 */
-        .bubble {
-            position: absolute;
-            top: -14px;
-            right: -18px;
-            background: #fff;
-            color: #be185d;
-            font-weight: 900;
-            font-size: 0.95rem;
-            padding: 8px 12px;
-            border-radius: 14px;
-            box-shadow: 0 4px 0 #f15bb5;
-            animation: floatPet 2.2s ease-in-out infinite;
-        }
-
-        .bubble::after {
-            content: "";
-            position: absolute;
-            left: 18px;
-            bottom: -10px;
-            border: 6px solid transparent;
-            border-top: 8px solid #fff;
-        }
-
-        .start-btn {
-            display: inline-block;
-            width: 80%;
-            max-width: 280px;
-            padding: 18px 0;
-            font-size: 1.55rem;
-            font-weight: 900;
-            letter-spacing: 4px;
-            color: #090418;
-            background: #fee440;
-            border: 4px solid #fff;
-            border-radius: 16px;
-            cursor: pointer;
-            box-shadow: 0 8px 0 #b5179e, 0 0 25px rgba(254, 228, 64, 0.7);
-            transition: transform 0.12s;
-            animation: pulseBtn 1.5s infinite;
-        }
-
-        @keyframes pulseBtn {
-            0%, 100% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.04);
-            }
-        }
-
-        .start-btn:active {
-            transform: translateY(4px);
-            box-shadow: 0 4px 0 #b5179e;
-        }
-
-        .footer-hint {
-            margin-top: 26px;
-            font-size: 0.78rem;
-            color: #94a3b8;
-            letter-spacing: 1px;
-        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; min-height: 100%; background: #07060f; }
+        body { font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif; color: #f1f5f9; display: flex; justify-content: center; }
+        .wrap { width: 100%; max-width: 520px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 22px 18px 28px; position: relative; overflow: hidden;
+                background: radial-gradient(ellipse at 50% 30%, #1e1a3a 0%, #0b0918 60%, #07060f 100%); }
+        .tag { margin-top: 6px; padding: 6px 18px; border: 2px solid #fde047; border-radius: 99px; color: #fde047; font-weight: 900; letter-spacing: 3px; font-size: 13px; }
+        /* 封面舞台：跟遊戲一樣的像素寵物、插畫角色、小鎮地磚 */
+        .stage { position: relative; width: 100%; aspect-ratio: 4 / 3; margin-top: 14px; }
+        .stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+        h1 { margin: 6px 0 14px; font-size: clamp(34px, 9vw, 46px); font-weight: 900; letter-spacing: 4px; color: #fde047; text-shadow: 0 4px 0 #a16207, 0 0 24px rgba(253,224,71,.35); }
+        /* 對話框：跟遊戲裡動物森友會風格的框一樣 */
+        .say { position: relative; width: 100%; background: #fff8e7; color: #4a3424; border-radius: 26px; padding: 20px 22px 18px; box-shadow: 0 6px 0 #d9c7a3, 0 0 0 3px #e9dcc0 inset;
+               font-weight: 700; font-size: 17px; line-height: 1.85; }
+        .say b { color: #c2410c; }
+        .start { margin-top: 24px; border: 0; border-radius: 18px; padding: 16px 64px; font: inherit; font-size: 26px; font-weight: 900; letter-spacing: 6px; cursor: pointer;
+                 background: #fde047; color: #1e1b4b; box-shadow: 0 7px 0 #a16207; animation: bounce 1.6s ease-in-out infinite; }
+        .start:active { transform: translateY(5px); box-shadow: 0 2px 0 #a16207; animation: none; }
+        @keyframes bounce { 50% { transform: translateY(-4px); } }
+        .hint { margin-top: 14px; color: #a5a0c8; font-size: 14px; font-weight: 700; }
     </style>
+    <script src="i18n.js"></script>
 </head>
 <body>
-
-    <div class="arcade-frame">
-        <div class="tag-line">PET LIFE ADVENTURE</div>
-        <div class="dog-stage">
-            <canvas id="hero-dog" width="520" height="340" aria-label="搖尾巴的狗狗"></canvas>
-            <div class="bubble">幫幫我們～汪！</div>
-        </div>
-        <h1 class="main-title">養寵人生闖關</h1>
-        <div class="intro">
-            我們是<b>北科大土木與建築碩士班</b>的同學！<br>
-            為了讓大家更貼近養寵時的預算與生活變動情境，我們做了這款小遊戲，也想邀請大家幫忙填寫<b>「寵物轉養與照顧中斷風險」</b>研究問卷。<br>
-            花幾分鐘填寫就能幫我們大忙，謝謝大家！
-        </div>
-
-        <button class="start-btn" onclick="location.href='profile.html'">START</button>
-
-        <div class="footer-hint">按 START 開始填問卷、玩遊戲</div>
+<div class="wrap">
+    <div class="tag">PET LIFE ADVENTURE</div>
+    <div class="stage"><canvas id="cv" width="480" height="360" aria-label="寵物們在公園散步"></canvas></div>
+    <h1>養寵人生闖關</h1>
+    <div class="say">
+        我們是<b>國立臺北科技大學土木、建築系所</b>的同學！我們<b>運用 AI</b> 做了這款小遊戲，想了解<b>寵物棄養</b>的問題。請花幾分鐘幫我們填一下<b>「寵物轉養與照顧中斷風險」</b>問卷，謝謝！
     </div>
-
-    <script src="pets.js"></script>
-    <script>
-        // 首頁的狗狗：原地開心踏步、搖尾巴，旁邊冒愛心
-        (function () {
-            const cv = document.getElementById("hero-dog");
-            const ctx = cv.getContext("2d");
-            let t = 0;
-            const hearts = [];
-            function heart(x, y, s, a) {
-                ctx.save();
-                ctx.globalAlpha = a;
-                ctx.fillStyle = "#f15bb5";
-                ctx.beginPath();
-                ctx.arc(x - s / 2, y, s / 2, 0, Math.PI * 2);
-                ctx.arc(x + s / 2, y, s / 2, 0, Math.PI * 2);
-                ctx.moveTo(x - s, y + 1);
-                ctx.lineTo(x, y + s * 1.3);
-                ctx.lineTo(x + s, y + 1);
-                ctx.fill();
-                ctx.restore();
-            }
-            function frame() {
-                t++;
-                ctx.setTransform(2, 0, 0, 2, 0, 0);
-                ctx.clearRect(0, 0, 260, 170);
-                // 草地
-                ctx.fillStyle = "rgba(0, 245, 212, 0.25)";
-                ctx.beginPath();
-                ctx.ellipse(130, 152, 92, 12, 0, 0, Math.PI * 2);
-                ctx.fill();
-                // 愛心
-                if (t % 45 === 0) hearts.push({ x: 150 + Math.random() * 40, y: 80, life: 0 });
-                hearts.forEach(h => { h.life++; h.y -= 0.6; h.x += Math.sin(h.life / 8) * 0.4; });
-                while (hearts.length && hearts[0].life > 90) hearts.shift();
-                hearts.forEach(h => heart(h.x, h.y, 6, 1 - h.life / 90));
-                // 狗狗
-                ctx.save();
-                ctx.translate(128, 112 - Math.abs(Math.sin(t / 10)) * 4);
-                ctx.scale(2.6, 2.6);
-                drawPet(ctx, "dog", { walk: t * 0.25, moving: true, time: t });
-                ctx.restore();
-                requestAnimationFrame(frame);
-            }
-            frame();
-        })();
-    </script>
-
+    <button class="start" onclick="location.href='profile.html'">START</button>
+    <div class="hint">按 START 開始填問卷、玩遊戲</div>
+</div>
+<script>
+// 封面動畫：夜晚的公園，五隻像素寵物（跟遊戲裡同一套）走來走去，警察博美在旁邊揮手
+const cv = document.getElementById("cv"), g = cv.getContext("2d"), W = 480, H = 360;
+const img = s => { const i = new Image(); i.src = s; return i; };
+const ok = i => i.complete && i.naturalWidth;
+const PETS = ["dog", "cat", "rabbit", "mouse", "other"].map(n => img(`assets/px/${n}.png`));
+const CITY = img("assets/city.png"), POLICE = img("assets/ira/police-dog.png"), BONE = img("assets/ira/bone.png");
+const PX = 44, WALK = 1, DANCE = 4;
+const walkers = PETS.map((im, i) => ({ im, x: 40 + i * 95, dir: i % 2 ? -1 : 1, speed: .5 + i * .08, y: 318 + (i % 2) * 16 }));
+function tile(id, x, y, s = 3) { if (!ok(CITY)) return; g.imageSmoothingEnabled = false; g.drawImage(CITY, (id % 12) * 16, Math.floor(id / 12) * 16, 16, 16, x, y, 16 * s, 16 * s); }
+let t = 0;
+function frame() {
+    t++;
+    g.clearRect(0, 0, W, H);
+    // 星星
+    for (let k = 0; k < 40; k++) { const a = .3 + .5 * Math.abs(Math.sin(t / 40 + k)); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect((k * 97) % W, (k * 53) % 150, 2, 2); }
+    // 月亮
+    g.fillStyle = "#fef3c7"; g.beginPath(); g.arc(400, 60, 26, 0, 7); g.fill(); g.fillStyle = "#1e1a3a"; g.beginPath(); g.arc(412, 52, 24, 0, 7); g.fill();
+    // 草地和步道（Tiny City 地磚）
+    g.fillStyle = "#12351f"; g.fillRect(0, 200, W, H - 200);
+    for (let x = 0; x < W; x += 48) tile(44, x, 264);
+    for (let x = 0; x < W; x += 48) tile(44, x, 296);
+    // 樹、長椅、路燈
+    [[20, 150, 67, 79], [120, 150, 68, 80], [330, 150, 67, 79], [430, 150, 68, 80]].forEach(([x, y, a, b]) => { tile(a, x, y); tile(b, x, y + 48); });
+    tile(93, 196, 214); tile(94, 244, 214); tile(95, 292, 214); tile(86, 360, 200);
+    // 路燈的光
+    const gl = g.createRadialGradient(384, 214, 4, 384, 214, 120); gl.addColorStop(0, "rgba(253,224,71,.25)"); gl.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gl; g.fillRect(260, 100, 250, 250);
+    // 發光的骨頭
+    if (ok(BONE)) { const s = 1 + Math.sin(t / 10) * .08, w = 46 * s, h = w * BONE.naturalHeight / BONE.naturalWidth; g.imageSmoothingEnabled = true; g.drawImage(BONE, 60 - w / 2, 236 - h / 2, w, h); }
+    // 寵物走來走去（走到邊邊就轉頭）
+    walkers.forEach((p, i) => {
+        p.x += p.dir * p.speed; if (p.x < 30 || p.x > W - 30) p.dir *= -1;
+        if (!ok(p.im)) return;
+        const happy = Math.floor(t / 240 + i) % 5 === 0, row = happy ? DANCE : WALK, f = Math.floor(t / 5) % 8;
+        g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(p.x), p.y); if (p.dir < 0) g.scale(-1, 1);
+        g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(0, 2, 22, 5, 0, 0, 7); g.fill();
+        g.drawImage(p.im, f * PX, row * PX, PX, PX, -40, -76, 80, 80); g.restore();
+    });
+    // 警察博美：上下彈跳，旁邊冒對話泡泡
+    if (ok(POLICE)) {
+        const h = 120, w = h * POLICE.naturalWidth / POLICE.naturalHeight, dy = -Math.abs(Math.sin(t / 14)) * 8;
+        g.imageSmoothingEnabled = true; g.drawImage(POLICE, 300, 120 + dy, w, h);
+        const say = typeof PG_T === "function" ? PG_T("幫幫我們～汪！") : "幫幫我們～汪！";
+        g.font = "900 20px 'Microsoft JhengHei', sans-serif"; const bw = g.measureText(say).width + 40, bx = 310 - bw, by = 40 + dy * .5;
+        g.fillStyle = "#fff8e7"; g.strokeStyle = "#e9dcc0"; g.lineWidth = 3;
+        g.beginPath(); g.roundRect(bx, by, bw, 50, 20); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(290, by + 46); g.lineTo(312, by + 66); g.lineTo(270, by + 48); g.fill();
+        g.fillStyle = "#4a3424"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(say, bx + bw / 2, by + 26);
+    }
+    requestAnimationFrame(frame);
+}
+frame();
+</script>
 </body>
 </html>

@@ -155,6 +155,7 @@
             display: none;
         }
     </style>
+    <script src="i18n.js"></script>
 </head>
 <body>
 
@@ -175,7 +176,7 @@
     <script src="pets.js"></script>
     <script>
         // 選完寵物要去哪個遊戲：cards.html = 卡片冒險版；jump.html = 大富翁／闖關版
-        const NEXT_PAGE = "jump.html";
+        const NEXT_PAGE = "maze.html";   // 選完寵物進地下迷宮（要改回闖關版就改成 "jump.html"）
         {
             const order = ["dog", "cat", "rabbit", "mouse", "other"];
             let chosen = null;
@@ -202,7 +203,11 @@
                 document.getElementById("btn-next").disabled = false;
             }
 
-            // 預覽動畫：選到的那隻會走路
+            // 跟遊戲裡一樣的像素寵物（會動）；圖還沒載好時用畫的
+            const SHEETS = {};
+            ["dog", "cat", "rabbit", "mouse", "other"].forEach(k => { SHEETS[k] = new Image(); SHEETS[k].src = `assets/px/${k}.png`; });
+            const ROW = { idle: [0, 16], dance: [4, 8] };
+            // 預覽動畫：選到的那隻會跳舞
             let time = 0;
             function animate() {
                 time++;
@@ -211,12 +216,17 @@
                     ctx.clearRect(0, 0, cv.width, cv.height);
                     ctx.fillStyle = "#d9f0e3";
                     ctx.fillRect(0, 82, cv.width, 18);
-                    ctx.save();
-                    ctx.translate(75, 60);
-                    ctx.scale(1.4, 1.4);
-                    const moving = type === chosen;
-                    drawPet(ctx, type, { walk: time * 0.3, moving, time });
-                    ctx.restore();
+                    const moving = type === chosen, sh = SHEETS[type];
+                    if (sh && sh.complete && sh.naturalWidth) {
+                        const [row, n] = moving ? ROW.dance : ROW.idle, f = Math.floor(time / 60 * 12) % n;
+                        ctx.imageSmoothingEnabled = false; ctx.drawImage(sh, f * 44, row * 44, 44, 44, 75 - 52, 92 - 100, 104, 104);
+                    } else {
+                        ctx.save();
+                        ctx.translate(75, 60);
+                        ctx.scale(1.4, 1.4);
+                        drawPet(ctx, type, { walk: time * 0.3, moving, time });
+                        ctx.restore();
+                    }
                 });
                 requestAnimationFrame(animate);
             }

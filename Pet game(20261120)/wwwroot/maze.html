@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>毛孩地下迷宮</title>
+<style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: manipulation; }
+    body { font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif; color: #f1f5f9; user-select: none; -webkit-user-select: none; }
+    #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #screen { position: relative; container-type: size; overflow: hidden; background: #000; }
+    canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    /* 上方資訊：只有區域名稱、題目進度、小地圖 */
+    .hud { position: absolute; left: 3%; top: 1.5%; display: flex; flex-direction: column; gap: .8cqh; pointer-events: none; }
+    .chip { background: rgba(10,9,20,.85); border: 2px solid #3f3a5a; border-radius: 14px; padding: .7cqh 3cqw; font-weight: 900; font-size: max(2.6cqh, 16px); color: #f5f3ff; white-space: nowrap; }
+    .chip b { color: #fde047; }
+    #screen.land .chip { padding: .7cqh 1.6cqw; }
+    #mini { position: absolute; right: 3%; top: 1.5%; width: 15cqh; height: 15cqh; background: #000; border: 2px solid #3f3a5a; border-radius: 10px; }
+    #mini i { position: absolute; width: 1.6cqh; height: 1.6cqh; margin: -.8cqh 0 0 -.8cqh; border-radius: 50%; background: #ef4444; box-shadow: 0 0 1.2cqh #ef4444; }
+    .round { position: absolute; right: 3%; width: max(6cqh, 38px); height: max(6cqh, 38px); border-radius: 50%; border: 2px solid #3f3a5a; background: rgba(10,9,20,.85); color: #e9d5ff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+    .round svg { width: 55%; height: 55%; } .round .slash { display: none; } .round.off .slash { display: inline; } .round.off { opacity: .7; }
+    #music { top: calc(1.5% + 16.5cqh); } #full { top: calc(1.5% + 24cqh); }
+    #tip { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-weight: 900; font-size: max(3cqh, 18px); color: #fde68a; text-shadow: 0 2px 6px #000, 0 0 12px #000; pointer-events: none; }
+    #tap { position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%); display: none; pointer-events: none; font-weight: 900; font-size: max(4cqh, 24px); color: #1e1b4b;
+           background: #fde047; border-radius: 99px; padding: 1.2cqh 6cqw; box-shadow: 0 .7cqh 0 #a16207; white-space: nowrap; }
+    #tap.show { display: block; animation: pulse .5s infinite alternate; }
+    @keyframes pulse { to { transform: translate(-50%, -50%) scale(1.12); } }
+    .keypad { display: grid; grid-template-columns: repeat(3, max(9cqh, 54px)); gap: 1.2cqh; margin-top: 1cqh; }
+    .keypad button { height: max(7.5cqh, 46px); border: 0; border-radius: 14px; background: #fff8e7; color: #4a3424; font: inherit; font-size: max(3.2cqh, 20px); font-weight: 900; box-shadow: 0 .5cqh 0 #d9c7a3; cursor: pointer; }
+    .keypad button:active { transform: translateY(.4cqh); box-shadow: none; }
+    .code { display: flex; gap: 2cqw; margin: 1.4cqh 0; }
+    .code span { width: max(8cqh, 48px); height: max(10cqh, 60px); border-radius: 12px; background: #18142c; border: 3px solid #a78bfa; display: grid; place-items: center; font-size: max(5cqh, 30px); font-weight: 900; color: #fde047; }
+    .code span.hint { border-color: #fde047; }
+    #mg { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1cqh; background: rgba(5,4,12,.9); padding: 2cqh 3cqw; }
+    #mg.show { display: flex; animation: fade .3s; }
+    #mg h3 { margin: 0; color: #fde047; font-size: max(3.2cqh, 19px); } #mg p { margin: 0; color: #e9d5ff; font-weight: 800; font-size: max(2.3cqh, 14px); text-align: center; }
+    #mgc { height: min(70cqh, 150cqw); aspect-ratio: 3 / 4; border-radius: 18px; touch-action: none; }
+    #mgMsg { min-height: 1.6em; color: #fde68a !important; font-size: max(2.8cqh, 17px) !important; }
+    #mg.withq { justify-content: flex-start; padding-top: 2cqh; gap: .6cqh; } #mg.withq #mgc { height: min(50cqh, 95cqw); }
+    #shareS { top: calc(1.5% + 31.5cqh); z-index: 7; }
+    #sharebox { position: absolute; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.6); }
+    #sharebox.show { display: flex; }
+    .sb { background: #fff8e7; color: #4a3424; border-radius: 18px; padding: 2.4cqh 5cqw; display: flex; flex-direction: column; gap: 1.1cqh; min-width: 60%; font-size: max(2.3cqh, 15px); text-align: center; }
+    .sb a, .sb button { display: block; padding: 1.2cqh; border-radius: 12px; color: #fff; text-decoration: none; font: inherit; font-weight: 900; border: 0; cursor: pointer; }
+    .sb .x { background: #e9dcc0 !important; color: #4a3424; }
+    /* 對話框（動物森友會風格） */
+    #talk { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 3.5cqw 2.4cqh; transform: translateY(110%); transition: transform .3s cubic-bezier(.2,.9,.3,1.1); }
+    #screen.land #talk { left: 16%; right: 16%; }
+    #talk.show { transform: none; }
+    #talk:not(.show) .por { opacity: 0; }
+    .por { transition: opacity .2s; position: absolute; left: 4cqw; bottom: calc(100% - 4cqh); width: 24cqh; height: 24cqh; image-rendering: auto; pointer-events: none; }
+    .ac { position: relative; background: #fff8e7; color: #4a3424; border-radius: 4.5cqh; padding: 3cqh 5cqw 2.6cqh; box-shadow: 0 .6cqh 0 #d9c7a3, 0 0 0 3px #e9dcc0 inset; cursor: pointer; min-height: 13cqh; }
+    .tag { display: none; position: absolute; left: 26cqh; top: -2.4cqh; transform: rotate(-3deg); padding: .5cqh 3cqw; border-radius: 99px; font-weight: 900; font-size: max(2.3cqh, 15px); color: #fff; box-shadow: 0 .4cqh 0 rgba(0,0,0,.25); }
+    .say { font-weight: 800; font-size: max(2.75cqh, 17px); line-height: 1.55; min-height: 2.8em; }
+    .more { position: absolute; right: 4.5cqw; bottom: 1cqh; color: #f59e0b; font-size: 2.2cqh; animation: blink .8s infinite; display: none; }
+    .ac.done .more { display: block; }
+    @keyframes blink { 50% { transform: translateY(.5cqh); opacity: .4; } }
+    .opts { display: flex; flex-direction: column; gap: 1cqh; margin-top: 1.4cqh; }
+    .opt { display: flex; align-items: center; gap: 2.6cqw; width: 100%; text-align: left; background: #fff8e7; border: 0; border-radius: 99px; box-shadow: 0 .5cqh 0 #d9c7a3;
+           padding: 1.3cqh 4cqw; font: inherit; font-weight: 800; font-size: max(2.45cqh, 15px); line-height: 1.4; color: #4a3424; cursor: pointer; animation: up .3s both; }
+    .opt:nth-child(2) { animation-delay: .06s; } .opt:nth-child(3) { animation-delay: .12s; } .opt:nth-child(4) { animation-delay: .18s; }
+    @keyframes up { from { transform: translateY(1.2cqh); opacity: 0; } }
+    .opt .k { flex: none; width: max(4cqh, 26px); height: max(4cqh, 26px); border-radius: 50%; background: #e9dcc0; color: #4a3424; display: grid; place-items: center; font-weight: 900; font-size: max(2cqh, 13px); }
+    .opt:active, .opt.on { background: #fde68a; }
+    /* 全畫面卡片 */
+    .cover { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6%;
+             background: rgba(5,4,12,.95); z-index: 5; overflow-y: auto; }
+    .cover.show { display: flex; animation: fade .45s; }
+    .cover.scroll { justify-content: flex-start; }
+    .cover.clear { background: rgba(5,4,12,.72); }
+    @keyframes fade { from { opacity: 0; } }
+    .cover small { color: #a78bfa; font-weight: 900; letter-spacing: 3px; font-size: max(2cqh, 13px); }
+    .cover h1 { margin: 1cqh 0; font-size: max(4.4cqh, 26px); color: #fde047; text-shadow: 0 0 2cqh rgba(253,224,71,.35); }
+    .cover h2 { margin: 2cqh 0 .6cqh; font-size: max(2.7cqh, 17px); color: #e9d5ff; width: 100%; max-width: 640px; text-align: left; }
+    .cover p { margin: 0 0 1.2cqh; font-weight: 700; line-height: 1.7; color: #ddd6fe; font-size: max(2.4cqh, 15px); max-width: 640px; }
+    .cover canvas.pet { width: 20cqh; height: 20cqh; image-rendering: pixelated; flex: none; }
+    .cover canvas.map { width: min(70cqw, 46cqh); height: min(70cqw, 46cqh); image-rendering: pixelated; background: #1e1b2e; border-radius: 12px; border: 3px solid #3f3a5a; }
+    .count { font-size: max(6cqh, 36px); font-weight: 900; color: #fde047; }
+    .box { width: 100%; max-width: 640px; text-align: left; background: #18142c; border: 2px solid #3f3a5a; border-radius: 14px; padding: 1.2cqh 4cqw; margin: .6cqh 0; font-size: max(2.2cqh, 14px); line-height: 1.7; color: #ddd6fe; }
+    #screen.land .box { padding: 1.2cqh 2cqw; }
+    .box b { color: #fde047; }
+    .row { display: flex; justify-content: space-between; gap: 2cqw; font-weight: 800; }
+    .row span:last-child { color: #fde047; white-space: nowrap; }
+    .tiers { display: grid; grid-template-columns: 1fr; gap: .4cqh; }
+    .tiers div { display: flex; justify-content: space-between; padding: .4cqh 2cqw; border-radius: 8px; font-weight: 800; }
+    .tiers div.me { background: #4c1d95; color: #fff; }
+    .disclaimer { border-style: dashed; color: #a5a0c8; }
+    .piebox { display: flex; flex-wrap: wrap; align-items: center; gap: 3cqw; }
+    .piebox canvas { width: min(34cqh, 60cqw); height: min(34cqh, 60cqw); flex: none; }
+    #legend { flex: 1; min-width: 50%; } #legend .row span:last-child { color: #fde047; }
+    #legend i { display: inline-block; width: .9em; height: .9em; border-radius: 3px; margin-right: .5em; vertical-align: -1px; }
+    #legend .top { margin: 0 0 .6cqh; font-size: inherit; } #legend .note { margin: .8cqh 0 0; font-size: .85em; color: #a5a0c8; }
+    .credit { color: #77738f; font-size: max(1.6cqh, 11px); margin-top: 1.4cqh; }
+    .btn { margin-top: 1.6cqh; border: 0; border-radius: 14px; padding: 1.7cqh 9cqw; font: inherit; font-size: max(2.6cqh, 16px); font-weight: 900; cursor: pointer; background: #fde047; color: #1e1b4b;
+           box-shadow: 0 5px 0 #a16207; text-decoration: none; }
+    .btn.ghost { background: transparent; color: #ddd6fe; box-shadow: none; border: 2px solid #4c4380; padding: 1.2cqh 7cqw; font-size: max(2.2cqh, 14px); }
+    .btn:active { transform: translateY(4px); box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="screen">
+    <canvas id="cv" width="540" height="960"></canvas>
+    <div class="hud">
+        <div class="chip" id="zone">決定飼養</div>
+        <div class="chip"><span id="qlabel">題目</span> <b id="qn">0/38</b></div>
+    </div>
+    <div id="mini"><i id="dot"></i></div>
+    <button class="round off" id="music" title="背景音樂" aria-label="背景音樂開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+    <button class="round" id="full" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="round" id="shareS" title="分享" aria-label="分享" onclick="share()"><svg viewBox="0 0 24 24" fill="currentColor" style="width:50%;height:50%"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg></button>
+    <div id="tip"></div>
+    <div id="tap"></div>
+    <div id="talk"><canvas class="por" id="face" width="240" height="240"></canvas>
+        <div class="ac" id="acbox"><span class="tag" id="tag"></span><div class="say" id="say"></div><span class="more">▼</span></div>
+        <div class="opts" id="opts"></div></div>
+    <div id="mg"><h3 id="mgTitle"></h3><p id="mgSub"></p><canvas id="mgc" width="360" height="480"></canvas><p id="mgMsg"></p></div>
+    <div class="cover" id="cover"></div>
+    <div id="sharebox"></div>
+</div></div>
+<script>window.PG_NO_GLOBE = true;   // 遊戲中不能切換語言</script>
+<script src="i18n.js"></script>
+<script src="pets.js"></script>
+<script src="music.js"></script>
+<script>
+// ======================================================================
+// 毛孩地下迷宮（第二版）
+// ・寵物自己往前走：下水道 → 水管滑道 → 河邊游泳 → 公園（溜滑梯）→ 小鎮（滑翔翼）→ 城堡
+// ・遇到角色就停下來，角色直接講出題目（一句話、同一個顏色），選一個答案
+// ・公園、小鎮有「記路挑戰」：先看地圖 3 秒，到路口憑記憶選方向；走錯怪獸會靠近
+// ・怪獸只跟時間和記路走錯有關，不看答案；寵物依劇情哭，不看答案
+// ・最後依 38 題答案算「照顧準備度」，走到四扇門之一（事先不告訴玩家）
+// ======================================================================
+
+// ---------- 設定 ----------
+const API_URL = "https://fatfroghuihui.pythonanywhere.com/api/results";          // 正式版填 "https://fatfroghuihui.pythonanywhere.com/api/results"；試玩版留空，不送資料
+const NEUTRAL_PET = true;
+const ANSWER_PINS = true;    // true：小關卡的針依照答案抽（全部／一半／1/3）；false：每題都全抽，答案不影響遊戲    // true：題目的「狗狗」換成選的動物
+const GAME_NAME = "迷宮版";
+const LANG = typeof PG_LANG !== "undefined" ? PG_LANG : "zh", EN = LANG === "en", L = (zh, en) => EN ? en : zh;
+const QEN = {
+"X04": {
+"q": "If you could only keep one kind of pet, how would you decide?",
+"o": [
+"Research its lifespan, costs and care needs first",
+"Pick my favorite and learn as I go",
+"Take whichever one looks cutest"
+]
+},
+"X01": {
+"q": "If you were adopting a cat, how much would its coat color affect your choice?",
+"o": [
+"Not at all",
+"I have a preference, but I'd consider other colors",
+"I'd only consider certain colors"
+]
+},
+"X02": {
+"q": "What do you think of \"adopt, don't shop\"?",
+"o": [
+"I would definitely adopt",
+"I'd consider adopting first",
+"Either is fine",
+"Buying feels safer"
+]
+},
+"X03": {
+"q": "If you got a pet, where would you most likely bring it home from?",
+"o": [
+"A shelter or rescue group",
+"A friend or acquaintance rehoming one",
+"A pet shop or breeder",
+"Whatever I see on an online group"
+]
+},
+"T01": {
+"q": "Recall or imagine the moment you decided to bring it home. Which is closest to what you thought?",
+"o": [
+"I thought it through: I'll care for it for ten-plus years",
+"A bit excited and a bit nervous; I'll learn as I go",
+"It looked cute so I took it home, and only worried later"
+]
+},
+"X10": {
+"q": "Before getting a pet you need money, time, a place to live and your family's agreement. How many of these do you have ready?",
+"o": [
+"All four",
+"Two or three",
+"Only one",
+"I haven't thought about it"
+]
+},
+"X06": {
+"q": "Do you think microchipping and registering a pet is important?",
+"o": [
+"Very important; it must be done",
+"I'll do it when I have time",
+"I'm not sure what it is",
+"Not really necessary"
+]
+},
+"S01": {
+"q": "On its first night home, it keeps crying because everything is unfamiliar. What do you do?",
+"o": [
+"Buy a comfort toy or new bed and stay with it until it sleeps",
+"Turn on a small light and sit beside it to calm it",
+"Put in earplugs and go to sleep"
+]
+},
+"M03": {
+"q": "Your lease is about to end. The landlord says renewing will cost an extra pet cleaning fee, and may not allow pets at all. What do you do?",
+"o": [
+"Look for a pet-friendly place and move",
+"Negotiate with the landlord to pay more or a larger deposit",
+"Haven't decided; put it off for now"
+]
+},
+"M01": {
+"q": "You get off work at 9 p.m. with a sore back, and your {pet} is still full of energy and wants you to play. Tonight you will…",
+"o": [
+"Play with it for a little while",
+"Sit next to it and keep it company",
+"Rest tonight and play tomorrow"
+]
+},
+"M05": {
+"q": "It's your day off and you want to sleep in, but it keeps bringing you toys and bugging you. What do you do?",
+"o": [
+"Get up and play with it for half an hour",
+"Pet it while watching a show",
+"Close the door and go back to sleep"
+]
+},
+"C01": {
+"q": "On a typical work or school day, how long can you personally spend each day focused on playing, interacting or doing activities with it? Just being in the same room doesn't count.",
+"o": [
+"Less than 1 hour",
+"1 to under 3 hours",
+"3 hours or more"
+]
+},
+"M02": {
+"q": "Money is tight at the end of the month and there's still enough regular food. Its favorite canned treats are on sale. What do you do?",
+"o": [
+"Buy several cans and spread them over a few weeks",
+"Just buy two cans",
+"Skip it this time"
+]
+},
+"F01": {
+"q": "There's a week of regular food left, and any of these will arrive in time. Considering space and budget, how do you usually buy?",
+"o": [
+"Buy one bag for NT$300",
+"Buy a three-bag bundle for NT$810",
+"Split a bundle with a friend: take one bag, pay NT$270"
+]
+},
+"S02": {
+"q": "At a pet expo you got a coupon expiring at month's end: NT$100 off NT$500. There's still enough regular food. What do you do?",
+"o": [
+"Buy the NT$500 supplies I already wanted, paying NT$400",
+"Keep it and see if I can use it next time I restock",
+"Give it to a friend who needs to restock soon"
+]
+},
+"E01": {
+"q": "Your {pet}'s fur has grown very long, but the usual groomer isn't free for three weeks. What do you do?",
+"o": [
+"Buy a coat spray and brush it every day",
+"Trim the fur around its eyes and clean its ears myself",
+"Wait until the appointment"
+]
+},
+"E02": {
+"q": "A friend invites you to bring your {pet} to a pet meetup, but your {pet} hides at your feet and trembles around bigger animals. What do you do?",
+"o": [
+"Bring treats and stay beside it while it slowly adjusts",
+"Go and see; leave early if it doesn't work",
+"Put it straight into the group so it gets used to it"
+]
+},
+"D03": {
+"q": "It starts barking or crying a lot, peeing in the wrong places or chewing furniture. How do you handle it?",
+"o": [
+"Work on it with a vet or behavior trainer",
+"Look up methods online and try them slowly",
+"I don't know what to do, so I scold it or shut it in"
+]
+},
+"O01": {
+"q": "The news says a pet disease is spreading, and other owners are talking about it too. What do you do?",
+"o": [
+"Avoid crowded places and catch up on vaccines",
+"Wipe and disinfect its paws whenever we go out",
+"Go out as usual; it probably won't happen to us"
+]
+},
+"X08": {
+"q": "If the place allows it and it suits your pet, would you take it to pet-friendly restaurants or attractions?",
+"o": [
+"Often",
+"Sometimes",
+"Rarely",
+"Never"
+]
+},
+"M04": {
+"q": "You want to go away with friends for two days this weekend, and your family can't look after your pet. What's the most workable plan for you?",
+"o": [
+"Book a pet hotel",
+"Ask a friend it knows, and confirm they can take over",
+"Make it a day trip or cancel, and care for it myself"
+]
+},
+"X07": {
+"q": "To you, a pet is more like…",
+"o": [
+"Family; I'll be with it to the end",
+"A good companion in life",
+"A pet that lifts my mood",
+"Something I tried on a whim"
+]
+},
+"X09": {
+"q": "What do you think about giving up a pet because it became too much trouble?",
+"o": [
+"Completely unacceptable",
+"I understand it but don't agree",
+"It depends on the situation",
+"No particular opinion"
+]
+},
+"X05": {
+"q": "What do you currently think about pet insurance?",
+"o": [
+"I'm willing to buy it, or already have it",
+"I'll decide after learning what it covers",
+"I don't know much about pet insurance yet",
+"I don't plan to buy it for now"
+]
+},
+"P01": {
+"q": "The vet says it's time to spay or neuter. Afterwards it will need a cone and limited activity, and there's a fee. What do you do?",
+"o": [
+"Schedule the surgery on my days off",
+"Buy the cone and supplements first, then find a time",
+"The aftercare puts me off, so I'll skip it for now"
+]
+},
+"P02": {
+"q": "Every month your {pet} spits out its {med}. What do you do?",
+"o": [
+"Hide it in meat paste, or ask the clinic to give it",
+"Try again at a different time",
+"Missing one dose should be fine"
+]
+},
+"P03": {
+"q": "Last night you noticed something wrong with its eye, and it hasn't improved this morning. What are you most likely to do?",
+"o": [
+"Take the day off and bring it to the vet today",
+"Contact the clinic first and book a visit as advised",
+"I can't arrange a visit right now and haven't contacted a clinic yet"
+]
+},
+"A04": {
+"q": "It's at the hospital and needs surgery today, costing NT$20,000. You have NT$6,000 available this month. How would you most likely cover the remaining NT$14,000?",
+"o": [
+"I have a confirmed way to cover it, such as savings, a confirmed loan, or an installment plan the clinic agreed to",
+"I can think of relatives, friends or payment options to ask, but it's not confirmed yet",
+"I can't find any workable way to pay right now"
+]
+},
+"P04": {
+"q": "For the next four weeks it needs help going to the toilet every afternoon, exactly when you're at work or school. How much can you arrange now?",
+"o": [
+"Someone can care for it every day, including me adjusting my schedule",
+"Some days are covered, but there are gaps",
+"I have no workable helpers or schedule right now"
+]
+},
+"S03": {
+"q": "The checkup results are in. The vet suggests changing its diet and coming back in six months. What do you do?",
+"o": [
+"Switch to prescription food and go back on time",
+"Give it supplements and more water first",
+"The numbers are only slightly off, so leave it for now"
+]
+},
+"P05": {
+"q": "It used to jump onto the sofa easily, but now it hesitates for a long time before jumping. What do you do?",
+"o": [
+"Put out pet stairs and add joint supplements",
+"Lift it up and down whenever it needs",
+"I hadn't really noticed"
+]
+},
+"H03": {
+"q": "Suppose you change jobs next month and can't make the usual feeding times for two weeks in a row. How could you arrange it?",
+"o": [
+"I've confirmed I can adjust my schedule or someone can take over; every day is covered",
+"I have a backup plan; a few days still need confirming",
+"I can't think of a way to cover these two weeks right now"
+]
+},
+"S05": {
+"q": "If you had to stay in hospital for a week starting tomorrow, how well could you arrange care for those seven days? Family, friends and paid pet sitters all count.",
+"o": [
+"All seven days have someone confirmed",
+"Some days are confirmed; still looking for the rest",
+"I have no confirmed care arrangement right now"
+]
+},
+"W01": {
+"q": "Think about a pet you've had or would like to have. Do its appetite and activity level fit your lifestyle?",
+"o": [
+"They fit very well",
+"There's some mismatch, but I can think of ways to adjust",
+"At least one is very hard for me, and I can't think of a solution"
+]
+},
+"J01": {
+"q": "How does the cost of caring for it compare with what you expected? If you've had a pet, think of the most recent experience.",
+"o": [
+"About as expected, or less",
+"More than expected, but still affordable",
+"More than expected; often over budget",
+"Never had a pet; no real experience"
+]
+},
+"S04": {
+"q": "Looking back on, or imagining, caring for it for a while, which feeling is closest to yours?",
+"o": [
+"It costs money and time, but it's worth it",
+"Some joy and some tiredness; still adjusting",
+"It feels like a heavy burden; I wish someone could share it"
+]
+},
+"S06": {
+"q": "If one day you felt you might not be able to keep your pet, what would you most likely do first?",
+"o": [
+"Ask family, friends or other support to find a way to keep caring for it",
+"Find a suitable new owner through a trustworthy channel",
+"Contact a shelter or animal welfare agency for rehoming help",
+"I don't know who I could turn to right now"
+]
+},
+"YI01": {
+"q": "In the past six months, have you seriously considered permanently giving the pet you have now to someone else? If you've had it for less than six months, think back to when you got it.",
+"o": [
+"Never",
+"I've thought about it but haven't looked into rehoming options",
+"I've looked into options or started making arrangements",
+"Prefer not to answer"
+]
+},
+"M02B": {
+"q": "Money is a bit tight this month, and its favorite treats are on sale. What do you do?",
+"o": [
+"Skip it this time",
+"Buy just one or two cans",
+"Stock up on several cans"
+]
+},
+"F01B": {
+"q": "There's a week's worth of food left. When do you usually restock?",
+"o": [
+"Order now",
+"Buy when it's almost gone",
+"Buy only after it runs out"
+]
+},
+"S02B": {
+"q": "At a pet expo, a salesperson recommends a new food and says it's better. What do you do?",
+"o": [
+"Check the ingredients or ask a vet before deciding",
+"Buy a small bag for it to try",
+"Switch from its current food right away"
+]
+},
+"X08B": {
+"q": "If there's a suitable pet-friendly restaurant or attraction, would you take your pet there?",
+"o": [
+"Often",
+"Sometimes",
+"Rarely",
+"Never"
+]
+},
+"M04B": {
+"q": "Friends invite you on a two-day weekend trip, and pets aren't allowed. What do you do?",
+"o": [
+"Arrange care first; if I can't, I won't go",
+"Start looking for someone a day or two before leaving",
+"Leave enough food and water and let it stay home alone"
+]
+}
+};
+const SHORT = {
+"X01": {"q": "如果要領養一隻貓，毛色會影響你的選擇嗎？", "o": ["沒有影響", "有喜好，也會考慮其他毛色", "只考慮特定毛色"]},
+"T01": {"q": "決定帶牠回家時，你的想法比較像哪一個？", "o": ["想清楚了，會照顧牠十幾年", "有點期待也有點緊張，邊養邊學", "覺得可愛就帶回家，之後才煩惱"]},
+"X10": {"q": "養寵物要準備錢、時間、住處和家人同意，你準備好幾項？"},
+"S01": {"q": "牠剛到家的第一晚一直哭叫。你會？", "o": ["買安撫玩具或新窩，陪到牠睡著", "開小燈坐在旁邊安撫", "戴耳塞自己先睡"]},
+"M03": {"q": "房東說續約要加收寵物清潔費，甚至不准養。你會？", "o": ["找可以養寵物的房子搬家", "跟房東商量加錢或多付押金", "還沒想好，先拖著"]},
+"M01": {"q": "晚上九點才下班，你腰痠，{寵物}還想要你陪牠玩。你會？", "o": ["陪牠玩一下", "坐在旁邊陪牠", "先休息，明天再陪"]},
+"M05": {"q": "放假想睡晚一點，牠一直叼玩具來吵你。你會？"},
+"C01": {"q": "上班或上課的日子，你每天能專心陪牠多久？（只待在同一個房間不算）", "o": ["不到 1 小時", "1 小時以上、不到 3 小時", "3 小時以上"]},
+"E01": {"q": "{寵物}的毛太長了，美容師三週後才有空。你會？", "o": ["買護毛噴霧，每天幫牠梳毛", "自己修眼睛旁的毛、清耳朵", "等預約時間到再說"]},
+"E02": {"q": "寵物聚會上，{寵物}看到大隻的動物就躲著發抖。你會？", "o": ["帶零食，陪牠慢慢適應", "先去看看，不行就離開", "直接放進去讓牠習慣"]},
+"D03": {"q": "牠常常亂叫、亂尿尿或咬家具，你會？", "o": ["找獸醫或訓練師一起改善", "自己上網查方法，慢慢試", "不知道怎麼辦，只好罵牠或關起來"]},
+"O01": {"q": "最近有寵物傳染病在流行，你會？", "o": ["少去人多的地方，補打疫苗", "出門回家都幫牠擦腳消毒", "照常出門，應該不會那麼剛好"]},
+"P01": {"q": "可以結紮了，但術後要戴頭套、少活動，也要花錢。你會？", "o": ["排在自己放假時動手術", "先買好頭套和營養品，再排時間", "想到術後要照顧，先不做"]},
+"P02": {"q": "每個月的心絲蟲藥，{寵物}每次都吐出來。你會？", "o": ["包在肉泥裡，或請診所幫忙餵", "換個時間再餵一次", "少吃一次應該沒關係"]},
+"P03": {"q": "昨晚發現牠眼睛怪怪的，今天早上還沒好。你會？", "o": ["請假，今天帶牠看醫生", "先打給診所，照建議安排", "現在沒辦法帶去，也還沒聯絡診所"]},
+"A04": {"q": "牠今天要動手術，要 2 萬元，你這個月只剩 6,000 元。不夠的 14,000 元怎麼辦？", "o": ["已經確定補得上（存款、借錢或分期）", "想到可以問誰或怎麼付，但還不確定", "目前想不到辦法"]},
+"P04": {"q": "接下來四週，牠每天下午都要有人幫忙上廁所，但那時你在上班或上課。排得出人嗎？", "o": ["每天都排好了（包括自己調整時間）", "只排得到幾天", "目前找不到人"]},
+"S03": {"q": "健檢後，獸醫建議改變飲食、半年後回診。你會？"},
+"P05": {"q": "牠以前一下就跳上沙發，現在要猶豫很久。你會？", "o": ["放寵物樓梯，補充關節保健品", "牠要上下時就抱牠", "沒特別注意到"]},
+"H03": {"q": "下個月換工作，連續兩週都趕不上餵食時間。你會？", "o": ["已確定能調整時間或有人幫忙", "有備案，還有幾天要確認", "目前想不到辦法"]},
+"S05": {"q": "如果你明天要住院一週，這七天誰能照顧牠？（家人、朋友、付費保母都算）", "o": ["七天都有人了", "只確定幾天，其他還在找", "目前沒有人能照顧"]},
+"W01": {"q": "你養過或想養的寵物，食量和活動量跟你的生活合得來嗎？", "o": ["很合得來", "有點落差，但想得到辦法", "至少一項很吃力，想不到辦法"]},
+"J01": {"q": "養牠的花費跟你預期的比起來如何？（養過的人想最近一次）"},
+"S04": {"q": "照顧牠一段時間後（或想像一下），你的感受最接近哪一個？", "o": ["花錢花時間，但很值得", "有開心也有累，還在調整", "負擔很重，希望有人分擔"]},
+"S06": {"q": "如果有一天可能養不下去，你會先怎麼做？", "o": ["找親友或其他幫忙，繼續照顧", "透過可信任的管道找新飼主", "聯絡收容所或動保單位協助", "不知道可以找誰"]},
+"YI01": {"q": "過去半年，你認真想過把牠永久交給別人養嗎？（養不到半年，就從帶回家那天算起）"}
+}
+, DIMS = {"M02": "經濟與花費", "F01": "經濟與花費", "S02": "經濟與花費", "A04": "經濟與花費", "J01": "經濟與花費", "X05": "經濟與花費", "M03": "居住與外在環境", "O01": "居住與外在環境", "X08": "居住與外在環境", "M01": "時間與陪伴", "M05": "時間與陪伴", "C01": "時間與陪伴", "P04": "時間與陪伴", "M04": "家庭與支持系統", "S05": "家庭與支持系統", "S01": "照護能力與健康管理", "X06": "照護能力與健康管理", "E01": "照護能力與健康管理", "E02": "照護能力與健康管理", "D03": "照護能力與健康管理", "P01": "照護能力與健康管理", "P02": "照護能力與健康管理", "P03": "照護能力與健康管理", "P05": "照護能力與健康管理", "S03": "照護能力與健康管理", "X01": "飼養動機與態度", "X02": "飼養動機與態度", "X03": "飼養動機與態度", "X04": "飼養動機與態度", "T01": "飼養動機與態度", "X07": "飼養動機與態度", "X09": "飼養動機與態度", "X10": "飼養動機與態度", "W01": "飼養動機與態度", "H03": "生活變動與飼養壓力", "S04": "生活變動與飼養壓力", "S06": "轉養意向", "YI01": "轉養意向", "M02B": "經濟與花費", "F01B": "經濟與花費", "S02B": "照護能力與健康管理", "X08B": "居住與外在環境", "M04B": "家庭與支持系統"};
+const SHORT_Q = true;      // true：用精簡版題目（意思、選項順序和分數都不變）；false：用問卷原文
+
+const QDATA = {"order": {"1": "X04 X01 X02 X03 T01 X10 X06 S01", "2": "M03 M01 M05 C01 M02B F01B S02B E01 E02 D03", "3": "O01 X08B M04B X07 X09", "4": "X05 P01 P02 P03 A04 P04 S03 P05", "5": "H03 S05 W01 J01 S04 S06 YI01"}, "q": {"X04": {"q": "如果只能養一種寵物，你會怎麼決定？", "o": ["先查清楚壽命、花費和照顧方式", "選自己最喜歡的，邊養邊學", "看到哪隻可愛就養哪隻"], "owners_only": false}, "X01": {"q": "如果你要領養一隻貓，毛色對你的選擇有多大影響？", "o": ["沒有影響", "有喜好，但也會考慮其他毛色", "只考慮特定毛色"], "owners_only": false}, "X02": {"q": "你對「以領養代替購買」的看法是？", "o": ["一定會選擇領養", "會先考慮領養", "兩種都可以", "購買比較安心"], "owners_only": false}, "X03": {"q": "如果要養寵物，你最可能從哪裡帶牠回家？", "o": ["收容所或送養團體", "朋友或認識的人送養", "寵物店或繁殖場", "網路社團看到就去帶"], "owners_only": false}, "T01": {"q": "回想或想像你決定帶牠回家的時候，你的想法比較接近哪一個？", "o": ["想清楚了，要照顧牠十幾年", "有點期待也有點緊張，邊養邊學", "一時覺得可愛就帶回家，後來才開始煩惱"], "owners_only": false}, "X10": {"q": "養寵物之前要準備好錢、時間、住處和家人同意，你準備好幾項？", "o": ["四項都準備好了", "準備好兩、三項", "只準備好一項", "都還沒想過"], "owners_only": false}, "X06": {"q": "你覺得寵物植入晶片、做寵物登記重要嗎？", "o": ["非常重要，一定要做", "有空再去做", "不清楚這件事", "不太需要"], "owners_only": false}, "S01": {"q": "牠剛接回家的第一晚，因為環境陌生一直哭叫。你會？", "o": ["買安撫玩具或新的窩，陪牠到睡著", "開小燈坐在旁邊安撫", "戴耳塞自己先睡"], "owners_only": false}, "M03": {"q": "租約快到期，房東說續約要多收寵物清潔費，甚至可能不讓你養。你會？", "o": ["找可以養寵物的房子搬家", "跟房東商量加錢或多付押金", "還沒想好，先拖著"], "owners_only": false}, "M01": {"q": "假設你養狗。晚上九點才下班，你腰痠，牠已上過廁所，還想出門走走。今晚你會？", "o": ["慢慢走一小圈", "在家坐著陪牠玩", "今晚先休息，明天再走"], "owners_only": false}, "M05": {"q": "難得放假想睡晚一點，牠一直叼玩具來吵你。你會？", "o": ["先起來陪牠玩半小時", "邊看劇邊摸摸牠", "關上房門繼續睡"], "owners_only": false}, "C01": {"q": "以一般上班或上課日來算，你本人每天能花多久專心陪玩、互動或帶牠活動？單純待在同一房間不算。", "o": ["不到 1 小時", "1 小時至未滿 3 小時", "3 小時以上"], "owners_only": false}, "M02": {"q": "月底預算吃緊，主食還夠。牠愛吃的點心罐頭剛好特價，你會？", "o": ["多買幾罐，分幾週吃", "買兩罐就好", "這次先不買"], "owners_only": false}, "F01": {"q": "主食還夠一週，以下方式都來得及補貨。考慮空間和預算，你通常會怎麼買？", "o": ["買一包，付 300 元", "買三包優惠組，付 810 元", "和朋友合買優惠組，自己拿一包、付 270 元"], "owners_only": false}, "S02": {"q": "寵物展拿到一張月底到期的折價券，滿 500 元折 100 元。主食還夠，你會？", "o": ["購買原本想買的 500 元用品，付 400 元", "留下次補貨時再看能不能用", "送給最近要補貨的朋友"], "owners_only": false}, "E01": {"q": "假設你養狗。狗狗的毛已經很長了，但常去的美容師要三週後才有空。你會？", "o": ["先買護毛噴霧，每天幫牠梳毛", "自己修一下眼睛周圍的毛、清耳朵", "等到預約時間再說"], "owners_only": false}, "E02": {"q": "假設你養狗。朋友約去草地辦狗狗聚會，但你家狗狗看到大狗會躲在你腳邊發抖。你會？", "o": ["帶零食去，在旁邊陪牠慢慢適應", "先去看看，不行就先離開", "直接放進狗群裡讓牠習慣"], "owners_only": false}, "D03": {"q": "牠開始常常亂叫、亂尿尿或咬壞家具，你會怎麼處理？", "o": ["找獸醫或行為訓練師一起改善", "自己上網查方法，慢慢試", "不知道怎麼辦，只好罵牠或把牠關起來"], "owners_only": false}, "O01": {"q": "假設你養狗。新聞說最近有寵物傳染病在流行，公園的狗友也在討論。你會？", "o": ["先避開人多的地方，疫苗補齊", "出門回家都幫牠擦腳消毒", "照常出門，應該不會那麼剛好"], "owners_only": false}, "X08": {"q": "如果場地允許、也適合你養的動物，你會帶牠去寵物友善餐廳或景點嗎？", "o": ["常常", "偶爾", "很少", "不會"], "owners_only": false}, "M04": {"q": "週末想跟朋友出門兩天，家人沒空顧。對你最可行的安排是？", "o": ["訂寵物旅館", "請熟悉牠的朋友，確認對方能接手", "改成當天來回或取消，自己照顧"], "owners_only": false}, "X07": {"q": "對你來說，寵物比較像是什麼？", "o": ["家人，會陪牠到最後", "生活的好夥伴", "療癒心情的寵物", "一時興起的嘗試"], "owners_only": false}, "X09": {"q": "你怎麼看待「養了之後因為麻煩而棄養」這件事？", "o": ["完全不能接受", "可以理解但不認同", "要看情況", "沒有特別想法"], "owners_only": false}, "X05": {"q": "你目前對投保寵物保險的想法是？", "o": ["願意投保或已投保", "了解內容後再決定", "還不清楚寵物保險的內容", "目前不打算投保"], "owners_only": false}, "P01": {"q": "假設你養狗。獸醫說可以安排結紮了，但術後要戴頭套、限制活動，也要一筆費用。你會？", "o": ["找自己放假的時間排手術", "先買好頭套和營養品，再找時間", "想到術後要照顧，就先不做"], "owners_only": false}, "P02": {"q": "假設你養狗。每個月的心絲蟲藥，狗狗每次都吐出來不吃。你會？", "o": ["包在肉泥裡，或請診所幫忙餵", "換個時間再餵一次", "少吃一次應該沒關係"], "owners_only": false}, "P03": {"q": "假設你養狗。昨晚發現牠的眼睛異常，今天早上還沒好。你最可能怎麼安排？", "o": ["自己請假，今天帶牠看診", "先聯絡診所，依回覆安排就診", "目前無法安排就診，也還沒聯絡診所"], "owners_only": false}, "A04": {"q": "牠已到院，今天需要手術，費用 2 萬元。這個月還有 6,000 元可用，剩下的 14,000 元你最可能怎麼安排？", "o": ["已有確定可用的方式補足，例如備用金、已確認的借款或院方同意的分期", "想到可以詢問的親友或付款方式，但能否補足還待確認", "目前找不到可行的付款安排"], "owners_only": false}, "P04": {"q": "接下來四週，牠每天下午需要有人幫忙上廁所，剛好遇到你上班或上課。現在能排到什麼程度？", "o": ["每天都已有人能照顧，包括自己調整作息", "有些天能排到，還有空缺", "目前沒有可行的人手或排班方式"], "owners_only": false}, "S03": {"q": "健檢報告出來，獸醫建議調整飲食，半年後再回診追蹤。你會？", "o": ["換處方飼料，按時回診", "先吃保健品、讓牠多喝水", "數值只差一點，先不管"], "owners_only": false}, "P05": {"q": "牠以前一下就跳上沙發，現在跳之前會猶豫很久。你會？", "o": ["放寵物樓梯，再補充關節保健品", "牠要上下時就抱牠", "沒特別注意到"], "owners_only": false}, "H03": {"q": "假設下個月換工作，連續兩週都趕不上原本的餵食時間。你能怎麼安排？", "o": ["已確認能調整作息或有人接手，每天都接得上", "有備案，還有幾天需要確認", "目前想不到能涵蓋這兩週的做法"], "owners_only": false}, "S05": {"q": "如果明天要住院一週，這七天的照顧能安排到什麼程度？家人、朋友和付費代照都算。", "o": ["七天都能確認有人接手", "能確認部分天數，其餘仍在找人", "目前沒有能確認的代照安排"], "owners_only": false}, "W01": {"q": "想一想你養過或想養的寵物。牠的食量、活動量和你的生活合得來嗎？", "o": ["很合得來", "有些落差，但想得到調整方法", "至少一項很吃力，目前想不到做法"], "owners_only": false}, "J01": {"q": "照顧牠的花費跟原先預期相比如何？曾養過的人回想最近一次經驗。", "o": ["和預期差不多，或更少", "比預期多，仍能負擔", "比預期多，經常超出預算", "從未飼養，無實際經驗"], "owners_only": false}, "S04": {"q": "若回顧或想像自己照顧牠一段時間，你覺得哪一項最接近自己的感受？", "o": ["花錢又花時間，但很值得", "有開心也有累，還在調整", "目前感覺負擔重，希望有人分擔"], "owners_only": false}, "S06": {"q": "如果有一天你覺得自己可能無法繼續飼養，最可能先怎麼做？", "o": ["找親友或其他支援，設法繼續照顧", "透過可信任的管道安排合適的新飼主", "聯絡收容或動保單位，詢問安置協助", "目前不知道可以找誰"], "owners_only": false}, "YI01": {"q": "過去半年，你有沒有認真想過把目前飼養的寵物永久交給別人照顧？飼養未滿半年請回想自接手至今。", "o": ["從未想過", "想過，尚未詢問轉養管道", "已詢問管道或開始安排", "不想回答"], "owners_only": true}, "M02B": {"q": "這個月錢有點緊，牠愛吃的零食剛好特價，你會？", "o": ["這次先不買", "只買一兩罐", "多買幾罐囤著"], "owners_only": false}, "F01B": {"q": "飼料剩一週的量，你通常什麼時候補貨？", "o": ["現在就先訂好", "快吃完時再買", "吃完了才去買"], "owners_only": false}, "S02B": {"q": "寵物展的店員推薦一款新飼料，說比較好，你會？", "o": ["先查成分或問獸醫再決定", "買小包讓牠試試", "直接換掉原本的飼料"], "owners_only": false}, "X08B": {"q": "有適合的寵物友善餐廳或景點，你會帶牠去嗎？", "o": ["常常", "偶爾", "很少", "不會"], "owners_only": false}, "M04B": {"q": "朋友約你週末出遊兩天，不能帶寵物，你會？", "o": ["先安排好照顧才去，排不到就不去", "出發前一兩天才開始找人", "留夠飼料和水，讓牠自己在家"], "owners_only": false}}}, SCORES = {"M01": [0.0, 1.0, 2.0], "M02": [null, null, null], "M03": [0.0, 1.0, 2.0], "M04": [null, null, null], "M05": [0.0, 1.0, 2.0], "H03": [0.0, 1.0, 2.0], "X01": [0.0, 1.0, 2.0], "X02": [0.0, 0.67, 1.33, 2.0], "X03": [0.0, 0.67, 1.33, 2.0], "T01": [0.0, 1.0, 2.0], "S01": [0.0, 1.0, 2.0], "C01": [2.0, 1.0, 0.0], "X04": [0.0, 1.0, 2.0], "X05": [0.0, 0.67, 1.33, 2.0], "X06": [0.0, 0.67, 1.33, 2.0], "F01": [null, null, null], "S02": [null, null, null], "A04": [0.0, 1.0, 2.0], "E01": [0.0, 1.0, 2.0], "E02": [0.0, 1.0, 2.0], "D03": [0.0, 1.0, 2.0], "O01": [0.0, 1.0, 2.0], "X07": [0.0, 0.67, 1.33, 2.0], "X08": [null, null, null, null], "X09": [0.0, 0.67, 1.33, 2.0], "X10": [0.0, 0.67, 1.33, 2.0], "P01": [0.0, 1.0, 2.0], "P02": [0.0, 1.0, 2.0], "P03": [0.0, 1.0, 2.0], "P04": [0.0, 1.0, 2.0], "P05": [0.0, 1.0, 2.0], "S03": [0.0, 1.0, 2.0], "S06": [0.0, 0.67, 1.33, 2.0], "W01": [0.0, 1.0, 2.0], "S04": [0.0, 1.0, 2.0], "S05": [0.0, 1.0, 2.0], "J01": [0.0, 1.0, 2.0, null], "YI01": [0.0, 1.0, 2.0, null], "M02B": [0.0, 1.0, 2.0], "F01B": [0.0, 1.0, 2.0], "S02B": [0.0, 1.0, 2.0], "X08B": [0.0, 0.67, 1.33, 2.0], "M04B": [0.0, 1.0, 2.0]};
+let profile = {}; try { profile = JSON.parse(sessionStorage.getItem("petMonopolyProfile") || "{}"); } catch (e) { }
+if (!profile.exp) location.replace("profile.html");      // 一律先填個人資料（統計要用）
+const pet = getChosenPet();
+const PN = EN ? ({ dog: "Puppy", cat: "Kitty", rabbit: "Bunny", mouse: "Mousie", other: "Furball" })[pet.type] : pet.name;
+const PS = ({ dog: "dog", cat: "cat", rabbit: "bunny", mouse: "mouse", other: "pet" })[pet.type];
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W = 540, H = 960, LAND = false;
+function layout() {
+    LAND = innerWidth > innerHeight * 1.1;
+    const ar = LAND ? 16 / 9 : 9 / 16;
+    let h = innerHeight, w = h * ar; if (w > innerWidth) { w = innerWidth; h = w / ar; }
+    const sc = $("screen"); sc.style.width = w + "px"; sc.style.height = h + "px"; sc.classList.toggle("land", LAND);
+    W = LAND ? 960 : 540; H = LAND ? 540 : 960; cv.width = W; cv.height = H;
+}
+layout(); addEventListener("resize", layout);
+$("full").onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || (() => { })).call(d.documentElement); };
+
+// ---------- 題目文字（題目不改，只把「狗狗」換成選的動物） ----------
+const REWRITE = {
+    M01: { q: "晚上九點才下班，你腰痠，{寵物}還很有精神，想要你陪牠玩。今晚你會？", o: ["陪牠玩一小段時間", "坐在旁邊陪著牠", "今晚先休息，明天再陪牠"] },
+    E02: { q: "朋友約你帶{寵物}去參加寵物聚會，但{寵物}看到體型比較大的動物，會躲在你腳邊發抖。你會？", o: ["帶零食去，在旁邊陪牠慢慢適應", "先去看看，不行就先離開", "直接放進動物群裡讓牠習慣"] },
+    O01: { q: "新聞說最近有寵物傳染病在流行，其他飼主也在討論。你會？" },
+};
+function qText(code, text, isOpt, i) {
+    if (EN) { const e = QEN[code]; let tx = isOpt ? e.o[i] : e.q; return tx.replace(/\{pet\}/g, PS).replace(/\{med\}/g, pet.type === "dog" ? "heartworm pill" : "preventive medicine"); }
+    if (!NEUTRAL_PET) return petText(text, pet);
+    const rw = REWRITE[code];
+    if (rw) { if (isOpt && rw.o) text = rw.o[i]; else if (!isOpt && rw.q) text = rw.q; }
+    const sh = SHORT_Q && SHORT[code];
+    if (sh) { if (isOpt && sh.o) text = sh.o[i]; else if (!isOpt && sh.q) text = sh.q; }
+    text = text.replace("假設你養狗。", "").replace(/狗狗聚會/g, "寵物聚會").replace(/狗友/g, "其他飼主").replace(/狗群/g, "動物群");
+    if (pet.type !== "dog") text = text.replace(/心絲蟲藥/g, "預防藥");
+    return text.replace(/\{寵物\}/g, PN).replace(/狗狗/g, PN).replace(/養狗/g, "養" + pet.short).replace(/顧狗/g, "顧" + pet.short);
+}
+
+// ---------- 區域 ----------
+const ZONES = [
+    { name: L("決定飼養", "Deciding to Adopt"), sub: L("下水道", "Sewers"), light: "#fbbf24", bg: "#0b0806" },
+    { name: L("日常照顧", "Daily Care"), sub: L("河邊", "Riverside"), light: "#7dd3fc", bg: "#0c2416" },
+    { name: L("外出與想法", "Outings and Views"), sub: L("公園", "The Park"), light: "#bbf7d0", bg: "#12351f" },
+    { name: L("醫療與健康", "Health and Vet Care"), sub: L("小鎮", "The Town"), light: "#bae6fd", bg: "#161926" },
+    { name: L("生活變動與未來", "Life Changes and the Future"), sub: L("城堡", "The Castle"), light: "#e9d5ff", bg: "#120e1c" },
+];
+// 出題角色：px＝Kenney 小人（會走路、點頭、搖頭、講話）；ira＝插畫角色（呼吸、彈跳、講話時一壓一彈）
+const CHAR = {
+    landlord: { name: "房東", px: "h-female-d", color: "#a855f7", voice: 330 },
+    vet: { name: "獸醫", px: "h-female-b", color: "#10b981", voice: 520 },
+    clerk: { name: "店員", px: "h-male-c", color: "#3b82f6", voice: 300 },
+    friend: { name: "朋友", px: "h-male-a", color: "#22c55e", voice: 380 },
+    detective: { name: "偵探", ira: "detective", color: "#b45309", voice: 260 },
+    seals: { name: "海豹鄰居", ira: "seals", color: "#475569", voice: 440 },
+    police: { name: "警察博美", ira: "police-dog", color: "#1d4ed8", voice: 620 },
+    brain: { name: "健身大腦", ira: "brain", color: "#e11d48", voice: 240 },
+    medusa: { name: "蛇髮夫婦", ira: "medusa", color: "#7c3aed", voice: 460 },
+    monk: { name: "雲遊僧", ira: "monk", color: "#78716c", voice: 220 },
+};
+const WHO = {
+    X04: "detective", X01: "friend", X02: "detective", X03: "friend", T01: "detective", X10: "friend", X06: "vet", S01: "detective",
+    M03: "landlord", M01: "seals", M05: "friend", C01: "seals", M02B: "clerk", F01B: "seals", S02B: "clerk", E01: "clerk", E02: "friend", D03: "vet",
+    O01: "police", X08B: "seals", M04B: "friend", X07: "police", X09: "detective",
+    X05: "vet", P01: "vet", P02: "brain", P03: "vet", A04: "vet", P04: "friend", S03: "vet", P05: "brain",
+    H03: "monk", S05: "medusa", W01: "monk", J01: "clerk", S04: "medusa", S06: "monk", YI01: "medusa",
+};
+// 在店裡、醫院裡問的題目（只是場景，不扣錢）
+const SCENE = { S02B: "shop", E01: "shop", X05: "vet", P01: "vet", A04: "vet" };
+// 不計分的題目遊戲裡不問（原本的 M02、F01、S02、X08、M04 已換成有計分的新版 M02B、F01B、S02B、X08B、M04B）
+const SKIP = new Set([]);
+// 小關卡前面問的題目（題目原本就在這一區，只是換到小關卡入口問）
+const PRE = new Set(["M05", "C01", "X07", "X09", "S03", "P05"]);
+const MINI_AT = { C01: ["M05", "C01"], X09: ["X07", "X09"], P05: ["S03", "P05"] };      // 到這一題的位置放小關卡，關卡裡問這幾題
+const CRY = new Set(["S01", "P03", "A04", "S05"]);           // 依劇情哭（不看答案）
+const ORDER = [];
+[1, 2, 3, 4, 5].forEach(ch => QDATA.order[ch].split(" ").filter(code => !SKIP.has(code)).forEach((code, k) => {
+    const d = QDATA.q[code];
+    ORDER.push({ code, zone: ch - 1, q: qText(code, d.q), o: d.o.map((x, i) => qText(code, x, true, i)), ownersOnly: d.owners_only,
+                 who: WHO[code], fork: !SCENE[code] && !PRE.has(code) && d.o.length <= 3 && k % 2 === 0 });
+}));
+const isOwner = profile.exp === "目前有飼養寵物";
+const TOTALQ = ORDER.filter(q => !(q.ownersOnly && !isOwner)).length;
+
+// ---------- 圖片 ----------
+const ok = im => im && im.complete && im.naturalWidth;
+const img = src => { const i = new Image(); i.src = src; return i; };
+const SP = {};
+["dog", "cat", "rabbit", "mouse", "other"].forEach(n => SP[n] = img(`assets/px/${n}.png`));
+const HU = {}; ["h-female-d", "h-female-b", "h-male-c", "h-male-a"].forEach(n => HU[n] = img(`assets/px/${n}.png`));
+const IRA = {}; ["detective", "seals", "police-dog", "brain", "medusa", "monk", "monster", "mice", "poop", "boar", "rabbit-croc", "bone", "meat", "supplement",
+    "good-germ", "bad-germ", "spiky", "oni-lantern", "karura"].forEach(n => IRA[n] = img(`assets/ira/${n === "supplement" && EN ? "supplement-en" : n}.png`));
+const PA = {}; ["trampoline", "confetti"].forEach(n => PA[n] = img(`assets/pa/${n}.png`));
+const SHIBA = { anger: 6, ball: 33, bored: 11, cold: 2, ask: 9, balloon: 26, whatsup: 9, wink: 9 }, SB = {};
+Object.keys(SHIBA).forEach(n => SB[n] = img(`assets/shiba/${n}.png`));
+const CATS = ["c1", "c2", "c3"].map(n => img(`assets/cat/${n}.png`));
+function sheetFrame(g, im, n, fps, x, y, h, ph = 0, flip = false) {   // 一排連續圖，依時間換格
+    if (!ok(im)) return; const fw = im.naturalWidth / n, fh = im.naturalHeight, w = h * fw / fh, f = Math.floor((t + ph * 37) / 60 * fps) % n;
+    g.save(); g.translate(x, y); if (flip) g.scale(-1, 1); g.drawImage(im, f * fw, 0, fw, fh, -w / 2, -h, w, h); g.restore();
+}
+function shiba(g, kind, x, y, h, ph) { g.imageSmoothingEnabled = true; sheetFrame(g, SB[kind], SHIBA[kind], kind === "ball" || kind === "balloon" ? 14 : 10, x, y, h, ph); }
+// 路邊的小貓：走來走去、睡覺、吃東西（32×32 一格；第 6、7 列走路，第 12 列睡覺，第 22 列吃東西）
+function cat(g, x, y, r, ph) {
+    const im = CATS[Math.floor(r * 3) % 3]; if (!ok(im)) return;
+    const k = r < .33 ? "walk" : r < .66 ? "sleep" : "eat", tt = t + ph * 200;
+    let row = 12, n = 2, fps = 2, dx = 0, flip = false;
+    if (k === "walk") { const p = (tt % 600) / 600, back = p > .5; dx = (back ? 1 - p : p) * 2 * 120 - 60; row = back ? 7 : 6; n = 8; fps = 10; }
+    else if (k === "eat") { row = 22; n = 8; fps = 6; }
+    const f = Math.floor(tt / 60 * fps) % n;
+    g.save(); g.imageSmoothingEnabled = false; g.drawImage(im, f * 32, row * 32, 32, 32, Math.round(x + dx - 48), Math.round(y - 80), 96, 96); g.restore();
+}
+const SHEET = { city: { im: img("assets/city.png"), ts: 16, cols: 12 }, ind: { im: img("assets/ind.png"), ts: 18, cols: 16 }, mm: { im: img("assets/mm.png"), ts: 8, cols: 5 } };
+const PX = 44, ANIM = { idle: [0, 16], walk: [1, 8], run: [2, 4], eat: [3, 8], dance: [4, 8], yes: [5, 4], no: [6, 4] };
+function sprite(g, name, anim, x, y, size, time, flip, fps = 12) {
+    const im = SP[name]; if (!ok(im)) return;
+    const [row, n] = ANIM[anim], f = Math.floor(time / 60 * fps) % n;
+    g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+    g.drawImage(im, f * PX, row * PX, PX, PX, -size / 2, -size * .95, size, size); g.restore();
+}
+const HPX = 48, HANIM = { idle: [0, 16], walk: [1, 8], yes: [2, 8], no: [3, 8], talk: [4, 8] };
+function human(g, name, anim, x, y, size, flip, fps = 10) {
+    const im = HU[name]; if (!ok(im)) return;
+    const [row, n] = HANIM[anim], f = Math.floor(t / 60 * fps) % n;
+    g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+    g.drawImage(im, f * HPX, row * HPX, HPX, HPX, -size / 2, -size * .97, size, size); g.restore();
+}
+// 插畫角色會動：bob 呼吸彈跳、talk 講話一壓一彈、float 漂浮、peek 探頭、hop 跳過、glow 發光、shake 發抖、sway 搖擺、flicker 燈火
+function ira(g, n, x, y, h, mode = "bob", ph = 0, flip = false) {
+    const im = IRA[n]; if (!ok(im)) return;
+    const w = h * im.naturalWidth / im.naturalHeight, tt = t + ph * 97;
+    let sx = 1, sy = 1, rot = 0, dx = 0, dy = 0;
+    if (mode === "bob") { dy = -Math.abs(Math.sin(tt / 16)) * h * .045; sy = 1 + Math.sin(tt / 8) * .02; sx = 1 - Math.sin(tt / 8) * .015; }
+    else if (mode === "talk") { const k = Math.sin(tt / 2.4); sx = 1 + k * .05; sy = 1 - k * .065; dy = -Math.abs(Math.sin(tt / 5)) * h * .035; rot = Math.sin(tt / 9) * .03; }
+    else if (mode === "float") { rot = Math.sin(tt / 30) * .09; dy = Math.sin(tt / 20) * h * .06; dx = Math.sin(tt / 70) * h * .2; }
+    else if (mode === "peek") { const p = Math.max(0, Math.sin(tt / 45)); dy = (1 - p) * h * .85; }
+    else if (mode === "hop") { dx = ((tt * 1.1) % (w * 2.2)) - w * 1.1; dy = -Math.abs(Math.sin(tt / 9)) * h * .08; }
+    else if (mode === "glow") { sx = sy = 1 + Math.sin(tt / 10) * .07; rot = Math.sin(tt / 25) * .1; }
+    else if (mode === "shake") { dx = Math.sin(tt * 1.4) * 2.5; rot = Math.sin(tt / 3) * .05; }
+    else if (mode === "sway") { rot = Math.sin(tt / 22) * .08; dy = Math.sin(tt / 11) * h * .015; }
+    else if (mode === "flicker") { sy = 1 + Math.sin(tt / 30) * .01; }
+    g.save(); g.imageSmoothingEnabled = true; g.translate(x, y);
+    if (mode === "glow" || mode === "flicker") {
+        const a = .25 + Math.sin(tt / (mode === "glow" ? 8 : 4)) * .1 + (mode === "flicker" ? Math.random() * .08 : 0);
+        const cy = mode === "flicker" ? -h * .82 : -h * .5, r = mode === "flicker" ? h * .45 : h * .8;
+        const gr = g.createRadialGradient(0, cy, 0, 0, cy, r); gr.addColorStop(0, mode === "flicker" ? `rgba(134,239,172,${a})` : `rgba(253,224,71,${a})`); gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr; g.fillRect(-r, cy - r, r * 2, r * 2);
+    }
+    if (mode === "peek") { g.beginPath(); g.rect(-w, -h * 1.3, w * 2, h * 1.3); g.clip(); }
+    g.translate(dx, dy); g.rotate(rot); g.scale(flip ? -sx : sx, sy);
+    g.drawImage(im, -w / 2, -h, w, h);
+    g.restore();
+    if (mode === "glow") for (let k = 0; k < 4; k++) { const a = tt / 14 + k * 1.57, r = h * .6; star(g, x + Math.cos(a) * r, y - h * .5 + Math.sin(a) * r * .6, 4 + Math.sin(tt / 5 + k) * 2, "#fde047"); }
+}
+function star(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * .4 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }
+// 好菌打壞菌：兩隻來回撞
+function germs(g, x, y, h) {
+    const k = Math.sin(t / 14), gap = h * .35 + k * h * .3;
+    ira(g, "bad-germ", x - gap, y, h, "bob", 1); ira(g, "good-germ", x + gap, y, h, "bob", 2);
+    if (k < -.75) star(g, x, y - h * .5, h * .35 * (1 + (k + .75) * -3), "#fde047");
+}
+function drawChar(g, who, x, y, h, talking, flip) {
+    const c = CHAR[who];
+    if (c.px) human(g, c.px, talking ? "talk" : "idle", x, y, h * 1.15, flip);
+    else ira(g, c.ira, x, y, h, talking ? "talk" : "bob", who.length, flip);
+}
+// 地磚
+const tileCache = {};
+function tileCanvas(sheet, id, scale = 3, tint = null) {
+    const key = sheet + id + scale + tint; if (tileCache[key]) return tileCache[key];
+    const S = SHEET[sheet]; if (!ok(S.im)) return null;
+    const c = document.createElement("canvas"); c.width = c.height = S.ts * scale; const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+    g.drawImage(S.im, (id % S.cols) * S.ts, Math.floor(id / S.cols) * S.ts, S.ts, S.ts, 0, 0, c.width, c.height);
+    if (tint) { g.globalCompositeOperation = "source-atop"; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); }
+    return tileCache[key] = c;
+}
+function tile(sheet, id, x, y, scale = 3, g = ctx, tint = null) { const c = tileCanvas(sheet, id, scale, tint); if (c) g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2)); }
+const patCache = {};
+function pat(sheet, id, scale = 3, tint = null) { const key = sheet + id + scale + tint; if (patCache[key]) return patCache[key]; const c = tileCanvas(sheet, id, scale, tint); return c ? (patCache[key] = ctx.createPattern(c, "repeat")) : "#555"; }
+
+// ---------- 地圖 ----------
+// 路的形狀：S 形、螺旋、繞圈、階梯、鑽地道、游泳、飛；交通工具：水管、鞦韆、彈跳床、溜滑梯、滑翔翼、車子、熱氣球
+const SEG = [], ENCS = [], FEAT = [], FLAGS = [], JUNCS = [], DECOR = [], MEM = { 2: [], 3: [] };
+(function build() {
+    let x = 0, y = 0, dir = 1, seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const add = (nx, ny, zone, mode = "walk", enc = null) => { SEG.push({ x1: x, y1: y, x2: nx, y2: ny, len: Math.hypot(nx - x, ny - y) || 1, zone, mode, enc }); x = nx; y = ny; return SEG.length - 1; };
+    const ev = (e, i) => { e.seg = i; e.done = false; SEG[i].enc = e; ENCS.push(e); };
+    const poly = (pts, zone, mode, fast = false) => { const a = SEG.length; pts.forEach(([px, py]) => { add(px, py, zone, mode); SEG[SEG.length - 1].fast = fast; }); return [a, SEG.length - 1]; };
+    const feat = (kind, zone, pts, extra = {}) => { const [a, b] = poly(pts, zone, kind); const f = { kind, zone, a, b, tapped: false, ...extra }; FEAT.push(f); for (let i = a; i <= b; i++) SEG[i].feat = f; return f; };
+    const room = () => { if (Math.abs(x + dir * 900) > 1000) dir = -dir; };
+    // 形狀
+    const sCurve = (z, mode) => { room(); const x0 = x, y0 = y, d = dir, pts = []; for (let k = 1; k <= 24; k++) { const u = k / 24; pts.push([x0 + Math.sin(u * Math.PI * 2) * 190 * d, y0 + u * 680]); } poly(pts, z, mode, true); };
+    const spiral = (z, up) => {
+        room(); const r = 140, cx = x + dir * r, cy = y, th0 = Math.atan2(y - cy, x - cx), d = dir, pts = [];
+        for (let k = 1; k <= 32; k++) { const u = k / 32, th = th0 + d * u * Math.PI * 2; pts.push([cx + r * Math.cos(th), cy + r * Math.sin(th) * .8 + (up ? -1 : 1) * u * 300]); }
+        poly(pts, z, "walk", true);
+    };
+    const loop = z => {         // 繞噴水池一圈半，從下面出去
+        const r = 125, cx = x, cy = y + r, pts = []; DECOR.push({ kind: "fountain", x: cx, y: cy, z });
+        for (let k = 1; k <= 36; k++) { const th = -Math.PI / 2 + dir * k / 36 * Math.PI * 3; pts.push([cx + r * Math.cos(th), cy + r * Math.sin(th)]); }
+        poly(pts, z, "walk", true); add(x, y + 160, z);
+    };
+    const stairs = z => { room(); add(x, y + 360, z); const pts = []; let sx = x, sy = y; for (let k = 0; k < 6; k++) { sx += dir * 80; pts.push([sx, sy]); sy -= 62; pts.push([sx, sy]); } poly(pts, z, "stairs", true); };
+    const tunnel = z => { const pts = []; let tx = x, ty = y; [[0, 180], [dir * 160, 0], [0, 160], [-dir * 200, 0], [0, 160]].forEach(([dx, dy]) => { tx += dx; ty += dy; pts.push([tx, ty]); }); poly(pts, z, "tunnel", true); };
+    // 交通工具
+    const swing = z => { room(); const R = 330, d = dir, px = x + d * R * Math.sin(Math.PI / 3), py = y - R * Math.cos(Math.PI / 3), pts = [];
+        for (let k = 1; k <= 30; k++) { const th = -Math.PI / 3 + k / 30 * Math.PI * 2 / 3; pts.push([px + d * R * Math.sin(th), py + R * Math.cos(th)]); }
+        feat("swing", z, pts, { px, py, win: [.68, .95], word: L("放手！", "Let go!") }); };
+    const bounce = z => { room(); feat("bounce", z, [[x + dir * 660, y]], { x0: x, y0: y, d: dir, win: null, word: L("跳！", "Jump!") }); };
+    const glider = z => { room(); feat("glider", z, [[x + dir * 900, y + 300]], { win: [0, .5], word: L("順風！", "Tailwind!") }); add(x, y + 120, z); };
+    const jetski = z => { room(); const x0 = x, y0 = y, d = dir, pts = []; for (let k = 1; k <= 30; k++) { const u = k / 30; pts.push([x0 + Math.sin(u * Math.PI * 2) * 260 * d, y0 + u * 1000]); } feat("jetski", z, pts.slice(0), { win: [0, .45], word: L("加速！", "Boost!") }); };
+    const car = z => { room(); feat("car", z, [[x + dir * 900, y]]); add(x, y + 120, z); };
+    add(0, 260, 0);
+    for (let z = 0; z < 5; z++) {
+        const qs = ORDER.filter(q => q.zone === z), md = z === 1 ? "swim" : "walk";
+        if (z === 0) tunnel(0);
+        if (z === 1) feat("pipe", 1, [[x, y + 900]]);
+        if (z === 2) add(x, y + 200, 2);
+        if (z === 4) add(x, y + 200, 4);
+        const memAt = [];
+        qs.forEach((q, k) => {
+            room();
+            if (MINI_AT[q.code]) { add(x, y + 140, z, md); ev({ mini: true, qs: MINI_AT[q.code].map(c => ORDER.find(o => o.code === c)) }, add(x, y + 160, z, md)); }
+            else if (!PRE.has(q.code)) { const run = 130 + rnd() * 120; add(x + dir * run, y, z, md); ev({ q }, add(x, y + (q.fork ? 360 : 230), z, md)); }
+            // 每區的特別路段
+            if (z === 0 && k === 3) spiral(0, false);
+            if (z === 1 && k === 1) sCurve(1, "swim");
+            if (z === 1 && k === 5) jetski(1);
+            if (z === 1 && k === 9) swing(1);
+            if (z === 2 && k === 0) loop(2);
+            if (z === 2 && k === 1) { room(); add(x + dir * 380, y + 520, 2, "slide"); add(x, y + 120, 2); }
+            if (z === 2 && k === 2) bounce(2);
+            if (z === 3 && k === 2) { stairs(3); glider(3); }
+            if (z === 3 && k === 5) car(3);
+            if (z === 4 && k === 2) { add(x, y + 380, 4); spiral(4, true); }
+            if (memAt.includes(k)) {            // 路口：從旁邊走進來，可以往上、往下、繼續往前
+                room(); add(x + dir * 160, y, z);
+                const opt = ["U", "D", "F"][Math.floor(rnd() * 3)];
+                const j = { mem: z, n: MEM[z].length, opt, inDir: dir, x, y };
+                j.dir = opt === "F" ? (dir > 0 ? "R" : "L") : opt;
+                ev(j, SEG.length - 1); JUNCS.push(j); MEM[z].push(j);
+                if (opt === "F") add(x + dir * 320, y, z);
+                else if (opt === "D") add(x, y + 320, z);
+                else { add(x, y - 260, z); add(x + dir * 300, y, z); add(x, y + 520, z); }
+            }
+            if (rnd() < .6) dir = -dir;
+        });
+        if (z < 4) add(x, y + 160, z);
+    }
+    room();
+    feat("balloon", 4, [[x + dir * 300, y - 260], [x + dir * 700, y - 200]], { win: [0, .6], word: L("點火！", "Fire up!") });
+    add(x, y + 160, 4);
+    window.HALL = { x, y: y + 200 };
+    window.EXITS = [
+        { name: L("優等訓練家", "Top Trainer"), min: 80, x: x - 195, color: "#fde047" },
+        { name: L("合格訓練家", "Qualified Trainer"), min: 60, x: x - 65, color: "#86efac" },
+        { name: L("再加油", "Keep Going"), min: 40, x: x + 65, color: "#93c5fd" },
+        { name: L("需要幫手", "Needs a Helper"), min: 0, x: x + 195, color: "#f0abfc" },
+    ];
+})();
+let totalLen = 0; SEG.forEach(s => { s.start = totalLen; totalLen += s.len; });
+FEAT.forEach(f => { f.s0 = SEG[f.a].start; f.s1 = SEG[f.b].start + SEG[f.b].len; });
+const BOUNDS = SEG.reduce((b, s) => ({ x1: Math.min(b.x1, s.x1, s.x2), x2: Math.max(b.x2, s.x1, s.x2), y1: Math.min(b.y1, s.y1, s.y2), y2: Math.max(b.y2, s.y1, s.y2) }), { x1: 1e9, x2: -1e9, y1: 1e9, y2: -1e9 });
+function laneOffset(n, lane, u) { const spread = (lane - (n - 1) / 2) * 80, k = u < .2 ? u / .2 : u > .8 ? (1 - u) / .2 : 1; return spread * (k * k * (3 - 2 * k)); }
+function isFork(g) { return g.enc && g.enc.q && g.enc.q.fork; }
+function posAt(s) {
+    let seg = SEG[SEG.length - 1];
+    for (const g of SEG) if (s < g.start + g.len) { seg = g; break; }
+    const u = Math.max(0, Math.min(1, (s - seg.start) / seg.len));
+    let x = seg.x1 + (seg.x2 - seg.x1) * u, y = seg.y1 + (seg.y2 - seg.y1) * u;
+    if (isFork(seg) && seg.enc.lane != null) x += laneOffset(seg.enc.q.o.length, seg.enc.lane, u);
+    const f = seg.feat, fu = f ? Math.max(0, Math.min(1, (s - f.s0) / (f.s1 - f.s0))) : 0;
+    return { x, y, seg, u, f, fu };
+}
+function nearPath(x, y, r) {
+    for (const g of SEG) {
+        if (Math.max(g.y1, g.y2) < y - r - 200 || Math.min(g.y1, g.y2) > y + r + 200) continue;
+        const dx = g.x2 - g.x1, dy = g.y2 - g.y1, L = dx * dx + dy * dy || 1;
+        const k = Math.max(0, Math.min(1, ((x - g.x1) * dx + (y - g.y1) * dy) / L));
+        const extra = isFork(g) ? 170 : (g.mode === "glider" || g.mode === "balloon") ? -40 : g.mode === "bounce" ? 60 : 0;
+        if (Math.hypot(x - g.x1 - dx * k, y - g.y1 - dy * k) < r + extra) return true;
+    }
+    for (const j of JUNCS) if (Math.hypot(x - j.x, y - j.y) < r + 200) return true;
+    for (const d of DECOR) if (Math.hypot(x - d.x, y - d.y) < r + 120) return true;
+    return false;
+}
+function zoneAtY(y) { let z = 0; for (const g of SEG) { if (Math.min(g.y1, g.y2) <= y) z = Math.max(z, g.zone); } return z; }
+const ZONE_Y = [0, 1, 2, 3, 4].map(z => { const gs = SEG.filter(g => g.zone === z); return [Math.min(...gs.map(g => Math.min(g.y1, g.y2))), Math.max(...gs.map(g => Math.max(g.y1, g.y2)))]; });
+function zoneAt(y) { for (let z = 4; z >= 0; z--) if (y >= ZONE_Y[z][0] - 60) return z; return 0; }
+
+// ---------- 狀態 ----------
+let t = 0, phase = "intro", s = 0, qDone = 0, answers = {}, startTime = 0;
+let stun = 0, shake = 0, monGap = 560, zoneNow = -1, banner = null, endState = null, cryT = 0, camOff = .42;
+const REC = { caught: 0, tapPerfect: 0, tapTotal: 0, jars: [] };
+let boost = 0, confetti = [];
+const session = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(36).slice(2);
+const alreadySubmitted = (() => { try { return localStorage.getItem("petgame_submitted_v1") === "1"; } catch (e) { return false; } })();
+let toastT = null; function toast(text, ms = 1600) { $("tip").textContent = text; clearTimeout(toastT); toastT = setTimeout(() => $("tip").textContent = "", ms); }
+
+// ---------- 音效 ----------
+let ac = null;
+function tone(f, d, type = "square", v = .04, slide = 0, delay = 0) {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), st = ac.currentTime + delay;
+        o.type = type; o.frequency.setValueAtTime(f, st); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), st + d);
+        g.gain.setValueAtTime(v, st); g.gain.exponentialRampToValueAtTime(.001, st + d); o.connect(g); g.connect(ac.destination); o.start(st); o.stop(st + d); } catch (e) { }
+}
+const sfx = { meet: () => [523, 784].forEach((f, i) => tone(f, .1, "triangle", .05, 0, i * .08)), pick: () => tone(660, .08, "triangle", .05, 220),
+    growl: () => tone(90, .35, "sawtooth", .05, -30), good: () => [659, 988].forEach((f, i) => tone(f, .1, "square", .035, 0, i * .07)),
+    bad: () => tone(160, .25, "sawtooth", .05, -60), whoosh: () => tone(800, .5, "triangle", .03, -600),
+    door: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .22, "triangle", .05, 0, i * .12)), sad: () => [440, 392, 349].forEach((f, i) => tone(f, .25, "sine", .04, 0, i * .2)) };
+// 音樂鈕：沒在播的時候畫一槓
+let bgmStarted = false, bgmOn = true;
+const musicIcon = () => $("music").classList.toggle("off", !(bgmStarted && bgmOn));
+function startMusic() { BGM.start(); bgmStarted = true; musicIcon(); }
+$("music").onclick = () => { if (!bgmStarted) startMusic(); else { bgmOn = BGM.toggle(); musicIcon(); } };
+
+// ---------- 存檔（送進資料庫；格式跟之前一樣） ----------
+function buildPayload(partial) {
+    return { game: GAME_NAME + (EN ? "-EN" : ""), session, times: TIMES, partial, petType: pet.type, pet: pet.label, playedAt: new Date().toISOString(), profile,
+        initialBudget: profile.petBudget || 0, finalBudget: 0, totalSpent: 0, keptForSelf: 0, answers: { ...answers },
+        extra: { zone: zoneNow + 1, x10: X10_PICK, caught: REC.caught, taps: { perfect: REC.tapPerfect, total: REC.tapTotal }, jars: REC.jars, answerPins: ANSWER_PINS, neutralPet: NEUTRAL_PET, shortQ: SHORT_Q ? "2026-12-17" : null, landscape: LAND, lang: LANG,
+                 readiness: endState ? endState.ready : null, exit: endState ? EXITS[endState.exit].name : null } };
+}
+let saveTimer = null;
+function saveProgress() { if (!API_URL || alreadySubmitted || phase === "end") return; clearTimeout(saveTimer); saveTimer = setTimeout(() => send(true), 800); }
+function send(partial) {
+    if (!API_URL || alreadySubmitted || !Object.keys(answers).length) return Promise.resolve(null);
+    return fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(buildPayload(partial)), keepalive: true })
+        .then(r => r.ok ? r.json() : null).catch(() => null);
+}
+function beacon() {
+    if (!API_URL || alreadySubmitted || phase === "end" || !Object.keys(answers).length) return;
+    const body = JSON.stringify(buildPayload(true));
+    try { if (navigator.sendBeacon && navigator.sendBeacon(API_URL, new Blob([body], { type: "text/plain;charset=utf-8" }))) return; } catch (e) { }
+    fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body, keepalive: true }).catch(() => { });
+}
+addEventListener("pagehide", beacon);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") beacon(); });
+
+// ---------- 對話：角色直接講題目，逐字出現＋說話聲 ----------
+let curEnc = null, curWho = null, curScene = null, typer = null, typeSkip = null;
+function typeText(text, who, done) {
+    const el = $("say"), box = $("acbox"); let i = 0; el.textContent = ""; box.classList.remove("done");
+    clearInterval(typer);
+    const finish = () => { clearInterval(typer); typer = null; typeSkip = null; el.textContent = text; box.classList.add("done"); done(); };
+    typeSkip = finish;
+    typer = setInterval(() => { i++; el.textContent = text.slice(0, i); if (i % 2 === 0 && /\S/.test(text[i - 1])) tone(CHAR[who].voice * (.85 + Math.random() * .4), .045, "triangle", .03); if (i >= text.length) finish(); }, 26);
+}
+$("acbox").onclick = () => { if (typeSkip) typeSkip(); };
+// 角色講題目、顯示選項；選完呼叫 onAnswer(第幾個)
+const TIMES = {};   // 每題花了幾毫秒（從題目出現到按下答案），送去統計頁
+const X10_ITEMS = [["錢", "Money"], ["時間", "Time"], ["住處", "A place to live"], ["家人同意", "Family's agreement"]];
+let X10_PICK = null;
+function ask(q, onAnswer) {
+    curWho = q.who; $("tip").textContent = ""; const t0 = performance.now();
+    const answer = i => { TIMES[q.code] = Math.round(performance.now() - t0); onAnswer(i); };
+    const c = CHAR[q.who]; $("tag").textContent = c.name; $("tag").style.background = c.color;
+    $("opts").innerHTML = ""; $("talk").classList.add("show"); sfx.meet();
+    if (CRY.has(q.code)) { cryT = 420; sfx.sad(); }
+    let done = false;
+    if (q.code === "X10") { typeText(L("養寵物前要準備好錢、時間、住處、家人同意。你已經準備好哪些？（可複選）", "Before getting a pet you need money, time, a place to live and your family's agreement. Which do you already have? (Choose all that apply)"), q.who, () => x10Multi(answer)); return; }
+    typeText(q.q, q.who, () => {
+        $("opts").innerHTML = q.o.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${o}</span></button>`).join("");
+        $("opts").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+            if (done) return; done = true;
+            const i = +b.dataset.i; b.classList.add("on"); sfx.pick();
+            setTimeout(() => { $("talk").classList.remove("show"); curWho = null; answer(i); }, 320);
+        });
+    });
+}
+// X10 複選：勾了幾項決定答案（4 項 A、2～3 項 B、1 項 C、都還沒 D），分數跟原題一樣；勾了哪些另外存起來
+function x10Multi(answer) {
+    const picked = new Set(); let none = false, done = false;
+    const draw = () => {
+        $("opts").innerHTML = X10_ITEMS.map(([zh, en], i) => `<button class="opt${picked.has(i) ? " on" : ""}" data-i="${i}"><span class="k">${picked.has(i) ? "✓" : ""}</span><span>${L(zh, en)}</span></button>`).join("") +
+            `<button class="opt${none ? " on" : ""}" data-i="none"><span class="k">${none ? "✓" : ""}</span><span>${L("都還沒準備", "None yet")}</span></button>` +
+            `<button class="opt" id="x10ok" style="justify-content:center;background:${picked.size || none ? "#fde047" : "#e9dcc0"}"><b>${L("確定", "OK")}</b></button>`;
+        $("opts").querySelectorAll(".opt[data-i]").forEach(b => b.onclick = () => {
+            const k = b.dataset.i; sfx.pick();
+            if (k === "none") { none = !none; if (none) picked.clear(); } else { none = false; const i = +k; picked.has(i) ? picked.delete(i) : picked.add(i); }
+            draw();
+        });
+        $("x10ok").onclick = () => {
+            if (done || (!picked.size && !none)) return; done = true;
+            const n = picked.size, i = n === 4 ? 0 : n >= 2 ? 1 : n === 1 ? 2 : 3;
+            X10_PICK = [...picked].map(j => X10_ITEMS[j][0]);
+            setTimeout(() => { $("talk").classList.remove("show"); curWho = null; answer(i); }, 320);
+        };
+    };
+    draw();
+}
+function meet(e) {
+    if (e.mini) { miniStart(e); return true; }
+    const q = e.q;
+    if (q.ownersOnly && !isOwner) { answers[q.code] = "N"; e.done = true; return false; }
+    curEnc = e; curScene = SCENE[q.code] || null; phase = "talk";
+    ask(q, i => {
+        answers[q.code] = "ABCD"[i]; e.done = true; qDone++;
+        if (q.fork) e.lane = i;
+        curEnc = null; curScene = null; phase = "walk"; updateHud(); saveProgress();
+    });
+    return true;
+}
+function drawFace() {
+    const c = $("face"); if (!curWho) return;
+    const g = c.getContext("2d"); g.clearRect(0, 0, 240, 240);
+    drawChar(g, curWho, 120, 232, 200, !!typer);
+}
+
+// ---------- 點一下：彈跳床、鞦韆、滑翔翼、熱氣球 ----------
+function tapWindow(p) {
+    const f = p.f; if (!f || f.tapped || !["swing", "bounce", "glider", "balloon", "jetski"].includes(f.kind)) return false;
+    if (f.kind === "bounce") { const lift = Math.abs(Math.sin(p.fu * Math.PI * 3)); return p.fu > .05 && p.fu < .7 && lift < .3; }
+    return p.fu >= f.win[0] && p.fu <= f.win[1];
+}
+function onTap() {
+    if (phase !== "walk") return;
+    const p = posAt(s), f = p.f;
+    if (!f || f.tapped || !["swing", "bounce", "glider", "balloon", "jetski"].includes(f.kind)) return;
+    f.tapped = true; REC.tapTotal++;
+    if (tapWindow({ ...p, f: { ...f, tapped: false } })) { REC.tapPerfect++; monGap = Math.min(640, monGap + 160); boost = 60; sfx.good(); toast(L("完美！把怪獸甩開了", "Perfect! You left the monster behind")); }
+    else { tone(330, .1, "triangle", .04); toast(L("差一點！", "So close!")); }
+}
+cv.addEventListener("pointerdown", onTap);
+addEventListener("keydown", e => { if (e.code === "Space") onTap(); });
+
+// ---------- 小關卡：答題抽針（每回答一題抽一根針，選哪個答案都一樣） ----------
+const MG = { w: 360, h: 480 };
+const mgx = () => $("mgc").getContext("2d");
+const FOOD_COL = ["#f87171", "#fbbf24", "#a3e635", "#38bdf8", "#c084fc", "#fb923c", "#f472b6"];
+let mini = null;
+// 瓶子：layers 層，每層之間一根針；最下面的針抽掉，飼料掉進碗裡
+function jarMake(kind, n) {
+    const st = { kind, n, pulled: 0, balls: [], eat: 0 };
+    if (kind === "stack") {
+        const top = 30, h = 300 / (n + 1);
+        st.layerY = k => top + h * (k + 1);              // 第 k 根針的高度
+        st.pins = Array.from({ length: n }, (_, k) => ({ y: st.layerY(k), x1: 90, x2: 270, out: 0 }));
+        for (let k = 0; k < 30; k++) st.balls.push({ x: 104 + (k % 10) * 15.5, y: st.layerY(0) - 10 - Math.floor(k / 10) * 13, vy: 0, c: FOOD_COL[k % 7], lvl: 0 });
+    }
+    st.bowl = { x: 180, y: 430 };
+    return st;
+}
+function jarPull(st, frac = 1) {               // 抽下一根針；frac：抽出多少（1 全部、1/2、1/3），只有那麼多飼料掉得下去
+    const p = st.pins[st.pulled]; if (!p) return; p.out = 1; p.frac = frac; st.pulled++; tone(700, .08, "triangle", .05, 300);
+    if (st.kind === "stack") {
+        const last = st.pulled === st.n, here = st.balls.filter(b => b.lvl === st.pulled - 1), go = here.slice(0, Math.round(here.length * frac));
+        const below = st.balls.filter(b => b.lvl === st.pulled || b.inBowl).length;
+        go.forEach((b, j) => { const k = below + j; b.lvl = st.pulled; b.tx = p.x1 + 14 + (k % 10) * 15.5;
+            if (last) { b.inBowl = true; b.ty = st.bowl.y - 8 - Math.floor(k / 8) * 8; b.tx = st.bowl.x - 38 + (k % 8) * 11; } else b.ty = st.layerY(st.pulled) - 10 - Math.floor(k / 10) * 13;
+            b.falling = true; });
+        if (last) setTimeout(() => { st.eat = t; sfx.good(); }, 700);
+    }
+}
+function jarDraw(st) {
+    const g = mgx(); g.clearRect(0, 0, MG.w, MG.h);
+    const bg = g.createLinearGradient(0, 0, 0, MG.h); bg.addColorStop(0, "#38bdf8"); bg.addColorStop(1, "#a78bfa"); g.fillStyle = bg; g.fillRect(0, 0, MG.w, MG.h);
+    g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 9; g.fillStyle = "rgba(255,255,255,.2)";
+    g.beginPath(); g.moveTo(90, 20); g.lineTo(90, 330); g.lineTo(150, 380); g.moveTo(270, 20); g.lineTo(270, 330); g.lineTo(210, 380); g.stroke();
+    // 碗、寵物
+    const B = st.bowl; g.fillStyle = "#f59e0b"; g.beginPath(); g.ellipse(B.x, B.y, 50, 16, 0, 0, Math.PI); g.fill(); g.fillRect(B.x - 50, B.y - 8, 100, 8);
+    sprite(g, pet.type, st.eat ? "eat" : "idle", B.x + 92, B.y + 26, 76, t);
+    st.balls.forEach(b => {
+        if (b.falling) { b.vy = Math.min(13, b.vy + .7); const dy = b.ty - b.y; b.y += Math.min(Math.abs(dy), b.vy) * Math.sign(dy); if (b.tx != null) b.x += (b.tx - b.x) * .1; if (Math.abs(dy) < 1 && (b.tx == null || Math.abs(b.tx - b.x) < 1)) { b.falling = false; b.vy = 0; } }
+        if (st.eat && t - st.eat > 50 && b.inBowl) return;
+        g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, 6.5, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(b.x - 3, b.y - 4, 2, 2);
+    });
+    st.pins.forEach(p => {
+        if (p.out) p.out = Math.min(30 * (p.frac || 1), p.out + 2);
+        const off = p.out * 9, x1 = p.x1 - 18 - off, x2 = p.x2 + 4 - off;
+        g.strokeStyle = "#64748b"; g.lineWidth = 8; g.beginPath(); g.moveTo(x1 + 18, p.y); g.lineTo(x2, p.y); g.stroke();
+        g.fillStyle = "#fde047"; g.strokeStyle = "#475569"; g.lineWidth = 4; g.beginPath(); g.arc(x1, p.y, 14, 0, 7); g.fill(); g.stroke();
+    });
+}
+// 小關卡：先看到瓶子，每回答一題抽一根針
+function miniStart(e) {
+    const qs = e.qs.filter(q => !(q.ownersOnly && !isOwner));
+    mini = jarMake("stack", qs.length);
+    $("mgTitle").textContent = L("小關卡：答題抽針", "Mini-game: Answer to pull pins");
+    $("mgSub").textContent = L("每回答一題，就會抽一根針，讓飼料掉進碗裡！", "Each answer pulls a pin to drop the food into the bowl!");
+    $("mgMsg").textContent = ""; $("mg").className = "show withq"; phase = "mini";
+    let k = 0; const fracs = [];
+    const next = () => {
+        if (k >= qs.length) { REC.jars.push(mini.balls.filter(b => b.inBowl).length); const got = mini.balls.filter(b => b.inBowl).length; $("mgMsg").textContent = L(`碗裡有 ${got} 顆飼料，${PN}吃得好開心！`, `${got} pieces made it to the bowl. ${PN} is eating happily!`); setTimeout(() => { $("mg").className = ""; mini = null; e.done = true; phase = "walk"; updateHud(); saveProgress(); }, 1600); return; }
+        const q = qs[k++];
+        ask(q, i => { answers[q.code] = "ABCD"[i]; qDone++; updateHud(); saveProgress(); const f = pinFrac(q.code, i); fracs.push(f); setTimeout(() => { jarPull(mini, f); setTimeout(next, 700); }, 250); });
+    };
+    setTimeout(next, 600);
+}
+// 依照這一題的分數決定抽多少：照顧中斷風險低抽全部、中間抽一半、風險高只抽 1/3；沒有計分的題目抽全部
+function pinFrac(code, i) {
+    if (!ANSWER_PINS) return 1;
+    const v = (SCORES[code] || [])[i];
+    return v == null || v < .5 ? 1 : v < 1.5 ? 1 / 2 : 1 / 3;
+}
+function miniDraw() { if (mini) jarDraw(mini); }
+
+// ---------- 分享（只分享遊戲連結和邀請，不放自己的結果） ----------
+const SHARE_URL = location.href.replace(/[^/]*$/, "index.html").split("#")[0];
+const SHARE_TEXT = L("一起來玩「毛孩地下迷宮」，看看你能不能把毛孩照顧好！", "Play \"Furry Friend Maze\" with me and see if you can take good care of your pet!");
+const SHARE_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg>`;
+function share() {
+    if (navigator.share) { navigator.share({ title: L("毛孩地下迷宮", "Furry Friend Maze"), text: SHARE_TEXT, url: SHARE_URL }).catch(() => { }); return; }
+    const u = encodeURIComponent(SHARE_URL), tx = encodeURIComponent(SHARE_TEXT + " " + SHARE_URL);
+    $("sharebox").innerHTML = `<div class="sb"><b>${L("分享給朋友", "Share with friends")}</b>
+        <a target="_blank" rel="noopener" href="https://social-plugins.line.me/lineit/share?url=${u}" style="background:#06c755">LINE</a>
+        <a target="_blank" rel="noopener" href="https://www.threads.net/intent/post?text=${tx}" style="background:#111">Threads</a>
+        <a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${u}" style="background:#1877f2">Facebook</a>
+        <button id="copyL" style="background:#7c3aed">${L("複製連結（貼到 IG 或其他軟體）", "Copy link (paste into IG or other apps)")}</button><button id="closeS" class="x">${L("關閉", "Close")}</button></div>`;
+    $("sharebox").classList.add("show");
+    $("copyL").onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(SHARE_URL) : Promise.reject()).then(() => $("copyL").textContent = L("已複製！", "Copied!")).catch(() => { prompt(L("複製這個連結：", "Copy this link:"), SHARE_URL); }); };
+    $("closeS").onclick = () => $("sharebox").classList.remove("show");
+}
+
+// ---------- 主迴圈 ----------
+const RIDE = new Set(["pipe", "slide", "glider", "swing", "bounce", "car", "balloon", "jetski"]);
+function update() {
+    if (cryT > 0 && phase === "walk") cryT--;
+    $("tap").classList.toggle("show", phase === "walk" && tapWindow(posAt(s)));
+    if (phase === "walk") { const p0 = posAt(s); if (p0.f && !p0.f.tapped && tapWindow(p0)) $("tap").textContent = p0.f.word; }
+    if (phase !== "walk") return;
+    const p = posAt(s), mode = p.seg.mode, zone = p.seg.zone;
+    let speed = { walk: 5 - zone * .15, swim: 4.2, tunnel: 3.6, stairs: 3.4, jetski: 9, pipe: 11, slide: 8, glider: 6, swing: 4.6, bounce: 4.4, car: 9, balloon: 4 }[mode] || 3;
+    if (monGap < 220 && mode === "walk") speed += 1;
+    if (p.seg.fast) speed *= 1.5;
+    if (boost > 0) { boost--; speed *= 1.35; }
+    if (stun > 0) stun--; else s += speed;
+    // 怪獸：只看時間和記路走錯；坐交通工具可以甩開牠
+    if (RIDE.has(mode)) monGap = Math.min(640, monGap + .7); else monGap -= .09;
+    if (monGap < 90) { monGap = 440; shake = 18; REC.caught++; sfx.growl(); toast(L("照顧壓力怪獸追上來了！", "The care-stress monster caught up!")); }
+    if (RIDE.has(mode) && p.f && !p.f.played) { p.f.played = true; sfx.whoosh(); }
+    if (mode === "slide" && !p.seg.played) { p.seg.played = true; sfx.whoosh(); }
+    for (const e of ENCS) {
+        if (e.done) continue;
+        const g = SEG[e.seg];
+        const trigger = e.mini ? g.start + 40 : e.mem != null ? g.start + g.len : g.start + (e.q.fork ? 30 : g.len * .5 - 40);
+        if (s >= trigger) { s = trigger; if (meet(e)) return; }
+        break;
+    }
+    if (zone !== zoneNow) { zoneNow = zone; banner = { z: zone, life: 150 }; $("zone").textContent = ZONES[zone].name; BGM.setMood(zone); }
+    if (s >= totalLen - 2) startExit();
+    if (t % 20 === 0) updateHud();
+}
+function updateHud() { $("qn").textContent = `${qDone}/${TOTALQ}`; }
+
+// ---------- 畫面 ----------
+function hash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function house(x, y, blue) {   // 用 Tiny City 地磚拼一棟房子
+    const rows = blue ? [[6, 7, 8], [30, 31, 32], [54, 58, 59]] : [[0, 1, 2], [24, 25, 26], [48, 51, 53]];
+    rows.forEach((r, i) => r.forEach((id, k) => tile("city", id, x + (k - 1) * 48, y + (i - 1) * 48)));
+    if (Math.floor(t / 80 + x) % 4) { ctx.fillStyle = "rgba(253,224,71,.18)"; ctx.fillRect(x - 70, y - 70, 140, 140); }
+}
+function drawScenery(camX, camY) {
+    const C = 120;
+    for (let gx = Math.floor(camX / C) * C; gx < camX + W + C; gx += C) for (let gy = Math.floor(camY / C) * C; gy < camY + H + C; gy += C) {
+        const z = zoneAt(gy), r = hash(gx / C, gy / C), cx = gx + C / 2, cy = gy + C / 2;
+        ctx.fillStyle = ZONES[z].bg; ctx.fillRect(gx, gy, C, C);
+        if (z === 0) { ctx.fillStyle = "#17110b"; ctx.fillRect(gx + 4, gy + 4, C / 2 - 6, C / 3); ctx.fillRect(gx + C / 2 + 2, gy + C / 2, C / 2 - 6, C / 3); }
+        if (z === 4) { ctx.fillStyle = "#1d1630"; for (let k = 0; k < 5; k++) ctx.fillRect(gx + (k % 2) * 30, gy + k * 24, C - 4, 20); }
+        if (nearPath(cx, cy, 80)) continue;
+        if (z === 0) {            // 下水道：水管、油桶、警告牌、綠色污水、探頭的老鼠、便便
+            if (r < .08) { tile("ind", 59, cx, cy - 54); tile("ind", 75, cx, cy); tile("ind", 91, cx, cy + 54); }
+            else if (r < .14) { tile("ind", r < .11 ? 9 : 10, cx, cy); }
+            else if (r < .18) tile("ind", 42, cx, cy);
+            else if (r < .24) { tile("ind", 45, cx - 27, cy); tile("ind", 45, cx + 27, cy); }
+            else if (r < .32) { ctx.fillStyle = "#374151"; ctx.fillRect(cx - 46, cy + 4, 92, 12); ira(ctx, "mice", cx, cy + 6, 70, "peek", r * 10); ctx.fillStyle = "#4b5563"; ctx.fillRect(cx - 50, cy + 6, 100, 14); }
+            else if (r < .37) ira(ctx, "poop", cx, cy + 20, 34, "bob", r * 10);
+        } else if (z === 1) {     // 河邊：漂的山豬、跳過鱷魚的兔子、冷到裹毯子的柴犬、草
+            if (r < .1) { ctx.fillStyle = "#1e6fa8"; ctx.beginPath(); ctx.ellipse(cx, cy + 10, 56, 26, 0, 0, 7); ctx.fill(); ira(ctx, "boar", cx, cy + 22, 54, "float", r * 10); }
+            else if (r < .17) { ctx.fillStyle = "#1e6fa8"; ctx.fillRect(gx, cy - 4, C, 34); ira(ctx, "rabbit-croc", cx, cy + 30, 70, "hop", r * 10); }
+            else if (r < .21) shiba(ctx, "cold", cx, cy + 40, 90, r * 10);
+            else if (r < .4) tile("ind", r < .3 ? 13 : 29, cx, cy, 2);
+        } else if (z === 2) {     // 公園：樹、長椅、路燈、便便、發光的骨頭、玩球的柴犬、小貓
+            if (r < .28) { const a = r < .14; tile("city", a ? 68 : 67, cx, cy - 24); tile("city", a ? 80 : 79, cx, cy + 24); }
+            else if (r < .33) { tile("city", 93, cx - 48, cy); tile("city", 94, cx, cy); tile("city", 95, cx + 48, cy); }
+            else if (r < .36) tile("city", 86, cx, cy);
+            else if (r < .4) ira(ctx, "poop", cx, cy + 16, 32, "bob", r * 10);
+            else if (r < .44) ira(ctx, "bone", cx, cy + 20, 40, "glow", r * 10);
+            else if (r < .48) shiba(ctx, r < .46 ? "ball" : "wink", cx, cy + 44, 96, r * 10);
+            else if (r < .53) cat(ctx, cx, cy + 30, r * 7 % 1, r * 10);
+            else if (r < .58) tile("city", 82, cx, cy);
+        } else if (z === 3) {     // 小鎮：房子、車子、號誌、耍帥的柴犬、小貓
+            if (r < .33) house(cx, cy, r < .16);
+            else if (r < .41) tile("city", r < .37 ? 122 : 124, cx, cy);
+            else if (r < .46) tile("city", r < .43 ? 84 : 96, cx, cy);
+            else if (r < .5) shiba(ctx, r < .48 ? "whatsup" : "bored", cx, cy + 44, 96, r * 10);
+            else if (r < .55) cat(ctx, cx, cy + 30, r * 7 % 1, r * 10);
+        } else if (z === 4) {     // 城堡：火把、提燈鬼、吹笛天狗
+            if (r < .06) ira(ctx, "oni-lantern", cx, cy + 50, 110, "flicker", r * 10);
+            else if (r < .11) ira(ctx, "karura", cx, cy + 50, 110, "sway", r * 10);
+            else if (r < .2) { ctx.fillStyle = `rgba(251,146,60,${.14 + Math.sin(t / 6 + r * 9) * .05})`; ctx.beginPath(); ctx.arc(cx, cy, 46, 0, 7); ctx.fill(); ctx.fillStyle = "#78350f"; ctx.fillRect(cx - 3, cy, 6, 26); ctx.fillStyle = "#fb923c"; ctx.beginPath(); ctx.arc(cx, cy - 4 + Math.sin(t / 4 + r) * 2, 8, 0, 7); ctx.fill(); }
+        }
+    }
+}
+const FLOOR = [() => pat("ind", 34), () => pat("city", 44), () => pat("city", 44), () => pat("city", 61), null];
+function strokeSeg(g, w, style) {
+    ctx.strokeStyle = style; ctx.lineWidth = w;
+    if (isFork(g)) { const n = g.enc.q.o.length; for (let l = 0; l < n; l++) { ctx.beginPath(); for (let k = 0; k <= 24; k++) { const u = k / 24; ctx.lineTo(g.x1 + laneOffset(n, l, u), g.y1 + (g.y2 - g.y1) * u); } ctx.lineWidth = w * .66; ctx.stroke(); } }
+    else { ctx.beginPath(); ctx.moveTo(g.x1, g.y1); ctx.lineTo(g.x2, g.y2); ctx.stroke(); }
+}
+function fountain(d) {         // 噴水池（會噴水）
+    ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.arc(d.x, d.y, 110, 0, 7); ctx.fill();
+    ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(d.x, d.y, 92, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(224,242,254,.7)"; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { const r = 20 + ((t * .7 + k * 25) % 75); ctx.globalAlpha = 1 - r / 95; ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
+    ctx.fillStyle = "#e0f2fe"; for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28 + t / 30, h = (t * 2 + k * 13) % 50; ctx.fillRect(d.x + Math.cos(a) * h * .6 - 3, d.y - 30 + Math.sin(a) * h * .3 - h * .5, 6, 6); }
+    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(d.x - 10, d.y - 36, 20, 36);
+}
+function drawPaths(camY) {
+    const vis = SEG.filter(g => !(Math.max(g.y1, g.y2) < camY - 300 || Math.min(g.y1, g.y2) > camY + H + 300));
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    DECOR.forEach(d => { if (Math.abs(d.y - camY - H / 2) < H) fountain(d); });
+    // 路口的死路
+    JUNCS.forEach(j => { if (Math.abs(j.y - camY - H / 2) > H) return; const Z = j.mem;
+        const dirs = { U: [0, -1], D: [0, 1], F: [j.inDir, 0] };
+        Object.entries(dirs).forEach(([k, [dx, dy]]) => { if (k === j.opt) return; const g = { x1: j.x, y1: j.y, x2: j.x + dx * 150, y2: j.y + dy * 150 }; strokeSeg(g, 112, Z === 2 ? "#1a3d22" : "#64748b"); strokeSeg(g, 84, FLOOR[Z]()); });
+    });
+    for (const pass of [0, 1]) vis.forEach(g => {
+        const z = g.zone, m = g.mode;
+        if (m === "glider" || m === "balloon") { if (pass) { ctx.setLineDash([6, 18]); strokeSeg(g, 4, "rgba(255,255,255,.35)"); ctx.setLineDash([]); } return; }
+        if (m === "swing") { if (!pass) { ctx.setLineDash([6, 14]); strokeSeg(g, 4, "rgba(255,255,255,.4)"); ctx.setLineDash([]); } return; }
+        if (m === "pipe") { if (!pass) strokeSeg(g, 132, "#1f2937"); else { strokeSeg(g, 112, "#6b7280"); strokeSeg(g, 18, "#9ca3af"); ctx.save(); ctx.translate(-30, 0); strokeSeg(g, 8, "#d1d5db"); ctx.restore(); } return; }
+        if (m === "slide") { if (!pass) strokeSeg(g, 90, "#7f1d1d"); else { strokeSeg(g, 66, "#ef4444"); strokeSeg(g, 10, "#fca5a5"); } return; }
+        if (m === "tunnel") { if (!pass) strokeSeg(g, 84, "#050403"); else { strokeSeg(g, 62, pat("ind", 33, 3, "rgba(0,0,0,.2)")); } return; }
+        if (m === "stairs") { if (!pass) strokeSeg(g, 104, "#334155"); else strokeSeg(g, 80, g.y1 === g.y2 ? "#cbd5e1" : "#94a3b8"); return; }
+        if (m === "bounce") { if (!pass) strokeSeg(g, 114, "#1a3d22"); else strokeSeg(g, 86, "#3f6212"); return; }
+        if (m === "car") { if (!pass) strokeSeg(g, 124, "#94a3b8"); else { strokeSeg(g, 104, "#334155"); ctx.setLineDash([24, 24]); strokeSeg(g, 5, "#fde047"); ctx.setLineDash([]); } return; }
+        if (m === "swim" || m === "jetski") {
+            if (!pass) strokeSeg(g, 140, "#3b2f1f");
+            else { strokeSeg(g, 112, "#1e6fa8"); ctx.setLineDash([14, 26]); ctx.lineDashOffset = -t * .8; strokeSeg(g, 4, "rgba(224,242,254,.55)"); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
+            return;
+        }
+        if (z === 4) { if (!pass) strokeSeg(g, 112, "#1a0f1f"); else { strokeSeg(g, 84, "#5b1a2a"); } return; }
+        if (!pass) strokeSeg(g, 114, ["#120d08", "#3b2f1f", "#1a3d22", "#64748b"][z]);
+        else strokeSeg(g, 86, FLOOR[z]());
+    });
+    // 溜滑梯的梯子、階梯的踏板
+    vis.forEach(g => {
+        if (g.mode === "slide") { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 5; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(g.x1 - 30, g.y1 - 20 - k * 22); ctx.lineTo(g.x1 + 30, g.y1 - 20 - k * 22); ctx.stroke(); } }
+        if (g.mode === "stairs" && g.y1 !== g.y2) { ctx.fillStyle = "#475569"; ctx.fillRect(Math.min(g.x1, g.x2) - 40, Math.min(g.y1, g.y2) - 4, 80, 8); }
+    });
+    // 鞦韆架、彈跳床
+    FEAT.forEach(f => {
+        const g = SEG[f.a]; if (Math.abs(g.y1 - camY - H / 2) > H) return;
+        if (f.kind === "swing") {
+            const lx = SEG[f.a].x1, rx = SEG[f.b].x2, wy = SEG[f.a].y1;
+            ctx.fillStyle = "#1e6fa8"; ctx.fillRect(Math.min(lx, rx) - 40, wy - 30, Math.abs(rx - lx) + 80, 120);
+            ctx.setLineDash([14, 26]); ctx.lineDashOffset = -t * .8; ctx.strokeStyle = "rgba(224,242,254,.5)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(lx, wy + 30); ctx.lineTo(rx, wy + 30); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+            ctx.strokeStyle = "#78350f"; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(f.px - 120, wy + 80); ctx.lineTo(f.px - 60, f.py); ctx.lineTo(f.px + 60, f.py); ctx.lineTo(f.px + 120, wy + 80); ctx.stroke();
+        }
+        if (f.kind === "bounce") for (let k = 0; k < 3; k++) {
+            const tx = f.x0 + f.d * 660 * k / 3, im = PA.trampoline, on = Math.abs(posAt(s).x - tx) < 30 && posAt(s).f === f;
+            if (ok(im)) { ctx.imageSmoothingEnabled = false; const fr = on ? Math.floor(t / 4) % 8 : 0; ctx.drawImage(im, fr * 28, 0, 28, 28, tx - 56, f.y0 - 84, 112, 112); }
+        }
+    });
+}
+function drawWorld(px, py, p) {
+    const sx = shake > 0 ? (Math.random() - .5) * shake : 0; if (shake > 0) shake--;
+    const target = phase === "talk" || phase === "answered" ? (LAND ? .3 : .24) : phase === "junction" ? .3 : RIDE.has(p.seg.mode) ? .5 : .42;
+    camOff += (target - camOff) * .08;
+    const camX = px - W / 2 + sx, camY = py - H * camOff;
+    const Zc = Math.max(0, zoneNow);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(-camX, -camY);
+    drawScenery(camX, camY);
+    drawPaths(camY);
+    if (s > totalLen - 1200) drawHall();
+    // 角色站在路邊
+    ENCS.forEach(e => {
+        const g = SEG[e.seg]; if (Math.min(g.y1, g.y2) > camY + H + 100 || Math.max(g.y1, g.y2) < camY - 100) return;
+        if (e.q && e.q.fork) {
+            const n = e.q.o.length;
+            for (let l = 0; l < n; l++) {
+                const x = g.x1 + laneOffset(n, l, .35), y = g.y1 + (g.y2 - g.y1) * .35, lit = e.lane === l;
+                ctx.fillStyle = lit ? "#fde047" : e.done ? "#3f3a5a" : "#fff8e7"; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill();
+                ctx.fillStyle = "#4a3424"; ctx.font = "900 20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ABCD"[l], x, y + 1); ctx.textBaseline = "alphabetic";
+            }
+        }
+        if (e.q && !(e.q.ownersOnly && !isOwner) && !SCENE[e.q.code]) {
+            const y = g.y1 + (e.q.fork ? 30 : g.len * .5 - 40), x = g.x1 + (e.q.fork ? -150 : 78);
+            if (Math.abs(y - py) < H) drawChar(ctx, e.q.who, x, y + 34, CHAR[e.q.who].px ? 92 : 100, e === curEnc && !!typer, e.q.fork);
+        }
+        if (e.q && SCENE[e.q.code] && !e.done) {     // 店、醫院的招牌
+            const y = g.y1 + g.len * .5 - 40, x = g.x1 + 90, shop = SCENE[e.q.code] === "shop";
+            ctx.fillStyle = shop ? "#f59e0b" : "#ecfeff"; ctx.fillRect(x - 46, y - 64, 92, 74); ctx.fillStyle = shop ? "#7c2d12" : "#dc2626";
+            if (shop) { ctx.font = "900 17px 'Microsoft JhengHei', sans-serif"; ctx.textAlign = "center"; ctx.fillText(L("寵物用品", "Pet Shop"), x, y - 22); } else { ctx.fillRect(x - 8, y - 50, 16, 46); ctx.fillRect(x - 23, y - 35, 46, 16); }
+        }
+    });
+    if (!endState) {   // 照顧壓力怪獸
+        const m = posAt(Math.max(0, s - monGap));
+        ctx.fillStyle = "rgba(74,222,128,.14)"; ctx.beginPath(); ctx.arc(m.x, m.y - 40, 80, 0, 7); ctx.fill();
+        ira(ctx, "monster", m.x, m.y + 6, 104, monGap < 220 ? "shake" : "bob", 3);
+    }
+    drawPet(px, py, p);
+    if (confetti.length) { const im = PA.confetti; ctx.imageSmoothingEnabled = false;
+        confetti.forEach(c => { c.x += c.vx; c.y += c.vy; c.vy += .12; c.vx *= .99; c.r += c.vr;
+            ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = c.c; ctx.fillRect(-6, -3, 12, 6);
+            if (ok(im) && c.sp) ctx.drawImage(im, (Math.floor(t / 5 + c.k) % 6) * 16, 0, 16, 16, -16, -16, 32, 32); ctx.restore(); });
+        confetti = confetti.filter(c => c.y < HALL.y + 600); }
+    ctx.restore();
+    // 光線
+    const fx = px - camX, fy = py - camY;
+    const lr = endState ? 700 : (p.seg.mode === "tunnel" ? 200 : [270, 420, 460, 460, 380][Zc]) * (LAND ? 1.15 : 1), dark = Zc === 0 ? .96 : .78;
+    const grd = ctx.createRadialGradient(fx, fy, lr * .35, fx, fy, lr);
+    grd.addColorStop(0, "rgba(0,0,0,0)"); grd.addColorStop(1, `rgba(0,0,0,${dark})`);
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = ZONES[Zc].light; ctx.globalAlpha = .05; ctx.beginPath(); ctx.arc(fx, fy, lr * .7, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    if (Zc >= 1 && Zc <= 3) for (let k = 0; k < 40; k++) { ctx.fillStyle = `rgba(255,255,255,${.3 + hash(k, 3) * .5})`; ctx.fillRect(hash(k, 1) * W, hash(k, 2) * H * .22, 2, 2); }
+    if (!endState && monGap < 200) { const a = (200 - monGap) / 200 * .45; const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(34,197,94,${a})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); }
+    if (banner && phase === "walk") { banner.life--; const a = Math.min(1, banner.life / 25, (150 - banner.life) / 15), by = H * .56;
+        ctx.globalAlpha = a; ctx.fillStyle = "rgba(10,9,20,.88)"; ctx.fillRect(0, by, W, 130);
+        ctx.fillStyle = ZONES[banner.z].light; ctx.font = "900 26px 'Microsoft JhengHei', sans-serif"; ctx.textAlign = "center"; ctx.fillText(L(`第 ${banner.z + 1} 區・${ZONES[banner.z].sub}`, `Area ${banner.z + 1} · ${ZONES[banner.z].sub}`), W / 2, by + 46);
+        ctx.fillStyle = "#fff"; ctx.font = "900 46px 'Microsoft JhengHei', sans-serif"; ctx.fillText(ZONES[banner.z].name, W / 2, by + 104); ctx.globalAlpha = 1;
+        if (banner.life <= 0) banner = null; }
+    $("dot").style.left = ((px - BOUNDS.x1 + 120) / (BOUNDS.x2 - BOUNDS.x1 + 240) * 100) + "%";
+    $("dot").style.top = ((py - BOUNDS.y1 + 120) / (BOUNDS.y2 - BOUNDS.y1 + 360) * 100) + "%";
+}
+function drawPet(px, py, p) {
+    const mode = endState ? "walk" : p.seg.mode;
+    const flip = endState ? false : (p.seg.x2 < p.seg.x1 || (p.f && p.f.d < 0));
+    let anim = "walk", fps = 12, lift = 0, rot = 0;
+    const talking = ["talk", "answered", "mini"].includes(phase);
+    if (talking) anim = cryT > 0 ? "no" : "idle";
+    else if (endState) anim = endState.arrived ? "dance" : "walk";
+    else if (stun > 0 || cryT > 0) anim = "no";
+    else if (mode === "pipe" || mode === "slide") { anim = "run"; fps = 16; }
+    else if (mode === "glider") { anim = "idle"; lift = 70 + Math.sin(t / 12) * 8; }
+    else if (mode === "bounce") { anim = "dance"; lift = Math.abs(Math.sin(p.fu * Math.PI * 3)) * 170; }
+    else if (mode === "swing" || mode === "car" || mode === "balloon") anim = "idle";
+    else if (monGap < 220) { anim = "run"; fps = 16; }
+    else if (zoneNow >= 3) fps = 9;
+    if (mode === "balloon") lift = 40 + Math.sin(t / 15) * 6;
+    if (mode === "slide") rot = Math.atan2(p.seg.y2 - p.seg.y1, p.seg.x2 - p.seg.x1);
+    if (mode !== "swing" && mode !== "balloon") { ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(px, py + 4, Math.max(10, 28 - lift * .1), 7, 0, 0, 7); ctx.fill(); }
+    if (mode === "swing" && !endState) {     // 鞦韆：繩子掛在架子上
+        const f = p.f; ctx.strokeStyle = "#a16207"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(f.px - 14, f.py); ctx.lineTo(px - 14, py - 70); ctx.moveTo(f.px + 14, f.py); ctx.lineTo(px + 14, py - 70); ctx.stroke();
+        ctx.fillStyle = "#78350f"; ctx.fillRect(px - 30, py - 8, 60, 10);
+    }
+    if (mode === "balloon" && !endState) {   // 熱氣球
+        const by = py - lift - 120; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - 36, by + 50); ctx.lineTo(px - 30, py - lift + 6); ctx.moveTo(px + 36, by + 50); ctx.lineTo(px + 30, py - lift + 6); ctx.stroke();
+        const cols = ["#ef4444", "#fde047", "#ef4444", "#fde047", "#ef4444"];
+        cols.forEach((c, k) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(px, by - 30, 80 - Math.abs(k - 2) * 26, 90, 0, 0, 7); ctx.fill(); });
+        ctx.fillStyle = `rgba(251,146,60,${.6 + Math.random() * .3})`; ctx.beginPath(); ctx.moveTo(px - 10, by + 70); ctx.lineTo(px, by + 40 - Math.random() * 12); ctx.lineTo(px + 10, by + 70); ctx.fill();
+    }
+    if (mode === "jetski" && !endState) {   // 水上摩托車：水花往兩邊噴
+        ctx.fillStyle = "rgba(224,242,254,.85)"; for (let k = 0; k < 8; k++) { const a = hash(k, Math.floor(t / 3)), sx = (k % 2 ? 1 : -1) * (40 + a * 50); ctx.beginPath(); ctx.arc(px + sx, py + 10 - a * 40, 4 + a * 5, 0, 7); ctx.fill(); }
+        ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.moveTo(px - 52, py - 6); ctx.lineTo(px + 52, py - 6); ctx.lineTo(px + 34, py + 16); ctx.lineTo(px - 44, py + 16); ctx.fill();
+        ctx.fillStyle = "#f8fafc"; ctx.fillRect(px - 44, py - 14, 70, 10); ctx.fillStyle = "#334155"; ctx.fillRect(px + 20, py - 34, 6, 22); ctx.fillRect(px + 10, py - 36, 26, 5);
+        ctx.save(); ctx.translate(px - 6, py - 12); sprite(ctx, pet.type, "idle", 0, 0, 96, t, flip, 12); ctx.restore();
+    } else if (mode === "swim" && !endState) {      // 游泳：下半身在水裡
+        ctx.save(); ctx.beginPath(); ctx.rect(px - 80, py - 200, 160, 200 - 22); ctx.clip();
+        sprite(ctx, pet.type, talking ? anim : "walk", px, py + 18 + Math.sin(t / 10) * 3, 104, t, flip, 10); ctx.restore();
+        ctx.strokeStyle = "rgba(224,242,254,.8)"; ctx.lineWidth = 3; for (let k = 0; k < 2; k++) { const r = 30 + ((t / 2 + k * 20) % 40); ctx.globalAlpha = 1 - (r - 30) / 40; ctx.beginPath(); ctx.ellipse(px, py - 22, r, r * .28, 0, 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
+    } else {
+        if (mode === "car" && !endState) tile("city", 122, px, py - 4, 6);
+        ctx.save(); ctx.translate(px, py + 4 - lift - (mode === "car" && !endState ? 34 : 0)); if (mode === "slide" && !talking) ctx.rotate(Math.sin(rot) * .35 * (flip ? -1 : 1));
+        sprite(ctx, pet.type, anim, 0, 0, 104, t, flip, fps); ctx.restore();
+        if (mode === "car" && !endState) { ctx.fillStyle = "rgba(255,255,255,.5)"; for (let k = 0; k < 3; k++) ctx.fillRect(px + (flip ? 60 : -100) + k * 14, py - 20 + k * 10, 26, 3); }
+        if (mode === "balloon" && !endState) { ctx.fillStyle = "#92400e"; ctx.fillRect(px - 34, py - lift - 30, 68, 40); ctx.fillStyle = "#b45309"; ctx.fillRect(px - 34, py - lift - 30, 68, 8); }
+        if (mode === "glider" && !endState) {   // 滑翔翼
+            const gy = py - lift - 118; ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.moveTo(px - 90, gy + 26); ctx.lineTo(px, gy - 14); ctx.lineTo(px + 90, gy + 26); ctx.lineTo(px, gy + 10); ctx.fill();
+            ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.moveTo(px - 45, gy + 6); ctx.lineTo(px, gy - 14); ctx.lineTo(px + 45, gy + 6); ctx.lineTo(px, gy + 10); ctx.fill();
+            ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px - 40, gy + 18); ctx.lineTo(px, gy + 70); ctx.lineTo(px + 40, gy + 18); ctx.stroke();
+        }
+        if ((mode === "pipe" || mode === "slide") && !talking) { ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 3; for (let k = 0; k < 4; k++) { const ox = (hash(k, Math.floor(t / 4)) - .5) * 80; ctx.beginPath(); ctx.moveTo(px + ox, py - 120); ctx.lineTo(px + ox, py - 160); ctx.stroke(); } }
+    }
+    if (cryT > 0) drawTears(ctx, px, py - 56 - lift, 1.2);
+    if (!talking && !endState && monGap < 220 && !cryT) { ctx.fillStyle = "#fff"; ctx.font = "900 34px sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", px + 40, py - 100 + Math.sin(t / 5) * 3); }
+}
+function drawTears(g, x, y, k) {
+    g.fillStyle = "#7dd3fc";
+    for (let i = 0; i < 2; i++) { const p = ((t / 30 + i / 2) % 1); g.fillRect(Math.round(x - 14 * k + i * 26 * k), Math.round(y + p * 30 * k), 4 * k, 6 * k); }
+}
+// 在店裡、醫院裡問問題時，換成室內場景（暖色背景）
+function drawScene(kind) {
+    const top = H * .58;
+    if (kind === "shop") {
+        ctx.fillStyle = "#fde7c4"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#f9d9a6"; for (let x = 0; x < W; x += 60) ctx.fillRect(x, 0, 30, top);
+        ctx.fillStyle = "#a0673a"; ctx.fillRect(0, top * .78, W, H); ctx.fillStyle = "#8b5530"; for (let x = 0; x < W; x += 80) ctx.fillRect(x, top * .78, 3, H);
+        ctx.fillStyle = "#c2410c"; ctx.fillRect(W * .18, top * .08, W * .64, top * .1); ctx.fillStyle = "#fff7ed"; ctx.font = `900 ${Math.round(top * .06)}px 'Microsoft JhengHei', sans-serif`; ctx.textAlign = "center"; ctx.fillText(L("寵物用品店", "Pet Shop"), W / 2, top * .155);
+        [.34, .56].forEach(sy => { ctx.fillStyle = "#7c4a24"; ctx.fillRect(W * .06, top * sy, W * .88, 12); });
+        const hh = top * .14;
+        ira(ctx, "meat", W * .2, top * .34, hh, "bob", 1); ira(ctx, "supplement", W * .45, top * .34, hh, "bob", 2); ira(ctx, "bone", W * .75, top * .34, hh * .8, "glow", 3);
+        ira(ctx, "supplement", W * .25, top * .56, hh, "bob", 4); ira(ctx, "meat", W * .55, top * .56, hh, "bob", 5); ira(ctx, "bone", W * .8, top * .56, hh * .8, "glow", 6);
+        human(ctx, "h-male-c", typer ? "talk" : "idle", W * .8, top * .97, top * .26, true);
+    } else {
+        ctx.fillStyle = "#d1fae5"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, top * .78, W, H); ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, top * .78); ctx.lineTo(x, H); ctx.stroke(); }
+        ctx.fillStyle = "#dc2626"; const cx = W * .15, cy = top * .14, a = top * .05; ctx.fillRect(cx - a / 3, cy - a, a * .66, a * 2); ctx.fillRect(cx - a, cy - a / 3, a * 2, a * .66);
+        ctx.fillStyle = "#0f766e"; ctx.font = `900 ${Math.round(top * .055)}px 'Microsoft JhengHei', sans-serif`; ctx.textAlign = "left"; ctx.fillText(L("動物醫院", "Animal Hospital"), W * .24, top * .16);
+        ctx.fillStyle = "#fff"; ctx.fillRect(W * .5, top * .24, W * .42, top * .36); ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 5; ctx.strokeRect(W * .5, top * .24, W * .42, top * .36);
+        germs(ctx, W * .71, top * .55, top * .16);
+        ctx.fillStyle = "#94a3b8"; ctx.fillRect(W * .08, top * .7, W * .36, 14); ctx.fillRect(W * .12, top * .7, 10, top * .1); ctx.fillRect(W * .38, top * .7, 10, top * .1);
+        human(ctx, "h-female-b", typer ? "talk" : "idle", W * .8, top * .97, top * .26, true);
+    }
+    const py = kind === "shop" ? top * .97 : top * .71;
+    const ppx = W * (kind === "shop" ? .55 : .26);
+    sprite(ctx, pet.type, cryT > 0 ? "no" : "idle", ppx, py, top * .22, t);
+    if (cryT > 0) drawTears(ctx, ppx, py - top * .12, 1.2);
+}
+function draw() {
+    const p = posAt(Math.min(s, totalLen));
+    let px = p.x, py = p.y;
+    if (endState) { px = endState.x; py = endState.y; }
+    if (curScene) drawScene(curScene); else drawWorld(px, py, p);
+}
+function drawHall() {
+    const h = HALL;
+    ctx.fillStyle = "#2a1f3d"; ctx.fillRect(h.x - 300, h.y - 60, 600, 330);
+    ctx.strokeStyle = "#0f0a18"; ctx.lineWidth = 16; ctx.strokeRect(h.x - 300, h.y - 60, 600, 330);
+    ira(ctx, "oni-lantern", h.x - 262, h.y + 250, 130, "flicker", 1); ira(ctx, "karura", h.x + 262, h.y + 250, 130, "sway", 2);
+    ira(ctx, "spiky", h.x, h.y + 20, 60, "shake", 3);
+    if (endState && endState.arrived) shiba(ctx, "balloon", h.x - 150, h.y + 60, 110, 1);
+    EXITS.forEach((d, i) => {
+        const lit = endState && endState.exit === i && endState.arrived;
+        ctx.fillStyle = lit ? d.color : "#0b0a12"; ctx.fillRect(d.x - 46, h.y + 70, 92, 150);
+        ctx.strokeStyle = d.color; ctx.lineWidth = 5; ctx.strokeRect(d.x - 46, h.y + 70, 92, 150);
+        ctx.beginPath(); ctx.arc(d.x, h.y + 70, 46, Math.PI, 0); ctx.stroke();
+        if (endState && endState.reveal) { ctx.fillStyle = d.color; ctx.font = "900 17px 'Microsoft JhengHei', sans-serif"; ctx.textAlign = "center"; ctx.fillText(d.name, d.x, h.y + 60); }
+    });
+}
+
+// ---------- 結局 ----------
+function readiness() {
+    let sum = 0, n = 0;
+    for (const [code, L] of Object.entries(answers)) { const sc = SCORES[code]; if (!sc || L === "N") continue; const v = sc["ABCD".indexOf(L)]; if (v == null) continue; sum += v; n++; }
+    return n ? Math.round((1 - sum / n / 2) * 100) : 100;     // 照顧準備度＝ 100 − 照顧中斷風險
+}
+function startExit() {
+    phase = "exit";
+    const ready = readiness(), exit = EXITS.findIndex(d => ready >= d.min);
+    const p = posAt(totalLen);
+    endState = { x: p.x, y: p.y, exit, ready, reveal: false, arrived: false };
+    setTimeout(() => { endState.reveal = true; }, 400);
+    const tx = EXITS[exit].x, ty = HALL.y + 210;
+    const walk = setInterval(() => {
+        const dx = tx - endState.x, dy = ty - endState.y, d = Math.hypot(dx, dy);
+        if (d < 4) { clearInterval(walk); endState.arrived = true; sfx.door();
+            for (let k = 0; k < 90; k++) confetti.push({ x: tx + (Math.random() - .5) * 60, y: ty - 120, vx: (Math.random() - .5) * 9, vy: -4 - Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: ["#f43f5e", "#fde047", "#38bdf8", "#86efac", "#c084fc"][k % 5], sp: k % 3 === 0, k }); BGM.setMood(4); setTimeout(finish, 2200); return; }
+        endState.x += dx / d * 3.2; endState.y += dy / d * 3.2;
+    }, 16);
+}
+// 圓餅圖：把每一題的照顧中斷風險分數，依題目構面（經濟、居住、時間…）加總，看哪一方面扣最多分
+const DIM_EN = { "經濟與花費": "Money and costs", "居住與外在環境": "Housing and surroundings", "時間與陪伴": "Time together",
+    "家庭與支持系統": "Family and support", "照護能力與健康管理": "Care skills and health", "飼養動機與態度": "Motivation and attitude",
+    "生活變動與飼養壓力": "Life changes and stress" };
+const DIM_COL = ["#f87171", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a78bfa", "#f472b6"];
+function riskByDim() {
+    const sum = {};
+    for (const [code, Lt] of Object.entries(answers)) {
+        const d = DIMS[code], v = (SCORES[code] || [])["ABCD".indexOf(Lt)];
+        if (!d || d === "轉養意向" || v == null) continue;      // 轉養意向是研究的結果，不算「情況」
+        sum[d] = (sum[d] || 0) + v;
+    }
+    return Object.entries(sum).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+}
+function drawPie() {
+    const c = $("pie"), g = c.getContext("2d"), data = riskByDim(), tot = data.reduce((a, [, v]) => a + v, 0), lg = $("legend");
+    if (!tot) { c.style.display = "none"; lg.innerHTML = L("每一方面都準備得很好！", "You're well prepared in every area!"); return; }
+    let a0 = -Math.PI / 2;
+    data.forEach(([d, v], i) => { const a1 = a0 + v / tot * Math.PI * 2; g.fillStyle = DIM_COL[Object.keys(DIM_EN).indexOf(d)]; g.beginPath(); g.moveTo(130, 130); g.arc(130, 130, 120, a0, a1); g.closePath(); g.fill(); a0 = a1; });
+    g.fillStyle = "#18142c"; g.beginPath(); g.arc(130, 130, 52, 0, 7); g.fill();
+    const name = d => EN ? DIM_EN[d] : d;
+    lg.innerHTML = `<p class="top">${L("最需要準備的是：", "Needs the most preparation: ")}<b>${name(data[0][0])}</b></p>` +
+        data.map(([d, v]) => `<div class="row"><span><i style="background:${DIM_COL[Object.keys(DIM_EN).indexOf(d)]}"></i>${name(d)}</span><span>${Math.round(v / tot * 100)}%</span></div>`).join("") +
+        `<p class="note">${L("比例越大，代表這方面的回答越容易讓照顧中斷。", "A bigger slice means your answers in that area carry more risk of care disruption.")}</p>`;
+}
+function finish() {
+    phase = "end";
+    const ex = EXITS[endState.exit];
+    const words = EN ? [
+        `You've already worked out most of ${PN}'s care, with backup plans for when life changes.`,
+        `Most of the care is arranged; a few areas could use a little more preparation.`,
+        `Some care arrangements are still pending. Starting now is not too late.`,
+        `A few care arrangements aren't in place yet. Don't worry: with a helper, you can take good care of it.`,
+    ][endState.exit] : [
+        `你已經為${PN}想好大部分的照顧安排，遇到生活變化時，也有備案。`,
+        `大部分的照顧都安排好了，還有幾個地方可以再多準備一點。`,
+        `有一些照顧安排還在待確認，現在開始準備就來得及。`,
+        `有幾項照顧安排還沒有著落。別擔心，找到幫手，就能把牠照顧好。`,
+    ][endState.exit];
+    const help = endState.exit >= 2 ? `<div class="box">${L("可以先從這裡開始：<br>・找一位能臨時幫忙照顧的親友<br>・每個月存一點寵物醫療預備金<br>・需要協助時，可以向各縣市動物保護處或動物醫院諮詢",
+        "Good places to start:<br>・Find a friend or relative who can help in a pinch<br>・Save a little each month for vet bills<br>・If you need help, ask your local animal protection office or a vet")}</div>` : "";
+    const c = $("cover");
+    c.className = "cover show scroll";
+    const n = Object.values(answers).filter(v => v !== "N").length;
+    c.innerHTML = `<small>${L(`你和${PN}走到了`, `You and ${PN} reached`)}</small><h1 style="color:${ex.color}">${ex.name}</h1><canvas class="pet" id="endpet" width="160" height="160"></canvas>
+        <h2>${L("你的照顧安排", "Your care plan")}</h2>
+        <div class="box">${L(`依照你在旅程中的 ${n} 個選擇，評估你遇到生活變化時，能不能持續照顧${PN}。`, `Based on your ${n} choices on this journey, this estimates whether you could keep caring for ${PN} when life changes.`)}<br>
+            ${L("你的", "Your ")}<b>${L("照顧準備度", "care readiness")}：${endState.ready}%</b><br>${words}</div>
+        <div class="box tiers">${EXITS.map((d, i) => `<div class="${i === endState.exit ? "me" : ""}"><span>${d.name}</span><span>${i === 0 ? L("80% 以上", "80% or more") : i === 1 ? "60%～79%" : i === 2 ? "40%～59%" : L("40% 以下", "Below 40%")}</span></div>`).join("")}</div>
+        <h2>${L("哪些情況最影響你的照顧準備度", "What affects your care readiness most")}</h2>
+        <div class="box piebox"><canvas id="pie" width="260" height="260"></canvas><div id="legend"></div></div>
+        ${help}
+        <p id="status" style="color:#a5a0c8;font-size:max(1.9cqh,12px)">${API_URL ? (alreadySubmitted ? L("你之前已經參加過了，這一次是挑戰模式，不會再送出資料。", "You've taken part before, so this is challenge mode and no data will be sent.") : L("結果傳送中…", "Sending your results…")) : L("這是試玩版，不會送出任何資料。", "This is a demo; no data will be sent.")}</p>
+        <button class="btn" id="again">${L("再玩一次", "Play again")}</button><a class="btn ghost" href="index.html">${L("回首頁", "Home")}</a>
+        <div class="credit">${L("圖片來源", "Image credits")}：いらすとや、Kenney（CC0）、Pixel Frog「Pixel Adventure」（CC0）、itch.io「Free pack」${L("像素貓", "pixel cat")}、「Shiba dog emote set」${L("柴犬（免費版，非商業使用）", "shiba (free version, non-commercial use)")}</div>`;
+    drawPie();
+    $("again").onclick = () => location.reload();
+    const g = $("endpet").getContext("2d");
+    (function dance() { if (!$("endpet")) return; g.clearRect(0, 0, 160, 160); sprite(g, pet.type, "dance", 80, 156, 150, t); requestAnimationFrame(dance); })();
+    if (API_URL && !alreadySubmitted) {
+        clearTimeout(saveTimer);
+        send(false).then(d => {
+            if (d && d.id) { try { localStorage.setItem("petgame_submitted_v1", "1"); } catch (e) { } $("status").textContent = L(`結果已送出（你是第 ${d.id} 位參與者），謝謝你的參與！`, `Results sent (you are participant #${d.id}). Thank you for taking part!`); }
+            else $("status").textContent = L("結果送出失敗，請確認網路後按「再玩一次」前先截圖給研究人員。", "Sending failed. Please check your connection and take a screenshot for the researchers before pressing \"Play again\".");
+        });
+    }
+}
+
+// ---------- 開始 ----------
+function i18nStatic() { if (!EN) return; document.documentElement.lang = "en"; document.title = "Furry Friend Maze"; $("qlabel").textContent = "Q"; $("zone").textContent = ZONES[0].name; $("music").title = "Music"; $("full").title = "Full screen"; $("shareS").title = "Share"; }
+function start() {
+    i18nStatic();
+    const c = $("cover");
+    c.className = "cover show";
+    const Y = t => `<b style="color:#fde047">${t}</b>`;
+    c.innerHTML = `<small>${alreadySubmitted && API_URL ? L("挑戰模式（不會送出資料）", "Challenge mode (no data will be sent)") : L("地下迷宮", "Underground Maze")}</small><h1>${L(`${PN}的回家路`, `${PN}'s Way Home`)}</h1><canvas class="pet" id="startpet" width="160" height="160"></canvas>
+        <p>${L(`${PN}會自己往前走，遇到角色就停下來。<br>角色會問你一個問題，選一個最接近你的答案。`, `${PN} walks on its own and stops when it meets someone.<br>Each character asks you a question. Choose the answer closest to you.`)}</p>
+        <p>${L(`路上有${Y("答題抽針")}小關卡：每回答一題，就抽掉一根針。<br>坐彈跳床、鞦韆、滑翔翼、熱氣球時，看到黃色按鈕就${Y("點一下畫面")}。`,
+              `In the ${Y("pin-pull")} mini-games, each answer pulls out one pin.<br>On trampolines, swings, gliders and the balloon, ${Y("tap the screen")} when the yellow button appears.`)}</p>
+        <p style="color:#c4b5fd">${L("答案沒有對錯，照你真正的想法選。", "There are no right or wrong answers. Choose what you really think.")}</p>
+        <button class="btn" id="go">${L("出發", "Let's go")}</button>
+        ${typeof SHOW_LANG_SWITCH !== "undefined" && SHOW_LANG_SWITCH ? `<button class="btn ghost" id="langBtn" style="display:inline-flex;align-items:center;gap:.5em"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>${EN ? "中文" : "English"}</button>` : ""}`;
+    const g = $("startpet").getContext("2d");
+    (function idle() { if (phase !== "intro") return; g.clearRect(0, 0, 160, 160); sprite(g, pet.type, "idle", 80, 156, 150, t); requestAnimationFrame(idle); })();
+    if ($("langBtn")) $("langBtn").onclick = () => { try { localStorage.setItem("petgame_lang", EN ? "zh" : "en"); } catch (e) { } location.reload(); };
+    $("go").onclick = () => { c.className = "cover"; startTime = Date.now(); phase = "walk"; tone(1, .01); startMusic(); updateHud(); };
+}
+function loop() { t++; update(); draw(); drawFace(); if (mini) miniDraw(); requestAnimationFrame(loop); }
+if (profile.exp) { start(); loop(); }
+</script>
+</body>
+</html>

@@ -200,6 +200,7 @@
         .q-block.missing { border-color: #fca5a5; background: #fef2f2; }
         .q-block.missing .field-error { display: block; }
     </style>
+    <script src="i18n.js"></script>
 </head>
 <body>
 
@@ -327,16 +328,16 @@
             <div class="check-grid">
                 <label class="check-card"><input type="radio" name="income" value="無收入" data-salary="0" onchange="recalcBudgetFromSalary()"> 無收入</label>
                 <label class="check-card"><input type="radio" name="income" value="未滿 3 萬元" data-salary="15000" checked onchange="recalcBudgetFromSalary()"> 未滿 3 萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="3 萬至未滿 5 萬元" data-salary="40000" onchange="recalcBudgetFromSalary()"> 3 萬至未滿 5 萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="5 萬至未滿 8 萬元" data-salary="65000" onchange="recalcBudgetFromSalary()"> 5 萬至未滿 8 萬元</label>
-                <label class="check-card"><input type="radio" name="income" value="8 萬至未滿 12 萬元" data-salary="100000" onchange="recalcBudgetFromSalary()"> 8 萬至未滿 12 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="3 萬至未滿 5 萬元" data-salary="40000" onchange="recalcBudgetFromSalary()"> 3～5 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="5 萬至未滿 8 萬元" data-salary="65000" onchange="recalcBudgetFromSalary()"> 5～8 萬元</label>
+                <label class="check-card"><input type="radio" name="income" value="8 萬至未滿 12 萬元" data-salary="100000" onchange="recalcBudgetFromSalary()"> 8～12 萬元</label>
                 <label class="check-card"><input type="radio" name="income" value="12 萬元以上" data-salary="140000" onchange="recalcBudgetFromSalary()"> 12 萬元以上</label>
                 <label class="check-card"><input type="radio" name="income" value="不便回答" data-salary="30000" onchange="recalcBudgetFromSalary()"> 不便回答</label>
             </div>
         </div>
 
         <!-- 7. 每月估計給寵物的花費預算 -->
-        <div class="q-block">
+        <div class="q-block" id="block-budget">
             <span class="q-label">7. 每月大約願意花多少比例的收入在寵物身上？</span>
             <div class="check-grid" style="margin-bottom: 12px;">
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0" data-label="無固定收入或不適用" onchange="recalcBudgetFromSalary()"> 無固定收入或不適用</label>
@@ -346,8 +347,9 @@
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0.255" data-label="21–30%" onchange="recalcBudgetFromSalary()"> 薪水的 21–30%</label>
                 <label class="check-card"><input type="radio" name="budgetRatio" value="0.35" data-label="31% 以上" onchange="recalcBudgetFromSalary()"> 薪水的 31% 以上</label>
             </div>
-            <div style="font-size:0.82rem; color:#475569; margin-bottom:6px;">換算後的每月寵物預算（元）：</div>
-            <input type="number" id="budget-num" class="num-box" readonly style="max-width: 220px; background: #ecfdf5; border-color: #10b981; color: #047857; font-size: 1.25rem;">
+            <div id="budget-label" style="font-size:0.82rem; color:#475569; margin-bottom:6px;">換算後的每月寵物預算（元）：</div>
+            <input type="number" id="budget-num" class="num-box" readonly inputmode="numeric" min="0" max="200000" style="max-width: 220px; background: #ecfdf5; border-color: #10b981; color: #047857; font-size: 1.25rem;">
+            <div class="field-error">請填寫每月大約花在寵物身上的金額（0～200,000 元）</div>
         </div>
 
 
@@ -419,11 +421,31 @@
                     const selectedSalary = incomeEl ? parseFloat(incomeEl.dataset.salary) : 15000;
                     const selectedRatio = ratioEl ? parseFloat(ratioEl.value) : 0.155;
 
-                    budgetInput.value = Math.round(selectedSalary * selectedRatio);
+                    // 無收入、或選「無固定收入或不適用」：請受訪者自己填每月寵物花費（必填）
+                    const manual = (incomeEl && incomeEl.value === "無收入") || (ratioEl && ratioEl.dataset.label === "無固定收入或不適用");
+                    const label = document.getElementById("budget-label");
+                    if (manual) {
+                        if (!budgetInput.dataset.manual) budgetInput.value = "";
+                        budgetInput.dataset.manual = "1";
+                        budgetInput.readOnly = false;
+                        budgetInput.placeholder = PG_T("請輸入金額");
+                        budgetInput.style.background = "#fff";
+                        budgetInput.style.borderColor = "#f59e0b";
+                        label.innerHTML = '<b style="color:#b45309">' + PG_T("請手動輸入每月大約花多少錢在寵物身上（元）：") + '</b>';
+                    } else {
+                        delete budgetInput.dataset.manual;
+                        budgetInput.readOnly = true;
+                        budgetInput.placeholder = "";
+                        budgetInput.style.background = "#ecfdf5";
+                        budgetInput.style.borderColor = "#10b981";
+                        label.textContent = PG_T("換算後的每月寵物預算（元）：");
+                        budgetInput.value = Math.round(selectedSalary * selectedRatio);
+                    }
                 }
 
                 function submitSurveyForm() {
                     recalcBudgetFromSalary();
+                    document.getElementById("budget-num").addEventListener("input", () => document.getElementById("block-budget").classList.remove("missing"));
 
                     // 年齡、學歷、星座、飼養情況一定要選（沒有預設答案，避免資料偏向預設值）
                     const education = getCheckedRadio("education");
@@ -439,6 +461,11 @@
                     if (!zodiac) missing.push("block-zodiac");
                     document.getElementById("block-exp").classList.toggle("missing", !expVal);
                     if (!expVal) missing.push("block-exp");
+                    const bIn = document.getElementById("budget-num");
+                    const bv = bIn.value === "" ? NaN : Number(bIn.value);
+                    const budgetBad = !!bIn.dataset.manual && !(bv >= 0 && bv <= 200000);
+                    document.getElementById("block-budget").classList.toggle("missing", budgetBad);
+                    if (budgetBad) missing.push("block-budget");
                     if (missing.length) {
                         document.getElementById(missing[0]).scrollIntoView({ behavior: "smooth", block: "center" });
                         return;
@@ -459,6 +486,8 @@
                         region: getCheckedRadio("region"),
                         income: getCheckedRadio("income"),
                         petBudget: petBudget,
+                        lang: PG_LANG,
+                        petBudgetManual: !!document.getElementById("budget-num").dataset.manual,
                         housing: getCheckedRadio("housing"),
                         concerns: concerns.length > 0 ? concerns.join("、") : "無特別勾選",
                         exp: getCheckedRadio("exp")
