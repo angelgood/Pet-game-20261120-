@@ -156,6 +156,7 @@
         }
     </style>
     <script src="i18n.js"></script>
+    <script src="music.js"></script>
 </head>
 <body>
 
@@ -176,7 +177,7 @@
     <script src="pets.js"></script>
     <script>
         // 選完寵物要去哪個遊戲：cards.html = 卡片冒險版；jump.html = 大富翁／闖關版
-        const NEXT_PAGE = "maze.html";   // 選完寵物進地下迷宮（要改回闖關版就改成 "jump.html"）
+        const NEXT_PAGE = "maze.html";   // 試玩：選完寵物進地下迷宮
         {
             const order = ["dog", "cat", "rabbit", "mouse", "other"];
             let chosen = null;
@@ -203,11 +204,11 @@
                 document.getElementById("btn-next").disabled = false;
             }
 
-            // 跟遊戲裡一樣的像素寵物（會動）；圖還沒載好時用畫的
+            // 狗、貓、兔子用跟遊戲裡一樣的方塊寵物（Kenney Cube Pets 動畫）；老鼠、其他用畫的
             const SHEETS = {};
             ["dog", "cat", "rabbit", "mouse", "other"].forEach(k => { SHEETS[k] = new Image(); SHEETS[k].src = `assets/px/${k}.png`; });
             const ROW = { idle: [0, 16], dance: [4, 8] };
-            // 預覽動畫：選到的那隻會跳舞
+            // 預覽動畫：選到的那隻會跳舞（方塊寵物）或走路（畫的）
             let time = 0;
             function animate() {
                 time++;
@@ -218,7 +219,7 @@
                     ctx.fillRect(0, 82, cv.width, 18);
                     const moving = type === chosen, sh = SHEETS[type];
                     if (sh && sh.complete && sh.naturalWidth) {
-                        const [row, n] = moving ? ROW.dance : ROW.idle, f = Math.floor(time / 60 * 12) % n;
+                        const [row, n] = moving ? ROW.dance : ROW.idle, f = Math.floor(time / 60 * 16) % n;
                         ctx.imageSmoothingEnabled = false; ctx.drawImage(sh, f * 44, row * 44, 44, 44, 75 - 52, 92 - 100, 104, 104);
                     } else {
                         ctx.save();
@@ -239,9 +240,13 @@
                 profile.petType = chosen;
                 profile.petCustomName = "";
                 try { sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profile)); } catch (e) { }
-                location.href = NEXT_PAGE;
+                // 在外框頁裡：讓外框頁換成迷宮（迷宮自己放每一區的音樂）。外框頁外面可能還有別的網站（例如試玩預覽），不能用 top
+                let host = null; try { if (window.parent !== window && window.parent.BGM) host = window.parent; } catch (e) { }
+                if (host) host.postMessage({ go: NEXT_PAGE }, location.origin);   // 請外框頁自己換頁（框裡的頁面不能直接換外框）
+                else location.href = NEXT_PAGE;
             };
         }
     </script>
+<script>BGM.tapToStart("pet");   // 第一次點畫面就開始播這一頁的音樂</script>
 </body>
 </html>

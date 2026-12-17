@@ -1,95 +1,25 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>START｜養寵人生闖關</title>
-    <style>
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body { margin: 0; min-height: 100%; background: #07060f; }
-        body { font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif; color: #f1f5f9; display: flex; justify-content: center; }
-        .wrap { width: 100%; max-width: 520px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 22px 18px 28px; position: relative; overflow: hidden;
-                background: radial-gradient(ellipse at 50% 30%, #1e1a3a 0%, #0b0918 60%, #07060f 100%); }
-        .tag { margin-top: 6px; padding: 6px 18px; border: 2px solid #fde047; border-radius: 99px; color: #fde047; font-weight: 900; letter-spacing: 3px; font-size: 13px; }
-        /* 封面舞台：跟遊戲一樣的像素寵物、插畫角色、小鎮地磚 */
-        .stage { position: relative; width: 100%; aspect-ratio: 4 / 3; margin-top: 14px; }
-        .stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-        h1 { margin: 6px 0 14px; font-size: clamp(34px, 9vw, 46px); font-weight: 900; letter-spacing: 4px; color: #fde047; text-shadow: 0 4px 0 #a16207, 0 0 24px rgba(253,224,71,.35); }
-        /* 對話框：跟遊戲裡動物森友會風格的框一樣 */
-        .say { position: relative; width: 100%; background: #fff8e7; color: #4a3424; border-radius: 26px; padding: 20px 22px 18px; box-shadow: 0 6px 0 #d9c7a3, 0 0 0 3px #e9dcc0 inset;
-               font-weight: 700; font-size: 17px; line-height: 1.85; }
-        .say b { color: #c2410c; }
-        .start { margin-top: 24px; border: 0; border-radius: 18px; padding: 16px 64px; font: inherit; font-size: 26px; font-weight: 900; letter-spacing: 6px; cursor: pointer;
-                 background: #fde047; color: #1e1b4b; box-shadow: 0 7px 0 #a16207; animation: bounce 1.6s ease-in-out infinite; }
-        .start:active { transform: translateY(5px); box-shadow: 0 2px 0 #a16207; animation: none; }
-        @keyframes bounce { 50% { transform: translateY(-4px); } }
-        .hint { margin-top: 14px; color: #a5a0c8; font-size: 14px; font-weight: 700; }
-    </style>
-    <script src="i18n.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>養寵人生闖關</title>
+<meta name="description" content="國立臺北科技大學土木、建築系所的問卷小遊戲：寵物轉養與照顧中斷風險">
+<style>
+    html, body { margin: 0; height: 100%; background: #0b0918; overflow: hidden; }
+    /* 外框頁：封面、個人資料、選寵物三頁在下面的框裡換，背景音樂放在外框，換頁時不會中斷 */
+    #page { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0b0918; }
+</style>
+<script src="music.js"></script>
 </head>
 <body>
-<div class="wrap">
-    <div class="tag">PET LIFE ADVENTURE</div>
-    <div class="stage"><canvas id="cv" width="480" height="360" aria-label="寵物們在公園散步"></canvas></div>
-    <h1>養寵人生闖關</h1>
-    <div class="say">
-        我們是<b>國立臺北科技大學土木、建築系所</b>的同學！我們<b>運用 AI</b> 做了這款小遊戲，想了解<b>寵物棄養</b>的問題。請花幾分鐘幫我們填一下<b>「寵物轉養與照顧中斷風險」</b>問卷，謝謝！
-    </div>
-    <button class="start" onclick="location.href='profile.html'">START</button>
-    <div class="hint">按 START 開始填問卷、玩遊戲</div>
-</div>
+<iframe id="page" title="養寵人生闖關" allow="autoplay; fullscreen"></iframe>
 <script>
-// 封面動畫：夜晚的公園，五隻像素寵物（跟遊戲裡同一套）走來走去，警察博美在旁邊揮手
-const cv = document.getElementById("cv"), g = cv.getContext("2d"), W = 480, H = 360;
-const img = s => { const i = new Image(); i.src = s; return i; };
-const ok = i => i.complete && i.naturalWidth;
-const PETS = ["dog", "cat", "rabbit", "mouse", "other"].map(n => img(`assets/px/${n}.png`));
-const CITY = img("assets/city.png"), POLICE = img("assets/ira/police-dog.png"), BONE = img("assets/ira/bone.png");
-const PX = 44, WALK = 1, DANCE = 4;
-const walkers = PETS.map((im, i) => ({ im, x: 40 + i * 95, dir: i % 2 ? -1 : 1, speed: .5 + i * .08, y: 318 + (i % 2) * 16 }));
-function tile(id, x, y, s = 3) { if (!ok(CITY)) return; g.imageSmoothingEnabled = false; g.drawImage(CITY, (id % 12) * 16, Math.floor(id / 12) * 16, 16, 16, x, y, 16 * s, 16 * s); }
-let t = 0;
-function frame() {
-    t++;
-    g.clearRect(0, 0, W, H);
-    // 星星
-    for (let k = 0; k < 40; k++) { const a = .3 + .5 * Math.abs(Math.sin(t / 40 + k)); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect((k * 97) % W, (k * 53) % 150, 2, 2); }
-    // 月亮
-    g.fillStyle = "#fef3c7"; g.beginPath(); g.arc(400, 60, 26, 0, 7); g.fill(); g.fillStyle = "#1e1a3a"; g.beginPath(); g.arc(412, 52, 24, 0, 7); g.fill();
-    // 草地和步道（Tiny City 地磚）
-    g.fillStyle = "#12351f"; g.fillRect(0, 200, W, H - 200);
-    for (let x = 0; x < W; x += 48) tile(44, x, 264);
-    for (let x = 0; x < W; x += 48) tile(44, x, 296);
-    // 樹、長椅、路燈
-    [[20, 150, 67, 79], [120, 150, 68, 80], [330, 150, 67, 79], [430, 150, 68, 80]].forEach(([x, y, a, b]) => { tile(a, x, y); tile(b, x, y + 48); });
-    tile(93, 196, 214); tile(94, 244, 214); tile(95, 292, 214); tile(86, 360, 200);
-    // 路燈的光
-    const gl = g.createRadialGradient(384, 214, 4, 384, 214, 120); gl.addColorStop(0, "rgba(253,224,71,.25)"); gl.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gl; g.fillRect(260, 100, 250, 250);
-    // 發光的骨頭
-    if (ok(BONE)) { const s = 1 + Math.sin(t / 10) * .08, w = 46 * s, h = w * BONE.naturalHeight / BONE.naturalWidth; g.imageSmoothingEnabled = true; g.drawImage(BONE, 60 - w / 2, 236 - h / 2, w, h); }
-    // 寵物走來走去（走到邊邊就轉頭）
-    walkers.forEach((p, i) => {
-        p.x += p.dir * p.speed; if (p.x < 30 || p.x > W - 30) p.dir *= -1;
-        if (!ok(p.im)) return;
-        const happy = Math.floor(t / 240 + i) % 5 === 0, row = happy ? DANCE : WALK, f = Math.floor(t / 5) % 8;
-        g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(p.x), p.y); if (p.dir < 0) g.scale(-1, 1);
-        g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(0, 2, 22, 5, 0, 0, 7); g.fill();
-        g.drawImage(p.im, f * PX, row * PX, PX, PX, -40, -76, 80, 80); g.restore();
-    });
-    // 警察博美：上下彈跳，旁邊冒對話泡泡
-    if (ok(POLICE)) {
-        const h = 120, w = h * POLICE.naturalWidth / POLICE.naturalHeight, dy = -Math.abs(Math.sin(t / 14)) * 8;
-        g.imageSmoothingEnabled = true; g.drawImage(POLICE, 300, 120 + dy, w, h);
-        const say = typeof PG_T === "function" ? PG_T("幫幫我們～汪！") : "幫幫我們～汪！";
-        g.font = "900 20px 'Microsoft JhengHei', sans-serif"; const bw = g.measureText(say).width + 40, bx = 310 - bw, by = 40 + dy * .5;
-        g.fillStyle = "#fff8e7"; g.strokeStyle = "#e9dcc0"; g.lineWidth = 3;
-        g.beginPath(); g.roundRect(bx, by, bw, 50, 20); g.fill(); g.stroke();
-        g.beginPath(); g.moveTo(290, by + 46); g.lineTo(312, by + 66); g.lineTo(270, by + 48); g.fill();
-        g.fillStyle = "#4a3424"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(say, bx + bw / 2, by + 26);
-    }
-    requestAnimationFrame(frame);
-}
-frame();
+    // 網址後面的 ?test=1、?lang=en 一起帶給封面
+    document.getElementById("page").src = "cover.html" + location.search;
+    BGM.tapToStart("front");   // 三頁同一首；右下角是音樂開關
+    // 選完寵物：框裡的頁面請外框頁換成迷宮
+    addEventListener("message", e => { if (e.origin === location.origin && e.data && /^[\w-]+\.html$/.test(e.data.go || "")) location.href = e.data.go; });
 </script>
 </body>
 </html>
