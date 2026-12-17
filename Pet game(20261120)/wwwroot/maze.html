@@ -1046,7 +1046,7 @@ function finish() {
         ${help}
         <p id="status" style="color:#a5a0c8;font-size:max(1.9cqh,12px)">${API_URL ? (alreadySubmitted ? L("你之前已經參加過了，這一次是挑戰模式，不會再送出資料。", "You've taken part before, so this is challenge mode and no data will be sent.") : L("結果傳送中…", "Sending your results…")) : L("這是試玩版，不會送出任何資料。", "This is a demo; no data will be sent.")}</p>
         <button class="btn" id="again">${L("再玩一次", "Play again")}</button><a class="btn ghost" href="index.html">${L("回首頁", "Home")}</a>
-        <div class="credit">${L("圖片來源", "Image credits")}：いらすとや、Kenney（CC0）、Pixel Frog「Pixel Adventure」（CC0）、itch.io「Free pack」${L("像素貓", "pixel cat")}、「Shiba dog emote set」${L("柴犬（免費版，非商業使用）", "shiba (free version, non-commercial use)")}<br>${L("音樂", "Music")}：松浦洋介「A Mission Written in Shadows」、しゃろう「しゅわしゅわハニーレモン350ml」、Anonyment「Suddenly」、「Shamisen Rave」、「The Magic of Christmas」、「かけっこ競争」、「ちょっと楽しい」</div>`;
+        <div class="credit">${L("圖片來源", "Image credits")}：いらすとや、Kenney（CC0）、Pixel Frog「Pixel Adventure」（CC0）、itch.io「Free pack」${L("像素貓", "pixel cat")}、「Shiba dog emote set」${L("柴犬（免費版，非商業使用）", "shiba (free version, non-commercial use)")}<br>${L("音樂", "Music")}：OpenTracks（DOVA-SYNDROME）しゃろう「しゅわしゅわハニーレモン350ml」、ハヤシユウ「かけっこ競争」、MFP【Marron Fields Production】「Shamisen Rave」、えだまめ88「The Magic of Christmas」；松浦洋介「A Mission Written in Shadows」、Anonyment「Suddenly」、「ちょっと楽しい」</div>`;
     drawPie();
     $("again").onclick = () => location.reload();
     const g = $("endpet").getContext("2d");
