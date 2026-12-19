@@ -1,1 +1,17 @@
-<meta http-equiv="refresh" content="0; url=./Pet%20game(20261120)/wwwroot/index.html">
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>養寵人生闖關</title>
+<script>
+  const home = new URL('./Pet%20game(20261120)/wwwroot/index.html',location.href);
+  const flags = new URLSearchParams(location.search);
+  for (const key of ['study_test','test','lang']) {
+    if (flags.has(key)) home.searchParams.set(key, flags.get(key));
+  }
+  location.replace(home.href);
+</script>
+</head>
+<body><a href="./Pet%20game(20261120)/wwwroot/index.html">前往養寵人生闖關</a></body>
+</html>

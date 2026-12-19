@@ -17,6 +17,9 @@ const PG_LANG = (() => {
 const PG_TEST = (() => { try { const q = new URLSearchParams(location.search).get("test"); if (q === "1") sessionStorage.setItem("petgame_test", "1"); if (q === "0") sessionStorage.removeItem("petgame_test"); return sessionStorage.getItem("petgame_test") === "1"; } catch (e) { return false; } })();
 const PG_EN = {
     // 首頁
+    "選一種玩法，就能完成養寵問卷": "Pick one game to take the survey",
+    "地下迷宮": "Maze", "穿越迷宮，帶牠回家": "Guide your pet home",
+    "養寵突擊隊": "Pet Squad", "駕駛飛船，迎戰七波": "7 waves · Chinese",
     "START｜養寵人生闖關": "START | Pet Life Adventure", "搖尾巴的狗狗": "A dog wagging its tail", "幫幫我們～汪！": "Help us out~ Woof!",
     "養寵人生闖關": "Pet Life Adventure", "我們是": "We are students in the ", "國立臺北科技大學土木、建築系所": "Civil Engineering and Architecture departments at National Taipei University of Technology",
     "的同學！": "!", "我們": "We ", "運用 AI": "used AI", "做了這款小遊戲，想了解": " to make this little game to learn more about ", "寵物棄養": "pet abandonment",
@@ -77,7 +80,7 @@ function addGlobe() {
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span>${PG_LANG === "en" ? "中文" : "EN"}</span>`;
     b.style.cssText = "position:fixed;top:12px;right:12px;z-index:99;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;border:2px solid #cbd5e1;background:#fff;color:#334155;font:800 15px sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)";
     b.querySelector("svg").style.cssText = "width:20px;height:20px";
-    b.onclick = () => { try { localStorage.setItem("petgame_lang", PG_LANG === "en" ? "zh" : "en"); } catch (e) { } location.href = location.pathname; };
+    b.onclick = () => { try { localStorage.setItem("petgame_lang", PG_LANG === "en" ? "zh" : "en"); } catch (e) { } const next = new URL(location.href); next.searchParams.delete("lang"); location.replace(next.href); };
     document.body.appendChild(b);
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { applyI18n(); addGlobe(); });

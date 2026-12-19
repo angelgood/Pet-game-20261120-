@@ -10,16 +10,22 @@
     /* 外框頁：封面、個人資料、選寵物三頁在下面的框裡換，背景音樂放在外框，換頁時不會中斷 */
     #page { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0b0918; }
 </style>
+<script src="pet-squad/portal.js"></script>
 <script src="music.js"></script>
 </head>
 <body>
 <iframe id="page" title="養寵人生闖關" allow="autoplay; fullscreen"></iframe>
 <script>
-    // 網址後面的 ?test=1、?lang=en 一起帶給封面
-    document.getElementById("page").src = "cover.html" + location.search;
-    BGM.tapToStart("front");   // 三頁同一首；右下角是音樂開關
-    // 選完寵物：框裡的頁面請外框頁換成迷宮
-    addEventListener("message", e => { if (e.origin === location.origin && e.data && /^[\w-]+\.html$/.test(e.data.go || "")) location.href = e.data.go; });
+    const page = document.getElementById("page");
+    const entry = "cover.html" + location.search;
+    if (location.protocol === 'file:') {
+        // 本機直接開檔時，不跨不同的 file 來源讀取外框。
+        location.replace(entry);
+    } else {
+        PetPortal.install(page);
+        page.src = entry;
+        BGM.tapToStart("front");
+    }
 </script>
 </body>
 </html>

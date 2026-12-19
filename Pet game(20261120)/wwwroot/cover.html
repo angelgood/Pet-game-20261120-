@@ -19,14 +19,56 @@
         .say { position: relative; width: 100%; background: #fff8e7; color: #4a3424; border-radius: 26px; padding: 20px 22px 18px; box-shadow: 0 6px 0 #d9c7a3, 0 0 0 3px #e9dcc0 inset;
                font-weight: 700; font-size: 17px; line-height: 1.85; }
         .say b { color: #c2410c; }
-        .start { margin-top: 24px; border: 0; border-radius: 18px; padding: 16px 64px; font: inherit; font-size: 26px; font-weight: 900; letter-spacing: 6px; cursor: pointer;
-                 background: #fde047; color: #1e1b4b; box-shadow: 0 7px 0 #a16207; animation: bounce 1.6s ease-in-out infinite; }
-        .start:active { transform: translateY(5px); box-shadow: 0 2px 0 #a16207; animation: none; }
-        @keyframes bounce { 50% { transform: translateY(-4px); } }
-        .hint { margin-top: 14px; color: #a5a0c8; font-size: 14px; font-weight: 700; }
+        body { padding-bottom: 0 !important; }
+        .wrap { padding: 18px 18px 58px; min-height:100svh; justify-content:center; }
+        .tag { font-size:12px; letter-spacing:2.6px; margin:0; }
+        .stage { width:min(100%, 50svh); margin-top:10px; }
+        h1 { font-size:clamp(31px, 8.8vw, 43px); margin:6px 0 16px; }
+        .say { padding:15px 20px; font-size:16px; line-height:1.65; border-radius:20px; }
+        .choices { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .choice {
+            --bg:#ffe261; --depth:#a96511; border:0; padding:17px 3px 15px;
+            background:var(--bg); border-radius:16px; font:inherit; color:#211735;
+            box-shadow:inset 0 3px 0 #ffffff80, 0 6px 0 var(--depth); cursor:pointer;
+            display:flex; flex-direction:column; align-items:center; gap:6px;
+            transition:transform 120ms, box-shadow 120ms;
+        }
+        #squad { --bg:#82efd9; --depth:#157c76; }
+        .choice span { display:flex; align-items:center; justify-content:center; gap:8px;
+                       font-size:clamp(18px,4.9vw,24px); line-height:1.25; font-weight:900; }
+        .choice svg { width:1.18em; height:1.18em; fill:currentColor; flex:none; }
+        .choice small { font-size:14px; font-weight:700; opacity:.8; }
+        @media(hover:hover) { .choice:hover { transform:translateY(-3px); } }
+        .choice:active { transform:translateY(4px); box-shadow:inset 0 3px 0 #ffffff80,0 2px 0 var(--depth); }
+        .hint { color:#dbd6ef; font-size:14px; font-weight:700; margin:22px 0 12px; text-align:center; }
+        button:focus-visible { outline:3px solid white; outline-offset:5px; }
+        @media(max-width:450px) {
+            .tag { margin-right:38px; font-size:11px; padding:6px 12px; }
+            .wrap { padding-inline:15px; }
+            .choices { gap:12px; }
+            .choice span { gap:5px; }
+            .choice small { font-size:13px; }
+            .say { font-size:15px; padding:14px 16px; }
+        }
+        @media(max-height:735px) {
+            .wrap { padding-top:14px; padding-bottom:28px; }
+            .stage { width:min(100%,40svh); margin-top:4px; }
+            .say { font-size:14px; line-height:1.55; padding:12px 16px; }
+            h1 { font-size:32px; margin:3px 0 12px; }
+            .hint { margin:18px 0 10px; }
+            .choice { padding:13px 3px 12px; }
+        }
+        @media(max-width:355px) {
+            .tag { margin-right:62px; letter-spacing:1.6px; }
+            .choice span { font-size:16px; }
+            .choice small { font-size:12px; }
+            .hint { font-size:13px; }
+        }
+        @media(prefers-reduced-motion:reduce){ .choice { transition:none; } }
     </style>
     <script src="i18n.js"></script>
-    <script src="music.js"></script>
+    <script src="pet-squad/portal.js"></script>
+<script src="music.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -36,8 +78,21 @@
     <div class="say" id="say">
         我們是<b>國立臺北科技大學土木、建築系所</b>的同學！我們<b>運用 AI</b> 做了這款小遊戲，想了解<b>寵物棄養</b>的問題。請花幾分鐘幫我們填一下<b>「寵物轉養與照顧中斷風險」</b>問卷，謝謝！
     </div>
-    <button class="start" onclick="location.href='profile.html'">START</button>
-    <div class="hint">按 START 開始填問卷、玩遊戲</div>
+    <div class="hint">選一種玩法，就能完成養寵問卷</div>
+    <div class="choices">
+        <button type="button" class="choice" id="maze" onclick="location.href=PetPortal.url('profile.html')">
+            <span><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path d="M1 1h14v6h-2V3H3v8H1zM5 5h6v6H9V7H7v4H5zM1 13h10v2H1zM13 9h2v6h-2z"/>
+            </svg>地下迷宮</span>
+            <small>穿越迷宮，帶牠回家</small>
+        </button>
+        <button type="button" class="choice" id="squad" onclick="location.href=PetPortal.url('profile.html',{squad:true})">
+            <span><svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill-rule="evenodd" d="M7 0h2v2h2v5h2V5h2v9h-2v-2h-2v-2H5v2H3v2H1V5h2v2h2V2h2zM7 4v3h2V4zM6 12h4v2H9v2H7v-2H6z"/>
+            </svg>養寵突擊隊</span>
+            <small>駕駛飛船，迎戰七波</small>
+        </button>
+    </div>
 </div>
 <script>
 // 封面動畫：夜晚的公園，五隻像素寵物（跟遊戲裡同一套）走來走去，警察博美在旁邊揮手

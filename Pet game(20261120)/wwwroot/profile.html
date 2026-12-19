@@ -201,7 +201,8 @@
         .q-block.missing .field-error { display: block; }
     </style>
     <script src="i18n.js"></script>
-    <script src="music.js"></script>
+    <script src="pet-squad/portal.js"></script>
+<script src="music.js"></script>
 </head>
 <body>
 
@@ -210,6 +211,15 @@
         <h1 class="survey-title">飼主基本資料</h1>
         <div class="survey-desc">請選擇最符合您目前狀況的選項。</div>
 
+        <p id="routeNote" style="font-size:14px;color:#047857;font-weight:700"></p>
+        <div role="alert" id="storageError" style="color:#be123c"></div>
+        <script>
+            if (PetPortal.squad) {
+                document.getElementById("routeNote").textContent = PG_LANG === "en"
+                    ? "Pet Squad · The game and questions are in Chinese. You only need this form once."
+                    : "養寵突擊隊　·　填完後選擇飛行員，遊戲會沿用這份資料。";
+            }
+        </script>
         <!-- 1. 性別 -->
         <div class="q-block">
             <span class="q-label">1. 您的性別（單選）</span>
@@ -390,7 +400,7 @@
         </div>
 
         <div class="action-bar">
-            <button type="button" class="btn-back" onclick="location.href='cover.html'">← 返回</button>
+            <button type="button" class="btn-back" onclick="location.href=PetPortal.url('cover.html')">← 返回</button>
             <button type="button" class="btn-next" onclick="submitSurveyForm()">下一步：選寵物 →</button>
         </div>
     </div>
@@ -494,12 +504,16 @@
                         exp: getCheckedRadio("exp")
                     };
 
-                    try {
-                        sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profileData));
-                    } catch (e) {
-                        console.error("無法儲存飼主資料", e);
+                    if (!PetPortal.saveProfile(profileData)) {
+                        const error = document.getElementById("storageError");
+                        error.textContent = PG_LANG === "en" ?
+                            "Allow site storage in this browser, then try again." :
+                            "瀏覽器無法暫存資料，請允許網站儲存後再試一次。";
+                        error.scrollIntoView({block:"center"});
+                        return;
                     }
-                    location.href = "pet.html";
+                    if (PetPortal.squad) PetPortal.go("squad");
+                    else location.href = PetPortal.url("pet.html");
                 }
 
                 recalcBudgetFromSalary();

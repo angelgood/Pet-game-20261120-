@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b1d">
+<title>養寵突擊隊 · PAWCADE</title>
+<meta name="description" content="選一位夥伴駕駛飛船，突破七波怪潮，完成 31～34 題養寵任務。">
+<meta property="og:title" content="養寵突擊隊 · PAWCADE">
+<meta property="og:description" content="選一位夥伴駕駛飛船，突破七波怪潮，完成 31～34 題養寵任務。">
+<link rel="stylesheet" href="style.css">
+<script src="art.js" defer></script>
+<script src="pets.js" defer></script>
+<script src="questions.js" defer></script>
+<script src="scenes.js" defer></script>
+<script src="scoring.js" defer></script>
+<script src="boss.js" defer></script>
+<script src="elite-art.js" defer></script>
+<script src="elites.js" defer></script>
+<script src="config.js" defer></script>
+<script src="portal.js" defer></script>
+<script src="survey.js" defer></script>
+<script src="game.js" defer></script>
+</head><body>
+<main id="shell">
+<header><div class="brand"><canvas id="logo" width="19" height="15" aria-hidden="true"></canvas><span>PAWCADE</span></div>
+<button type="button" class="tool" id="portalHome"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M7 1h2v2h2v2h2v2h2v2h-2v6H9v-5H7v5H3V9H1V7h2V5h2V3h2z"/></svg>返回大廳</button>
+<div class="utilities"><button id="sound" class="tool" aria-pressed="false"><span class="icon" aria-hidden="true">♪</span><span id="soundText">音效關</span></button><button id="pause" class="tool" hidden><span aria-hidden="true">Ⅱ</span> 暫停</button><button id="full" class="tool full" aria-label="切換全螢幕"><span class="expand" aria-hidden="true"></span></button></div></header>
+<section class="case">
+<div id="screen" class="screen">
+<canvas id="game" tabindex="0" aria-label="養寵突擊隊遊戲區，可使用左右方向鍵或 A、D 橫移"></canvas>
+<div id="home">
+<div class="homecopy"><div class="eyebrow"><i></i> 七波突擊 · 31～34 題養寵任務</div><h1>養寵<br>突擊隊<span class="period">.</span></h1>
+<p>穿門強化火力，突破七波怪潮。<br>補給時照顧夥伴、選配備，迎戰赤鉗要塞。</p>
+<div id="homeActions"><button class="primary" id="start">開始遊戲</button><button id="tryElites">菁英試玩</button></div>
+</div>
+</div>
+<section id="eliteMenu" aria-labelledby="trialTitle" hidden>
+  <div class="trialPanel">
+    <div class="trialTop">
+      <h2 id="trialTitle" tabindex="-1">菁英試玩</h2>
+      <button id="leaveTrials">回到標題</button>
+    </div>
+    <p>每波 25 秒，選一波開打，免填問卷。</p>
+    <div class="trialList">
+      <button id="try5"><canvas id="badge5" width="144" height="128" aria-hidden="true"></canvas>
+        <span><b><small>第 5 波</small>巨爆獸</b><span>5 秒內擊破，否則全場爆炸，護盾扣 1 格。</span></span></button>
+      <button id="try6"><canvas id="badge6" width="144" height="128" aria-hidden="true"></canvas>
+        <span><b><small>第 6 波</small>狙擊魔眼</b><span>黃線變紅後閃開，或先擊破魔眼。</span></span></button>
+      <button id="try7"><canvas id="badge7" width="144" height="128" aria-hidden="true"></canvas>
+        <span><b><small>第 7 波</small>蜂巢女王</b><span>每次放出 3 隻小蜂，擊破蜂后可阻止召喚。</span></span></button>
+    </div>
+    <div class="trialNote">試玩使用預設裝備，不計入最高擊破紀錄。</div>
+  </div>
+</section>
+<div id="eliteHud" hidden>
+  <div><strong id="eliteName"></strong><b id="eliteClock"></b></div>
+  <progress id="eliteLife" max="100" value="100" aria-label="菁英生命值"></progress>
+  <span id="eliteHint" role="status"></span>
+</div>
+<section id="briefing" class="study-panel" aria-labelledby="briefTitle" hidden>
+  <form id="enroll" class="station-card">
+    <div class="station-head">
+      <canvas id="briefPet" width="88" height="84" aria-hidden="true"></canvas>
+      <div><div class="eyebrow"><i></i> 出發準備</div><strong id="studyMode"></strong></div>
+      <b id="briefStep"></b>
+    </div>
+    <div class="station-content">
+      <h2 id="briefTitle" tabindex="-1"></h2>
+      <fieldset id="petPage">
+        <p>每波結束後，回答養寵情境題、強化飛船。選「其他」時，飛行員會戴上全罩頭盔。</p>
+        <div id="petOptions"></div>
+        <p id="dataNote"></p>
+        <div class="actionRow">
+          <button id="localPlay" class="secondary" type="button">只在本機遊玩</button>
+          <button id="participate" class="primary" type="button">同意並填寫資料</button>
+        </div>
+      </fieldset>
+      <fieldset id="profilePage" hidden disabled>
+        <div class="profile-grid">
+          <label>性別<select name="gender" required><option value="">請選擇</option><option value="女性">女性</option><option value="男性">男性</option></select></label>
+          <label>年齡<select name="ageNum" required><option value="">請選擇</option><option value="18">18 歲</option><option value="19">19 歲</option><option value="20">20 歲</option><option value="21">21 歲</option><option value="22">22 歲</option><option value="23">23 歲</option><option value="24">24 歲</option><option value="25">25 歲</option><option value="26">26 歲</option><option value="27">27 歲</option><option value="28">28 歲</option><option value="29">29 歲</option><option value="30">30 歲</option><option value="31">31 歲</option><option value="32">32 歲</option><option value="33">33 歲</option><option value="34">34 歲</option><option value="35">35 歲</option><option value="36">36 歲</option><option value="37">37 歲</option><option value="38">38 歲</option><option value="39">39 歲</option><option value="40">40 歲</option><option value="41">41 歲</option><option value="42">42 歲</option><option value="43">43 歲</option><option value="44">44 歲</option><option value="45">45 歲</option><option value="46">46 歲</option><option value="47">47 歲</option><option value="48">48 歲</option><option value="49">49 歲</option><option value="50">50 歲</option><option value="51">51 歲</option><option value="52">52 歲</option><option value="53">53 歲</option><option value="54">54 歲</option><option value="55">55 歲</option><option value="56">56 歲</option><option value="57">57 歲</option><option value="58">58 歲</option><option value="59">59 歲</option><option value="60">60 歲</option><option value="61">61 歲</option><option value="62">62 歲</option><option value="63">63 歲</option><option value="64">64 歲</option><option value="65">65 歲</option></select></label>
+          <label>最高學歷（含在學）<select name="education" required><option value="">請選擇</option><option value="高中職以下">高中職以下</option><option value="專科">專科</option><option value="大學">大學</option><option value="碩士">碩士</option><option value="博士">博士</option></select></label>
+          <label>星座<select name="zodiac" required><option value="">請選擇</option><option value="牡羊座">牡羊座</option><option value="金牛座">金牛座</option><option value="雙子座">雙子座</option><option value="巨蟹座">巨蟹座</option><option value="獅子座">獅子座</option><option value="處女座">處女座</option><option value="天秤座">天秤座</option><option value="天蠍座">天蠍座</option><option value="射手座">射手座</option><option value="摩羯座">摩羯座</option><option value="水瓶座">水瓶座</option><option value="雙魚座">雙魚座</option></select></label>
+          <label>居住地區<select name="region" required><option value="">請選擇</option><option value="北部">北部</option><option value="中部">中部</option><option value="南部">南部</option><option value="東部">東部</option><option value="離島">離島</option></select></label>
+          <label>居住環境<select name="housing" required><option value="">請選擇</option><option value="自有住宅（透天/大樓）">自有住宅（透天/大樓）</option><option value="與家人同住">與家人同住</option><option value="租屋（整層住家）">租屋（整層住家）</option><option value="租屋（獨立套房/雅房）">租屋（獨立套房/雅房）</option></select></label>
+          <label>平均月收入<select name="income" required><option value="">請選擇</option><option value="無收入" data-salary="0">無收入</option><option value="未滿 3 萬元" data-salary="15000">未滿 3 萬元</option><option value="3 萬至未滿 5 萬元" data-salary="40000">3 萬至未滿 5 萬元</option><option value="5 萬至未滿 8 萬元" data-salary="65000">5 萬至未滿 8 萬元</option><option value="8 萬至未滿 12 萬元" data-salary="100000">8 萬至未滿 12 萬元</option><option value="12 萬元以上" data-salary="140000">12 萬元以上</option><option value="不便回答" data-salary="30000">不便回答</option></select></label>
+          <label>每月養寵預算占收入比例<select name="budgetRatio" required><option value="">請選擇</option><option value="manual">無固定收入或不適用</option><option value="0">0%</option><option value="0.055">1～10%</option><option value="0.155">11～20%</option><option value="0.255">21～30%</option><option value="0.35">31% 以上</option></select></label>
+        </div>
+        <label id="manualRow" hidden>每月寵物預算（元）
+          <input name="manualBudget" type="number" inputmode="numeric" min="0" max="200000" step="1" required disabled placeholder="請輸入 0～200,000 元">
+        </label>
+        <p id="budgetNote" aria-live="polite"></p>
+      </fieldset>
+      <fieldset id="carePage" hidden disabled>
+        <div class="profile-grid"><label>你目前的飼養情況<select name="exp" required><option value="">請選擇</option><option value="目前有飼養寵物">目前有飼養寵物</option><option value="曾飼養、目前沒有">曾飼養、目前沒有</option><option value="從未飼養、未來有意願">從未飼養、未來有意願</option><option value="從未飼養、暫時沒有意願">從未飼養、暫時沒有意願</option></select></label></div>
+        <fieldset class="concerns"><legend>養寵物最讓你擔心的是哪些？（可複選）</legend>
+          <label><input type="checkbox" name="concerns" value="日常飼料與醫療開銷">日常飼料與醫療開銷</label>
+<label><input type="checkbox" name="concerns" value="租屋空間與鄰居限制">租屋空間與鄰居限制</label>
+<label><input type="checkbox" name="concerns" value="陪伴時間與行為訓練">陪伴時間與行為訓練</label>
+<label><input type="checkbox" name="concerns" value="緊急狀況無人接手照顧">緊急狀況無人接手照顧</label>
+        </fieldset>
+        <p id="routeNote" aria-live="polite"></p>
+      </fieldset>
+      <div id="briefNav" class="actionRow" hidden>
+        <button id="backPage" class="secondary" type="button">上一步</button>
+        <button id="briefNext" type="submit" class="primary">下一步</button>
+      </div>
+      <div id="briefError" role="alert"></div>
+    </div>
+    <div class="station-foot"><button id="cancelBrief" type="button" class="secondary">回到標題</button><span>7 波射擊　最多 34 題</span></div>
+  </form>
+</section>
+<div id="hud" hidden><div class="hudblock"><span>波次</span> <strong id="wave">1 / 7</strong></div><div class="hudblock time" id="waveTimer"><span>本波</span> <strong id="clock">25 s</strong></div><div class="hudblock shields" id="shield" aria-label="護盾 5">◆ ◆ ◆ ◆ ◆</div></div>
+<div id="bossHud" hidden><div><strong>赤鉗要塞</strong><b id="bossPercent">100%</b></div><progress id="bossHealth" max="100" value="100" aria-label="首領血量"></progress><span id="bossState"></span></div>
+<div id="equipment" aria-label="機體加成" hidden></div>
+<div id="loadout" hidden><span class="b">攻擊力 <b id="attack">1</b></span><span class="a">每發 <b id="shots">1</b> 彈</span><span>擊破 <b id="kills">0</b></span></div>
+<div id="combo" hidden><b id="comboCount">0</b> 連擊</div>
+<div id="notice" role="status"></div>
+<section id="station" class="study-panel" hidden aria-labelledby="question" aria-describedby="stationHelp">
+  <div class="station-card">
+    <div class="station-head"><canvas id="stationPet" width="88" height="84" aria-hidden="true"></canvas><div><div class="eyebrow"><i></i> 夥伴補給站</div><strong id="stationWave"></strong></div><b id="step"></b></div>
+    <progress id="answerProgress" max="34" value="0" aria-label="作答進度"></progress>
+    <div class="station-content"><h2 id="question" tabindex="-1"></h2><p id="stationHelp"></p>
+      <div id="answers" role="group" aria-labelledby="question" aria-describedby="stationHelp"></div>
+      <div id="answerNav" class="actionRow">
+        <button id="skip" type="button" class="secondary">稍後補答</button>
+        <button id="confirmChoice" class="primary" disabled>確認答案</button>
+      </div>
+      <div id="gear" hidden>
+        <div id="upgrades"></div>
+        <div id="pendingRow"><span>本次強化　</span><b id="pending" aria-live="polite"></b></div>
+        <div id="careEvents">
+          <label id="shopLabel" hidden><span id="shopTitle"></span><select id="shopVisit"></select></label>
+          <label class="salary"><input type="checkbox" id="setAside" checked><span id="salaryLabel"></span></label>
+        </div>
+        <div class="actionRow">
+          <button id="resetGear" class="secondary">重新分配</button>
+          <button id="depart" class="primary" disabled>出擊</button>
+        </div>
+      </div>
+    </div>
+    <div class="station-foot"><span id="nextWave"></span><span id="stationCount"></span></div>
+  </div>
+</section>
+<div id="modal" hidden><div class="card"><div id="cardlabel" class="eyebrow"><i></i><span>任務結算</span></div><h2 id="resultTitle"></h2><p id="resultText"></p><p id="surveyResult" hidden></p>
+<div id="careSummary" hidden><div class="grade"><span>照顧準備度</span><strong id="readyPercent"></strong><b id="category"></b></div>
+  <div class="meter" aria-hidden="true"><div id="readyBar"></div></div>
+  <p id="careFeedback"></p>
+  <details id="careDetails"><summary>查看照顧安排</summary><div id="areas"></div><small>長條代表各面向占總分的比例，僅列出有得分的面向，已排除轉養意向。各面向題數不同，分數僅供自我檢視。</small></details>
+</div><p id="studyStatus" role="status" aria-live="polite"></p><button type="button" class="secondary" id="saveAnswers" hidden>下載本局作答紀錄</button><details id="recap" hidden><summary>查看本局作答</summary><ul id="recapList"></ul></details><button id="again" class="primary">再玩一局</button><button id="toStation" class="secondary" hidden>略過這波，前往補給站</button><button id="chooseWave" class="secondary" hidden>換一波試玩</button><button id="homeButton" class="secondary">回到標題</button></div></div>
+</div>
+<div class="footer"><div class="manual"><span class="controlmark">✦</span><span class="desktopHint"><kbd>←</kbd> <kbd>→</kbd> 或 <kbd>A</kbd> <kbd>D</kbd> 移動</span><span class="touchHint">左右拖曳移動</span><span class="sep"></span>自動射擊</div><div class="best"><span aria-hidden="true">★</span> 最高擊破 <b id="record">0</b></div></div>
+</section>
+</main></body></html>

@@ -104,7 +104,7 @@
     <canvas id="cv" width="540" height="960"></canvas>
     <div class="hud">
         <div class="chip" id="zone">決定飼養</div>
-        <div class="chip"><span id="qlabel">題目</span> <b id="qn">0/38</b></div>
+        <div class="chip"><span id="qlabel">題目</span> <b id="qn">—</b></div>
     </div>
     <div id="mini"><i id="dot"></i></div>
     <button class="round off" id="music" title="背景音樂" aria-label="背景音樂開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
@@ -122,6 +122,7 @@
 <script>window.PG_NO_GLOBE = true;   // 遊戲中不能切換語言</script>
 <script src="i18n.js"></script>
 <script src="pets.js"></script>
+<script src="pet-squad/portal.js"></script>
 <script src="music.js"></script>
 <script>
 // ======================================================================
@@ -130,11 +131,12 @@
 // ・遇到角色就停下來，角色直接講出題目（一句話、同一個顏色），選一個答案
 // ・公園、小鎮有「記路挑戰」：先看地圖 3 秒，到路口憑記憶選方向；走錯怪獸會靠近
 // ・怪獸只跟時間和記路走錯有關，不看答案；寵物依劇情哭，不看答案
-// ・最後依 38 題答案算「照顧準備度」，走到四扇門之一（事先不告訴玩家）
+// ・最後依本局有效答案算「照顧準備度」，走到四扇門之一（事先不告訴玩家）
 // ======================================================================
 
 // ---------- 設定 ----------
-const API_URL = "https://fatfroghuihui.pythonanywhere.com/api/results";          // 正式版填 "https://fatfroghuihui.pythonanywhere.com/api/results"；試玩版留空，不送資料
+// 原站研究模式保留。非正式站與 ?study_test=1 直接關閉遊戲收件。
+const API_URL = PetPortal.mazeAllowed ? "https://fatfroghuihui.pythonanywhere.com/api/results" : "";
 const NEUTRAL_PET = true;
 const ANSWER_PINS = true;    // true：小關卡的針依照答案抽（全部／一半／1/3）；false：每題都全抽，答案不影響遊戲    // true：題目的「狗狗」換成選的動物
 const GAME_NAME = "迷宮版";
@@ -145,7 +147,7 @@ const SHORT_Q = true;      // true：用精簡版題目（意思、選項順序�
 
 const QDATA = {"order": {"1": "T01 X01 X02C X03C X10C X06C S01C", "2": "M03C M01C M05 C01C M02B F01B E01C E02C D03C", "3": "O01C M04B X07C X09C", "4": "X05C P01C P02C P03C A04C S03C P05C", "5": "P04C S05C W01 J01 S04 S06C YI01"}, "q": {"T01": {"q": "決定養寵物時，你是怎麼決定的？", "o": ["先查清楚壽命、花費和照顧方式", "有點了解，邊養邊學", "覺得可愛就帶回家"], "owners_only": false, "v3": true}, "X01": {"q": "挑寵物時，外表（毛色、品種）對你影響多大？", "o": ["不太影響，先看個性和照顧需求", "會考慮，但不是最重要", "外表喜歡才養"], "owners_only": false, "v3": true}, "X02C": {"q": "領養和購買，你比較傾向哪一種？", "o": ["領養優先", "兩種都可以", "購買為主"], "owners_only": false, "v3": true}, "X03C": {"q": "如果要養寵物，你最可能從哪裡帶回家？", "o": ["收容所、送養團體", "朋友、認識的人送養", "寵物店、繁殖場、網路社團"], "owners_only": false, "v3": true}, "X10C": {"q": "你認為養寵物前應該準備好哪些？（可複選：錢、時間、住處、家人同意）", "o": ["四項都要", "兩、三項", "一項或都不用"], "owners_only": false, "v3": true, "multi": true}, "X06C": {"q": "你覺得幫寵物植入晶片、做寵物登記有必要嗎？", "o": ["必要", "不確定", "不必要"], "owners_only": false, "v3": true, "show": [0, 2, 1]}, "S01C": {"q": "寵物剛到家的第一晚一直哭叫，你會？", "o": ["安撫牠", "不管牠（等牠自己好）", "送養牠（放到朋友家）"], "owners_only": false, "v3": true, "show": [0, 2, 1]}, "M03C": {"q": "房東說續約要加收寵物清潔費，甚至不准養，你會？", "o": ["與房東協調、搬到能養寵物的房子", "先拖著", "忍痛割愛（轉養）"], "owners_only": false, "v3": true}, "M01C": {"q": "晚上九點才下班，你很累，牠還想要你陪牠玩，你會？", "o": ["陪牠玩一下", "請親友照顧", "先休息，明天再陪"], "owners_only": false, "v3": true}, "M05": {"q": "放假想睡晚一點，牠一直叼玩具來吵你，你會？", "o": ["起來陪牠玩", "邊睡邊摸牠", "關上房門繼續睡"], "owners_only": false, "v3": true}, "C01C": {"q": "上班或上課的日子，你每天能專心陪牠多久？（只待在同一個房間不算）", "o": ["3 小時以上", "1 小時以上、不到 3 小時", "不到 1 小時"], "owners_only": false, "v3": true}, "M02B": {"q": "這個月錢有點緊，牠愛吃的零食剛好特價，你會？", "o": ["這次先不買", "只買一兩罐", "多買幾罐囤著"], "owners_only": false, "v3": true}, "F01B": {"q": "飼料快吃完時，你通常怎麼補貨？", "o": ["提前買好備著", "快吃完才去買", "吃完了才想到要買"], "owners_only": false, "v3": true}, "E01C": {"q": "你覺得定期幫寵物美容（洗澡、修毛）有必要嗎？", "o": ["必要", "視情況（金錢等）而定", "不必要"], "owners_only": false, "v3": true}, "E02C": {"q": "你覺得帶寵物參加寵物聚會這類娛樂活動有必要嗎？", "o": ["必要，願意花時間帶牠去", "視情況（時間、金錢等）而定", "不必要"], "owners_only": false, "v3": true}, "D03C": {"q": "你覺得請寵物訓練師、寵物溝通師有必要嗎？", "o": ["必要", "視情況（金錢等）而定", "不必要"], "owners_only": false, "v3": true}, "O01C": {"q": "為了預防寵物傳染病，你覺得需要做到哪些？", "o": ["定期打疫苗，平常也注重衛生", "平常注重衛生就好", "不需要特別預防"], "owners_only": false, "v3": true}, "M04B": {"q": "朋友約你週末出遊兩天，不能帶寵物，你會？", "o": ["先安排好照顧才去，排不到就不去", "出發前一兩天才找人", "留飼料和水，讓牠自己在家"], "owners_only": false, "v3": true}, "X07C": {"q": "對你來說，寵物比較像什麼？", "o": ["家人，會陪牠到最後", "生活中的好夥伴", "讓心情變好的寵物"], "owners_only": false, "v3": true}, "X09C": {"q": "你怎麼看「覺得麻煩就放棄寵物」？", "o": ["完全不能接受", "能理解，但不認同", "看情況"], "owners_only": false, "v3": true}, "X05C": {"q": "你覺得需要幫寵物買寵物保險嗎？", "o": ["寵物需要就買", "不確定", "不需要"], "owners_only": false, "v3": true}, "P01C": {"q": "你覺得幫寵物結紮有必要嗎？", "o": ["必要", "不確定", "非必要"], "owners_only": false, "v3": true}, "P02C": {"q": "每個月的預防藥，牠每次都吐出來，你會？", "o": ["包在肉泥裡、請診所換藥", "罵牠、處罰牠，逼牠吃下去", "不吃就算了"], "owners_only": false, "v3": true}, "P03C": {"q": "發現牠眼睛怪怪的，隔天還沒好，但你今天要上班，你會？", "o": ["專門請假，親自帶去看", "等有時間再去看", "不用看醫生啦"], "owners_only": false, "v3": true}, "A04C": {"q": "牠今天要動手術，要 2 萬元，你這個月只剩 6,000 元，你會？", "o": ["不管怎樣都要救", "先拖一陣子看看", "負擔不起，只好放棄治療"], "owners_only": false, "v3": true}, "S03C": {"q": "要幫寵物換飼料時，你會怎麼決定？", "o": ["聽獸醫的建議", "自己查資料、看評價", "店員推薦、哪個便宜就換"], "owners_only": false, "v3": true}, "P05C": {"q": "牠年紀大了，關節、膝蓋不好，走路一跛一跛的，你會？", "o": ["帶去看醫生，照建議治療、復健", "自己買保健品給牠吃", "老了本來就會這樣，不特別處理"], "owners_only": false, "v3": true}, "P04C": {"q": "牠生病後，接下來四週每天都需要有人在旁邊照顧，剛好遇到你上班或上課，你會？", "o": ["自己會陪", "沒時間也會請人照顧", "不需要人陪啦"], "owners_only": false, "v3": true}, "S05C": {"q": "如果你明天要住院一週，你會把牠交給誰照顧？", "o": ["家人、朋友", "動物旅館、寵物照顧機構", "放牠在家"], "owners_only": false, "v3": true}, "W01": {"q": "牠的食量和活動量，跟你的生活合得來嗎？", "o": ["很合得來", "有點落差，想得到辦法", "落差很大，想不到解決方法"], "owners_only": false, "v3": true}, "J01": {"q": "養牠的花費跟你預期的比起來如何？", "o": ["差不多，或更少", "比預期多，還負擔得起", "比預期多，常常超出預算"], "owners_only": false, "v3": true, "owners": "ever"}, "S04": {"q": "照顧牠一段時間後，你的感受最接近哪一個？", "o": ["花錢花時間，但很值得", "有開心也有累", "負擔很重，希望有人分擔"], "owners_only": false, "v3": true, "owners": "ever"}, "S06C": {"q": "如果有一天可能養不下去，你會先怎麼做？", "o": ["找親友或其他幫忙，繼續照顧", "找可信任的新飼主、收容所", "不知道可以找誰"], "owners_only": false, "v3": true}, "YI01": {"q": "過去半年，你認真想過把牠永久交給別人養嗎？", "o": ["從沒想過", "想過，但沒有行動", "已經在找、在安排", "不想回答"], "owners_only": true, "v3": true, "owners": "current"}}}, SCORES = {"T01": [0.0, 1.0, 2.0], "X01": [0.0, 1.0, 2.0], "X02C": [0.0, 1.0, 2.0], "X03C": [0.0, 1.0, 2.0], "X10C": [0.0, 1.0, 2.0], "X06C": [0.0, 1.0, 2.0], "S01C": [0.0, 1.0, 2.0], "M03C": [0.0, 1.0, 2.0], "M01C": [0.0, 1.0, 2.0], "M05": [0.0, 1.0, 2.0], "C01C": [0.0, 1.0, 2.0], "M02B": [0.0, 1.0, 2.0], "F01B": [0.0, 1.0, 2.0], "E01C": [0.0, 1.0, 2.0], "E02C": [0.0, 1.0, 2.0], "D03C": [0.0, 1.0, 2.0], "O01C": [0.0, 1.0, 2.0], "M04B": [0.0, 1.0, 2.0], "X07C": [0.0, 1.0, 2.0], "X09C": [0.0, 1.0, 2.0], "X05C": [0.0, 1.0, 2.0], "P01C": [0.0, 1.0, 2.0], "P02C": [0.0, 1.0, 2.0], "P03C": [0.0, 1.0, 2.0], "A04C": [0.0, 1.0, 2.0], "S03C": [0.0, 1.0, 2.0], "P05C": [0.0, 1.0, 2.0], "P04C": [0.0, 1.0, 2.0], "S05C": [0.0, 1.0, 2.0], "W01": [0.0, 1.0, 2.0], "J01": [0.0, 1.0, 2.0], "S04": [0.0, 1.0, 2.0], "S06C": [0.0, 1.0, 2.0], "YI01": [0.0, 1.0, 2.0, null]};
 let profile = {}; try { profile = JSON.parse(sessionStorage.getItem("petMonopolyProfile") || "{}"); } catch (e) { }
-if (!profile.exp) location.replace("profile.html");      // 一律先填個人資料（統計要用）
+if (!profile.exp) location.replace(PetPortal.url("profile.html"));      // 一律先填個人資料（統計要用）
 const pet = getChosenPet();
 const PN = EN ? ({ dog: "Puppy", cat: "Kitty", rabbit: "Bunny", mouse: "Mousie", other: "Furball" })[pet.type] : pet.name;
 const PS = ({ dog: "dog", cat: "cat", rabbit: "bunny", mouse: "mouse", other: "pet" })[pet.type];
@@ -1045,7 +1047,7 @@ function finish() {
         <div class="box piebox"><canvas id="pie" width="260" height="260"></canvas><div id="legend"></div></div>
         ${help}
         <p id="status" style="color:#a5a0c8;font-size:max(1.9cqh,12px)">${API_URL ? (alreadySubmitted ? L("你之前已經參加過了，這一次是挑戰模式，不會再送出資料。", "You've taken part before, so this is challenge mode and no data will be sent.") : L("結果傳送中…", "Sending your results…")) : L("這是試玩版，不會送出任何資料。", "This is a demo; no data will be sent.")}</p>
-        <button class="btn" id="again">${L("再玩一次", "Play again")}</button><a class="btn ghost" href="index.html">${L("回首頁", "Home")}</a>
+        <button class="btn" id="again">${L("再玩一次", "Play again")}</button><a class="btn ghost" href="${PetPortal.url('index.html')}">${L("回首頁", "Home")}</a>
         <div class="credit">${L("圖片來源", "Image credits")}：いらすとや、Kenney（CC0）、Pixel Frog「Pixel Adventure」（CC0）、itch.io「Free pack」${L("像素貓", "pixel cat")}、「Shiba dog emote set」${L("柴犬（免費版，非商業使用）", "shiba (free version, non-commercial use)")}<br>${L("音樂", "Music")}：OpenTracks（DOVA-SYNDROME）しゃろう「しゅわしゅわハニーレモン350ml」、ハヤシユウ「かけっこ競争」、MFP【Marron Fields Production】「Shamisen Rave」、えだまめ88「The Magic of Christmas」；松浦洋介「A Mission Written in Shadows」、Anonyment「Suddenly」、「ちょっと楽しい」</div>`;
     drawPie();
     $("again").onclick = () => location.reload();
@@ -1067,7 +1069,7 @@ function start() {
     const c = $("cover");
     c.className = "cover show";
     const Y = t => `<b style="color:#fde047">${t}</b>`;
-    c.innerHTML = `<small>${TEST ? L("測試模式（資料會標成「測試」）", "Test mode (data marked as test)") : alreadySubmitted && API_URL ? L("挑戰模式（不會送出資料）", "Challenge mode (no data will be sent)") : L("地下迷宮", "Underground Maze")}</small><h1>${L(`${PN}的回家路`, `${PN}'s Way Home`)}</h1><canvas class="pet" id="startpet" width="160" height="160"></canvas>
+    c.innerHTML = `<small>${!API_URL ? L("試玩模式（不會送出資料）", "Demo mode (no data sent)") : TEST ? L("測試模式（資料會標成「測試」）", "Test mode (data marked as test)") : alreadySubmitted && API_URL ? L("挑戰模式（不會送出資料）", "Challenge mode (no data will be sent)") : L("地下迷宮", "Underground Maze")}</small><h1>${L(`${PN}的回家路`, `${PN}'s Way Home`)}</h1><canvas class="pet" id="startpet" width="160" height="160"></canvas>
         <p>${L(`${PN}會自己往前走，遇到角色就停下來。<br>角色會問你一個問題，選一個最接近你的答案。`, `${PN} walks on its own and stops when it meets someone.<br>Each character asks you a question. Choose the answer closest to you.`)}</p>
         <p>${L(`路上有${Y("答題抽針")}小關卡：每回答一題，就抽掉一根針。<br>坐彈跳床、鞦韆、滑翔翼、熱氣球時，看到黃色按鈕就${Y("點一下畫面")}。`,
               `In the ${Y("pin-pull")} mini-games, each answer pulls out one pin.<br>On trampolines, swings, gliders and the balloon, ${Y("tap the screen")} when the yellow button appears.`)}</p>
@@ -1080,7 +1082,7 @@ function start() {
     $("go").onclick = () => { c.className = "cover"; startTime = Date.now(); phase = "walk"; tone(1, .01); startMusic(); updateHud(); };
 }
 function loop() { t++; update(); draw(); drawFace(); if (mini) miniDraw(); requestAnimationFrame(loop); }
-if (profile.exp) { start(); loop(); }
+if (profile.exp) { updateHud(); start(); loop(); }
 </script>
 </body>
 </html>

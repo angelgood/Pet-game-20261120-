@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>選擇寵物｜養寵人生闖關</title>
-    <meta name="claude:search" content="養寵物主題的橫向跳躍闖關網頁遊戲。玩家先填飼主問卷設定每月寵物預算，再操作狗狗跳過 8 個房間、回答 21 題養狗情境題，選擇會影響預算和狗狗心情，最後產生養育風險評估報告。">
     <style>
         * {
             box-sizing: border-box;
@@ -156,7 +155,8 @@
         }
     </style>
     <script src="i18n.js"></script>
-    <script src="music.js"></script>
+    <script src="pet-squad/portal.js"></script>
+<script src="music.js"></script>
 </head>
 <body>
 
@@ -168,16 +168,15 @@
         <div class="pets" id="pets"></div>
 
 
+        <div id="storageError" role="alert" style="color:#be123c"></div>
         <div class="actions">
-            <button class="btn-back" onclick="location.href='profile.html'">← 返回</button>
+            <button class="btn-back" onclick="location.href=PetPortal.url('profile.html')">← 返回</button>
             <button class="btn-next" id="btn-next" disabled onclick="confirmPet()">開始遊戲 →</button>
         </div>
     </div>
 
     <script src="pets.js"></script>
     <script>
-        // 選完寵物要去哪個遊戲：cards.html = 卡片冒險版；jump.html = 大富翁／闖關版
-        const NEXT_PAGE = "maze.html";   // 試玩：選完寵物進地下迷宮
         {
             const order = ["dog", "cat", "rabbit", "mouse", "other"];
             let chosen = null;
@@ -235,15 +234,10 @@
 
             window.confirmPet = function () {
                 if (!chosen) return;
-                let profile = {};
-                try { profile = JSON.parse(sessionStorage.getItem("petMonopolyProfile") || "{}"); } catch (e) { }
-                profile.petType = chosen;
-                profile.petCustomName = "";
-                try { sessionStorage.setItem("petMonopolyProfile", JSON.stringify(profile)); } catch (e) { }
-                // 在外框頁裡：讓外框頁換成迷宮（迷宮自己放每一區的音樂）。外框頁外面可能還有別的網站（例如試玩預覽），不能用 top
-                let host = null; try { if (window.parent !== window && window.parent.BGM) host = window.parent; } catch (e) { }
-                if (host) host.postMessage({ go: NEXT_PAGE }, location.origin);   // 請外框頁自己換頁（框裡的頁面不能直接換外框）
-                else location.href = NEXT_PAGE;
+                if (!PetPortal.chooseMaze(chosen)) {
+                    document.getElementById("storageError").textContent =
+                        "無法讀取剛才的基本資料，請返回上一頁。若直接開啟檔案，請改用專案內的 preview.py。";
+                }
             };
         }
     </script>
